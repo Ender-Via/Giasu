@@ -1,0 +1,433 @@
+{
+  "info": {
+    "name": "SEARCH + APPLY — Tìm, lưu tin và ứng tuyển (S04-03, S04-04)",
+    "description": "Môi trường test cần hai token khác vai trò, một tin Recruiting và hồ sơ Approved của gia sư. Gia sư chưa có phiếu mở vào tin và còn hạn mức. Bộ ca tạo và rút phiếu, đồng thời lưu rồi bỏ lưu tin.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{tutorToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5015",
+      "type": "string"
+    },
+    {
+      "key": "tutorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "parentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "requestId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "profileId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "applicationId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "SEARCH — FR-07, FR-08, FR-34",
+      "item": [
+        {
+          "name": "AC-SEARCH-01 — Tìm tin đang tuyển",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tutor-requests/search?page=1&pageSize=20"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-SEARCH-02 — Hình thức lọc không hợp lệ",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tutor-requests/search?teachingMode=Both"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-SEARCH-08 — Phụ huynh không được tìm tin",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tutor-requests/search",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-SEARCH-03 — Chi tiết tin của gia sư",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tutor-requests/{{requestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test(\"Ẩn địa chỉ chi tiết\", () => pm.expect(pm.response.json().data).not.to.have.property(\"address\"));",
+                  "pm.test(\"Có thông tin Matching Score\", () => pm.expect(pm.response.json().data).to.have.property(\"matchingBreakdown\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-SEARCH-06 — Lưu tin",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/saved-tutor-requests/{{requestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-SEARCH-06 — Lưu lại không trùng",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/saved-tutor-requests/{{requestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-SEARCH-06 — Tin xuất hiện một lần",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/saved-tutor-requests"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test(\"Có một dòng tin vừa lưu\", () => pm.expect(pm.response.json().data.items.filter(x => x.id === pm.variables.get(\"requestId\")).length).to.eql(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-SEARCH-06 — Bỏ lưu tin",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/saved-tutor-requests/{{requestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "APPLY — FR-09, FR-10",
+      "item": [
+        {
+          "name": "AC-APPLY-06 — Từ chối giới thiệu ngắn",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tutor-applications",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"profileId\": \"{{profileId}}\",\n  \"introduction\": \"Ngắn\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-APPLY-09 — Phụ huynh không được ứng tuyển",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tutor-applications",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"profileId\": \"{{profileId}}\",\n  \"introduction\": \"Tôi có kinh nghiệm dạy Toán THPT và có thể dạy hai buổi một tuần.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-APPLY-01 — Tạo phiếu Pending",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tutor-applications",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"profileId\": \"{{profileId}}\",\n  \"introduction\": \"Tôi có kinh nghiệm dạy Toán THPT và có thể dạy hai buổi một tuần.\",\n  \"status\": \"Hired\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test(\"Bỏ qua trạng thái client gửi\", () => pm.expect(pm.response.json().data.status).to.eql(\"Pending\"));",
+                  "if (pm.response.code === 201) pm.collectionVariables.set(\"applicationId\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-APPLY-01 — Đọc phiếu đã tạo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tutor-applications/{{applicationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test(\"Phiếu thuộc tin đã chọn\", () => pm.expect(pm.response.json().data.requestId).to.eql(pm.variables.get(\"requestId\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-APPLY-04 — Chặn ứng tuyển trùng",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tutor-applications",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"profileId\": \"{{profileId}}\",\n  \"introduction\": \"Tôi có kinh nghiệm dạy Toán THPT và có thể dạy hai buổi một tuần.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-APPLY-07 — Rút phiếu",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tutor-applications/{{applicationId}}/withdraw"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                  "pm.test(\"Phiếu đã rút\", () => pm.expect(pm.response.json().data.status).to.eql(\"Withdrawn\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-APPLY-07 — Chặn rút lần hai",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tutor-applications/{{applicationId}}/withdraw"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
