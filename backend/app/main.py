@@ -93,11 +93,11 @@ def create_app() -> FastAPI:
     application.include_router(notifications_router)
     application.include_router(tutor_search_router)
     application.include_router(recruitment_router)
+    application.include_router(tutor_applications_router)
     application.include_router(student_verifications_router)
     application.include_router(subjects_router)
     application.include_router(tutor_profiles_router)
     application.include_router(tutor_profile_evidences_router)
-    application.include_router(tutor_applications_router)
     return application
 
 
