@@ -2,7 +2,7 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from app.core.clock import as_utc, as_utc_or_none, utc_now
-from app.core.constants import ROLE_ADMIN, ROLE_PARENT, ROLE_TUTOR, NotificationType
+from app.core.constants import ROLE_ADMIN, ROLE_PARENT, NotificationType
 from app.core.recruitment_status import TutorApplicationStatus, TutorRequestStatus
 from app.db.models import Student, Subject, TutorRequest
 from app.repositories.audit_logs import AuditLogRepository
@@ -16,7 +16,6 @@ from app.schemas.recruitment import (
     StudentUpsertRequest,
     TutorRequestAdminResponse,
     TutorRequestPageResponse,
-    TutorRequestPublicResponse,
     TutorRequestResponse,
     TutorRequestUpsertRequest,
 )
@@ -143,33 +142,15 @@ class RecruitmentService:
 
     def get_request(
         self, current_user: CurrentUserResponse, request_id: UUID
-    ) -> TutorRequestAdminResponse | TutorRequestResponse | TutorRequestPublicResponse:
+    ) -> TutorRequestAdminResponse | TutorRequestResponse:
+        if current_user.role not in (ROLE_ADMIN, ROLE_PARENT):
+            raise NotFoundError(REQUEST_NOT_FOUND)
         request = self.repository.get_request(
             request_id,
             parent_id=current_user.userId if current_user.role == ROLE_PARENT else None,
-            recruiting_only=current_user.role == ROLE_TUTOR,
         )
         if request is None:
             raise NotFoundError(REQUEST_NOT_FOUND)
-        if current_user.role == ROLE_TUTOR:
-            return TutorRequestPublicResponse(
-                id=request.id,
-                title=request.title,
-                subjectName=request.subject.name,
-                studentGradeLevel=request.student.grade_level,
-                educationLevel=request.education_level,
-                teachingMode=request.teaching_mode,
-                province=request.province,
-                ward=request.ward,
-                sessionsPerWeek=request.sessions_per_week,
-                minFee=request.min_fee,
-                maxFee=request.max_fee,
-                requirements=request.requirements,
-                approvedAtUtc=as_utc_or_none(request.reviewed_at),
-                hasOpenApplication=bool(
-                    self.repository.count_open_applications(request.id, current_user.userId)
-                ),
-            )
 
         detail = request_response(request, self.repository.count_open_applications(request.id))
         if current_user.role == ROLE_ADMIN:

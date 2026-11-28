@@ -145,7 +145,7 @@ class StudentResponse(BaseModel):
     createdAtUtc: datetime
 
 
-class TutorRequestPublicResponse(BaseModel):
+class TutorRequestSummary(BaseModel):
     id: UUID
     title: str | None
     subjectName: str
@@ -159,7 +159,19 @@ class TutorRequestPublicResponse(BaseModel):
     maxFee: int
     requirements: str
     approvedAtUtc: datetime | None
+
+
+class MatchingBreakdown(BaseModel):
+    subject: int
+    area: int
+    fee: int
+
+
+class TutorRequestPublicResponse(TutorRequestSummary):
     hasOpenApplication: bool
+    isSaved: bool
+    matchingScore: int | None
+    matchingBreakdown: MatchingBreakdown | None
 
 
 class TutorRequestResponse(BaseModel):

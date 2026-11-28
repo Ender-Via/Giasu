@@ -19,8 +19,9 @@ from sqlalchemy import (
     Uuid,
     text,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
+from app.core.wards import normalize_ward
 from app.db.base import Base
 
 TextArray = ARRAY(Text).with_variant(JSON(), "sqlite")
@@ -137,6 +138,7 @@ class TutorRequest(Base):
         Index("ix_tutor_requests_student_id", "student_id"),
         Index("ix_tutor_requests_subject_id", "subject_id"),
         Index("ix_tutor_requests_status_submitted", "status", "submitted_at"),
+        Index("ix_tutor_requests_status_reviewed", "status", "reviewed_at", "id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
@@ -152,6 +154,7 @@ class TutorRequest(Base):
     teaching_mode: Mapped[str] = mapped_column(Text)
     province: Mapped[str | None] = mapped_column(Text)
     ward: Mapped[str | None] = mapped_column(Text)
+    ward_key: Mapped[str | None] = mapped_column(Text)
     address: Mapped[str | None] = mapped_column(Text)
     sessions_per_week: Mapped[int] = mapped_column(SmallInteger)
     min_fee: Mapped[int] = mapped_column(Integer)
@@ -170,6 +173,33 @@ class TutorRequest(Base):
 
     student: Mapped[Student] = relationship()
     subject: Mapped[Subject] = relationship()
+
+    @validates("ward")
+    def set_ward_key(self, key: str, value: str | None) -> str | None:
+        self.ward_key = normalize_ward(value)
+        return value
+
+
+class SavedTutorRequest(Base):
+    __tablename__ = "saved_tutor_requests"
+    __table_args__ = (
+        Index("ix_saved_tutor_requests_tutor_saved", "tutor_id", "saved_at", "request_id"),
+        Index("ix_saved_tutor_requests_request_id", "request_id"),
+    )
+
+    tutor_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tutors.user_id", name="fk_saved_tutor_requests_tutor_id", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    request_id: Mapped[UUID] = mapped_column(
+        ForeignKey(
+            "tutor_requests.id", name="fk_saved_tutor_requests_request_id", ondelete="RESTRICT"
+        ),
+        primary_key=True,
+    )
+    saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    request: Mapped[TutorRequest] = relationship()
 
 
 class TutorApplication(Base):
@@ -207,6 +237,9 @@ class TutorApplication(Base):
     trial_note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    request: Mapped[TutorRequest] = relationship()
+    profile: Mapped["TutorProfile"] = relationship()
 
 
 class AuditLog(Base):
