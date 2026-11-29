@@ -95,7 +95,8 @@ Có phiên? ── không ──▶ /login (SCR-AUTH-01) ⇄ /register (SCR-AUTH
 | `Admin` | Cổng Quản Trị | `/admin/dashboard` | SCR-ADM-01 Tổng quan · SCR-ADM-02 Duyệt hồ sơ gia sư · SCR-ADM-03 Xác thực sinh viên · SCR-ADM-04 Duyệt tin · SCR-ADM-05 Báo cáo vi phạm · SCR-COM-01 Thông báo |
 
 Màn hình không có trên menu, mở từ màn hình khác: SCR-TUT-02, SCR-TUT-05, SCR-TUT-08, SCR-PAR-03,
-SCR-PAR-04, SCR-PAR-05, SCR-PAR-07, SCR-COM-02, SCR-COM-04.
+SCR-PAR-04, SCR-PAR-05, SCR-PAR-07, SCR-COM-02, SCR-COM-04 (cả danh sách "Báo cáo đã gửi", mở từ
+thông báo `Violation` và từ form gửi).
 
 Menu khai báo trong `src/app/(<nhóm>)/layout.tsx`. **Khung hiện tại thiếu** mục "Xác thực sinh
 viên" (Gia sư và Admin) và "Học sinh của tôi" (Phụ huynh); thẻ S01 "[FE] Rà khung" bổ sung theo
@@ -111,6 +112,10 @@ bảng này.
 | SCR-PAR-03 đăng tin | Phụ huynh có ít nhất một học sinh (SCR-PAR-01) | Thay form bằng "Bạn cần thêm học sinh trước khi đăng tin.", nút sang SCR-PAR-01 |
 | SCR-TUT-04 có tin để tìm | Admin duyệt tin (SCR-ADM-04) | Rỗng theo SCR-TUT-04 |
 | SCR-TUT-04 Matching Score | Hồ sơ **mặc định** của gia sư ở `Approved` (FR-08) | Không có cột điểm phù hợp, kèm dòng nhắc hoàn thiện hồ sơ |
+| SCR-TUT-05 form ứng tuyển | Gia sư có ≥ 1 hồ sơ `Approved` (SCR-ADM-02) | Thay form bằng "Bạn cần một hồ sơ đã được duyệt để ứng tuyển." |
+| SCR-PAR-04 có ứng viên | Gia sư ứng tuyển (SCR-TUT-05) | Rỗng theo SCR-PAR-04 |
+| SCR-COM-03 có hội thoại | Phụ huynh mở hồ sơ ứng viên, phiếu sang `Viewed` (SCR-PAR-05) | Rỗng theo SCR-COM-03; nút "Nhắn tin" chỉ có từ `Viewed` |
+| SCR-COM-04 gửi báo cáo | Một phiếu ứng tuyển mà người dùng là một bên | `EmptyState` theo SCR-COM-04 |
 
 ---
 
@@ -123,17 +128,17 @@ bảng này.
 | SCR-TUT-01 | Hồ sơ gia sư | `/tutor/profiles` | FR-03, FR-04, FR-36 | S03 | SV2 | **đã viết** | UI-02 |
 | SCR-TUT-02 | Tạo / sửa hồ sơ | `/tutor/profiles/new`, `/tutor/profiles/[id]` | FR-03, FR-04 | S03 | SV2 | **đã viết** | UI-02 |
 | SCR-TUT-03 | Xác thực sinh viên | `/tutor/verification` | FR-02 | S03 | SV2 | **đã viết** | UI-02 |
-| SCR-TUT-04 | Tìm tin tuyển | `/tutor/jobs` | FR-07, FR-08, FR-34 | S05 | SV2 | chưa viết (S03) | UI-03 |
-| SCR-TUT-05 | Chi tiết tin | `/tutor/jobs/[id]` | FR-07, FR-09 | S05 | SV2 | chưa viết (S03) | UI-19 |
-| SCR-TUT-06 | Ứng tuyển của tôi | `/tutor/applications` | FR-09, FR-10 | S05 | SV2 | chưa viết (S03) | UI-04 |
+| SCR-TUT-04 | Tìm tin tuyển | `/tutor/jobs` | FR-07, FR-08, FR-34 | S05 | SV2 | **đã viết** | UI-03 |
+| SCR-TUT-05 | Chi tiết tin | `/tutor/jobs/[id]` | FR-07, FR-08, FR-09, FR-34 | S05 | SV2 | **đã viết** | UI-19 |
+| SCR-TUT-06 | Ứng tuyển của tôi | `/tutor/applications` | FR-09, FR-10, FR-12 | S05 | SV2 | **đã viết** | UI-04 |
 | SCR-TUT-07 | Lộ trình và buổi học | `/tutor/roadmaps` | FR-15–FR-18 | S07 | SV2 | chưa viết (S05) | UI-08 |
 | SCR-TUT-08 | Chi tiết lộ trình | `/tutor/roadmaps/[id]` | FR-15–FR-23 | S07–S09 | SV2 | chưa viết (S05) | UI-08, UI-09, UI-10 |
 | SCR-TUT-09 | Học phí | `/tutor/tuition` | FR-24, FR-26 | S10 | SV2 | chưa viết (S07) | UI-11 |
 | SCR-PAR-01 | Học sinh của tôi | `/parent/students` | FR-05 | S04 | SV4 | **đã viết** | UI-05 |
-| SCR-PAR-02 | Tin tìm gia sư | `/parent/jobs` | FR-05, FR-35 | S04 | SV4 | **đã viết** (vùng gia hạn FR-35: S03) | UI-05 |
+| SCR-PAR-02 | Tin tìm gia sư | `/parent/jobs` | FR-05, FR-35 | S04 (vùng gia hạn: S05) | SV4 | **đã viết** | UI-05 |
 | SCR-PAR-03 | Đăng / sửa tin | `/parent/jobs/new`, `/parent/jobs/[id]/edit` | FR-05 | S04 | SV4 | **đã viết** | UI-05 |
-| SCR-PAR-04 | Ứng viên của tin | `/parent/jobs/[id]` | FR-11–FR-13 | S06 | SV4 | chưa viết (S04) | UI-06 |
-| SCR-PAR-05 | Hồ sơ ứng viên | `/parent/candidates/[applicationId]` | FR-11, FR-28 | S06 | SV4 | chưa viết (S04) | UI-20 |
+| SCR-PAR-04 | Ứng viên của tin | `/parent/jobs/[id]` | FR-11, FR-13 | S06 | SV4 | **đã viết** | UI-06 |
+| SCR-PAR-05 | Hồ sơ ứng viên | `/parent/candidates/[applicationId]` | FR-11–FR-13, FR-28 | S06 | SV4 | **đã viết** (điểm uy tín FR-28: S07) | UI-20 |
 | SCR-PAR-06 | Lộ trình và buổi học | `/parent/roadmaps` | FR-15–FR-19 | S07 | SV4 | chưa viết (S05) | UI-08 |
 | SCR-PAR-07 | Chi tiết lộ trình | `/parent/roadmaps/[id]` | FR-15–FR-23 | S07–S10 | SV4 | chưa viết (S05) | UI-09, UI-10 |
 | SCR-PAR-08 | Học phí | `/parent/payments` | FR-24, FR-25 | S09 | SV4 | chưa viết (S07) | UI-11 |
@@ -144,8 +149,8 @@ bảng này.
 | SCR-ADM-05 | Báo cáo vi phạm | `/admin/violations` | FR-29–FR-31 | S07, S11 | SV4 | chưa viết (S05) | UI-17 |
 | SCR-COM-01 | Thông báo | `/<vai-trò>/notifications` | FR-32 | S03 | SV2 | **đã viết** | UI-14 |
 | SCR-COM-02 | Cài đặt email | `/<vai-trò>/notifications/settings` | FR-32 | S03 | SV2 | **đã viết** | UI-14 |
-| SCR-COM-03 | Tin nhắn | `/tutor/chat`, `/parent/chat` | FR-14 | S06 | SV2 | chưa viết (S04) | UI-07 |
-| SCR-COM-04 | Báo cáo vi phạm | `/tutor/reports/new`, `/parent/reports/new` | FR-30 | S06 | SV2 | chưa viết (S04) | UI-13 |
+| SCR-COM-03 | Tin nhắn | `/tutor/chat`, `/parent/chat` | FR-14 | S06 | SV2 | **đã viết** | UI-07 |
+| SCR-COM-04 | Báo cáo vi phạm | `/<vai-trò>/reports`, `/<vai-trò>/reports/new` (Gia sư, Phụ huynh) | FR-30 | S06 | SV2 | **đã viết** | UI-13 |
 
 Cột "Đặc tả": "chưa viết (Sxx)" = sprint của thẻ `[Docs]` sẽ viết mục đó. Đánh giá (FR-27) nằm
 trong SCR-TUT-08 và SCR-PAR-07.
@@ -571,9 +576,204 @@ thông báo khi có kết quả."; `Verified` thay bằng huy hiệu "Đã xác 
 
 ---
 
-### Màn hình Gia sư chưa viết
+### SCR-TUT-04 — Tìm tin tuyển
 
-SCR-TUT-04 … SCR-TUT-09 — xem bảng §3, cột "Đặc tả".
+- **Mục đích:** Gia sư tìm tin đang tuyển hợp với mình, xếp theo điểm phù hợp, lưu tin để xem sau.
+- **Route:** `/tutor/jobs` (tab "Tin đã lưu": `/tutor/jobs?tab=saved`) · **Vai trò:** Gia sư
+- **Yêu cầu:** FR-07, FR-08, FR-34 · UC-03, UC-12 · AC-SEARCH-01 … AC-SEARCH-08
+- **API:** `GET /api/subjects`, `GET /api/tutor-requests/search`, `GET /api/saved-tutor-requests`,
+  `PUT /api/saved-tutor-requests/{requestId}`, `DELETE /api/saved-tutor-requests/{requestId}`
+  (chờ S04-03)
+
+**Bố cục**
+
+```text
+Tìm tin tuyển
+[1] ( Tìm tin ) ( Tin đã lưu 4 )
+
+[2] Bộ lọc
+    Môn [ Tất cả ▾ ]  Cấp học [ Tất cả ▾ ]  Hình thức [ Tất cả ▾ ]
+    Tỉnh/thành [ Tất cả ▾ ]  Phường/xã [            ]  Học phí từ [      ] đến [      ] ₫
+    ( Xóa bộ lọc )                                                ( Áp dụng )
+[3] ⓘ Hoàn thiện và gửi duyệt hồ sơ mặc định để xem điểm phù hợp.  (Hồ sơ gia sư →)
+[4] 25 tin                                        Sắp xếp: [ Phù hợp nhất ▾ ]
+
+[5] ┌──────────────────────────────────────────────────────────────────────┐
+    │ [ 85 ] Phù hợp        Toán · THPT · Học sinh lớp 11       ☆ Lưu tin │
+    │ Tại nhà · TP. Hồ Chí Minh — Phường Bến Thành · 2 buổi/tuần          │
+    │ 150.000 – 250.000 ₫/buổi · Đăng 23/11/2026                          │
+    │ Sinh viên năm 3 trở lên, dạy tối thứ 3, thứ 6...                     │
+    │ ✓ Đã ứng tuyển                                     ( Xem chi tiết ) │
+    └──────────────────────────────────────────────────────────────────────┘
+[6] < 1 2 >
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Tab | "Tìm tin" (mặc định) và "Tin đã lưu" kèm `totalCount`; `aria-pressed`. Tab ghi vào query `tab` | `GET /api/saved-tutor-requests` |
+| 2 | Bộ lọc | Mọi ô bắt đầu "Tất cả"/rỗng. Hình thức chỉ có `Offline`, `Online` (FR-07). Phường/xã chỉ bật khi đã chọn tỉnh/thành. Học phí số nguyên. Dưới `lg` bộ lọc gập trong nút "Bộ lọc (N)" | `GET /api/subjects` |
+| 3 | Dải nhắc | Chỉ khi `scoringProfileId = null` | — |
+| 4 | Số kết quả, sắp xếp | `totalCount`; `match` → "Phù hợp nhất" (mặc định), `newest` → "Mới nhất" | — |
+| 5 | Danh sách | Mỗi tin một thẻ: điểm `matchingScore` (ẩn khi `null`), môn · cấp học · "Học sinh lớp N", hình thức + khu vực (tin `Online` ghi "Trực tuyến"), số buổi/tuần, khoảng học phí "/buổi", `approvedAtUtc`, `requirements` cắt 2 dòng, nhãn "Đã ứng tuyển" khi `hasOpenApplication`, nút lưu theo `isSaved` | `GET /api/tutor-requests/search` |
+| 6 | Phân trang | Server, 20/trang | — |
+
+Tab "Tin đã lưu": ẩn [2]–[4]; mỗi thẻ như [5] nhưng không có điểm, có `savedAtUtc`; tin
+`isAvailable = false` mờ đi, nhãn "Tin không còn tuyển", không có "Xem chi tiết", chỉ còn "Bỏ lưu".
+
+**Trạng thái** — tìm không có kết quả: "Không có tin nào khớp bộ lọc." kèm nút "Xóa bộ lọc"; chưa có
+tin nào đang tuyển (không lọc): "Chưa có tin nào đang tuyển. Quay lại sau nhé.". Tab đã lưu rỗng:
+"Bạn chưa lưu tin nào. Bấm ☆ trên một tin để lưu lại xem sau.".
+
+**Hành vi**
+
+1. Bộ lọc chỉ gửi khi bấm "Áp dụng" (không gọi API mỗi lần gõ); bộ lọc và trang ghi vào URL để
+   quay lại giữ nguyên. Đổi bộ lọc hoặc sắp xếp → về trang 1.
+2. Kiểm tra phía client: "Học phí từ không được lớn hơn học phí đến". Tham số rỗng không gửi.
+3. **Lưu / bỏ lưu:** bấm là ghi (`PUT`/`DELETE`), không hỏi lại, cập nhật ngay trên thẻ rồi làm mới
+   `["tutor-requests", "search"]` và `["saved-tutor-requests"]`. 404 (tin vừa rời `Recruiting`) →
+   hiện message, làm mới danh sách.
+4. "Xem chi tiết" sang SCR-TUT-05. Cả thẻ bấm được trên điện thoại.
+5. Điểm phù hợp có tông theo mức: ≥ 70 `success`, 40–69 `info`, < 40 `neutral`; luôn kèm chữ
+   "Phù hợp", không chỉ dựa vào màu.
+
+**Quy tắc liên quan** — BR-07; D25, D37.
+
+---
+
+### SCR-TUT-05 — Chi tiết tin
+
+- **Mục đích:** Gia sư đọc kỹ một tin, xem vì sao phù hợp, lưu tin và ứng tuyển bằng một hồ sơ đã
+  duyệt.
+- **Route:** `/tutor/jobs/[id]` · **Vai trò:** Gia sư
+- **Yêu cầu:** FR-07, FR-08, FR-09, FR-34 · UC-03, UC-04 · AC-SEARCH-01, AC-SEARCH-03,
+  AC-APPLY-01 … AC-APPLY-06
+- **API:** `GET /api/tutor-requests/{id}`, `GET /api/tutor-profiles/mine`,
+  `GET /api/tutor-applications/mine`, `POST /api/tutor-applications`,
+  `PUT`/`DELETE /api/saved-tutor-requests/{id}` (chờ S04-03, S04-04)
+
+**Bố cục**
+
+```text
+← Tìm tin tuyển
+Toán · THPT — Học sinh lớp 11                                      [1] ☆ Lưu tin
+[2] Tại nhà · TP. Hồ Chí Minh — Phường Bến Thành · 2 buổi/tuần
+    150.000 – 250.000 ₫/buổi · Đăng 23/11/2026
+[3] Yêu cầu với gia sư
+    Sinh viên năm 3 trở lên, dạy tối thứ 3, thứ 6...
+[4] Điểm phù hợp: 85/100 (theo hồ sơ "Toán THPT & luyện thi")
+    Môn 50/50 · Khu vực 15/30 · Học phí 20/20
+
+[5] Ứng tuyển                                    Phiếu đang chờ: 3/5
+    Hồ sơ dùng để ứng tuyển [ Toán THPT & luyện thi đại học ▾ ]
+    Lời giới thiệu [                                          ] 0/1000
+    Nêu kinh nghiệm phù hợp với học sinh này và lịch bạn dạy được.
+                                                       ( Gửi ứng tuyển )
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Nút lưu | `isSaved`; như SCR-TUT-04 hành vi 3 | `PUT`/`DELETE` |
+| 2 | Tóm tắt | Các trường FR-07; không có họ tên học sinh, địa chỉ, phụ huynh | `GET /api/tutor-requests/{id}` |
+| 3 | Yêu cầu | `requirements`, văn bản thuần, giữ xuống dòng | như trên |
+| 4 | Điểm phù hợp | `matchingScore`, `matchingBreakdown`; tên hồ sơ tính điểm lấy từ `GET /api/tutor-profiles/mine` theo `scoringProfileId`. Ẩn khi `null`, thay bằng dải nhắc như SCR-TUT-04 [3] | như trên |
+| 5 | Form ứng tuyển | Ô chọn chỉ gồm hồ sơ `Approved` của mình, chọn sẵn hồ sơ mặc định nếu nó `Approved`, còn lại bắt đầu rỗng; lời giới thiệu 20–1000 ký tự, có bộ đếm; bộ đếm phiếu đang chờ từ `openCount` | `GET /api/tutor-profiles/mine`, `GET /api/tutor-applications/mine?pageSize=1`, `POST /api/tutor-applications` |
+
+**Trạng thái** — 404: thay cả trang bằng `EmptyState` "Tin không còn tuyển hoặc không tồn tại."
+kèm nút về SCR-TUT-04. Thay [5] theo điều kiện, theo thứ tự:
+
+| Điều kiện | Hiện thay form |
+| :-- | :-- |
+| `hasOpenApplication = true` | "Bạn đã ứng tuyển tin này." kèm liên kết "Xem phiếu ứng tuyển" sang SCR-TUT-06 |
+| Không có hồ sơ `Approved` | "Bạn cần một hồ sơ đã được duyệt để ứng tuyển." kèm nút sang SCR-TUT-01 |
+| `openCount ≥ 5` | "Bạn đã có 5 phiếu đang chờ xử lý. Rút bớt phiếu hoặc chờ phụ huynh phản hồi." kèm liên kết SCR-TUT-06 |
+
+**Hành vi**
+
+1. Câu thông báo phía client: "Vui lòng chọn hồ sơ", "Lời giới thiệu từ 20 đến 1000 ký tự".
+2. **Gửi ứng tuyển:** không hỏi lại (gia sư rút được khi phiếu còn chờ). `POST` → 201 → dải "Đã gửi
+   ứng tuyển. Phụ huynh sẽ xem hồ sơ của bạn.", làm mới tin (`hasOpenApplication`) và
+   `["tutor-applications"]`, thay [5] bằng dòng "Bạn đã ứng tuyển tin này.".
+3. 403 (bị khóa tính năng, BR-10) → dải lỗi hiện message kèm ngày hết khóa, khóa form. 404/409 →
+   hiện message ở khung lỗi phía trên form, làm mới tin và danh sách hồ sơ.
+4. Lời giới thiệu có thay đổi mà rời trang → hỏi (§4.3).
+5. Trạng thái nhận dạy của hồ sơ, xác thực sinh viên không chặn ứng tuyển (FR-09); ô chọn hồ sơ ghi
+   kèm nhãn nhận dạy để gia sư tự cân nhắc.
+
+**Quy tắc liên quan** — BR-07, BR-08, BR-10; D21, D25, D36.
+
+---
+
+### SCR-TUT-06 — Ứng tuyển của tôi
+
+- **Mục đích:** Gia sư theo dõi các phiếu đã gửi, biết phụ huynh đã xem, mời dạy thử hay nhận
+  chưa; rút phiếu còn chờ; nhắn tin với phụ huynh.
+- **Route:** `/tutor/applications` · **Vai trò:** Gia sư
+- **Yêu cầu:** FR-09, FR-10, FR-12, FR-14, FR-30 · UC-04 · AC-APPLY-01, AC-APPLY-02,
+  AC-APPLY-07 … AC-APPLY-09
+- **API:** `GET /api/tutor-applications/mine?status=&page=&pageSize=`,
+  `GET /api/tutor-applications/{id}`, `POST /api/tutor-applications/{id}/withdraw`,
+  `POST /api/conversations` (chờ S04-04; nhắn tin chờ S05-01)
+
+**Bố cục**
+
+```text
+Ứng tuyển của tôi                                [1] Phiếu đang chờ: 3/5
+[2] Trạng thái: [ Tất cả ▾ ]
+
+[3] ┌──────────────────────────────────────────────────────────────────────┐
+    │ ● Mời dạy thử                                   Cập nhật 24/11 20:10 │
+    │ Toán · THPT · Học sinh lớp 11 — Tại nhà · TP. Hồ Chí Minh            │
+    │ Hồ sơ: Toán THPT & luyện thi đại học · Gửi 23/11/2026 09:00          │
+    │ 📅 Dạy thử 19:00 03/12/2026 — Buổi thử tại nhà, mang theo đề lớp 11. │
+    │ ( Nhắn tin )  ( Xem tin )                     ⋯ Báo cáo vi phạm      │
+    ├──────────────────────────────────────────────────────────────────────┤
+    │ ● Đang chờ xử lý                                                     │
+    │ Tiếng Anh · THCS ...                                                 │
+    │ ( Xem tin )  ( Rút phiếu )                                           │
+    └──────────────────────────────────────────────────────────────────────┘
+[4] < 1 2 >
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Bộ đếm | `openCount`/5; đủ 5 thì tông `warning` kèm "Rút bớt phiếu để ứng tuyển tin mới" | `GET .../mine` |
+| 2 | Lọc trạng thái | Ô chọn "Tất cả" (mặc định) và 7 trạng thái §2.4 business-rules, nhãn tiếng Việt; gửi qua `params.status` | — |
+| 3 | Danh sách | Mới cập nhật trước. Thẻ: nhãn trạng thái §2.4, `updatedAtUtc`; tóm tắt tin; `profileTitle`, `createdAtUtc`; khi `TrialInvited`: thời điểm và ghi chú dạy thử; khi `Rejected`/`NotHired` có `decisionReason`: "Phụ huynh ghi: …"; `requestAvailable = false` thì "Tin không còn tuyển"; các nút | `GET .../mine`, `GET .../{id}` |
+| 4 | Phân trang | Server, 20/trang | — |
+
+**Trạng thái** — chưa có phiếu nào: "Bạn chưa ứng tuyển tin nào." kèm nút "Tìm tin tuyển" sang
+SCR-TUT-04. Tab không có phiếu: "Không có phiếu nào ở trạng thái này.".
+
+**Hành vi**
+
+1. **Nút theo trạng thái phiếu:**
+
+   | Trạng thái | Rút phiếu | Nhắn tin | Xem tin |
+   | :-- | :-- | :-- | :-- |
+   | `Pending` | ✓ | — | ✓ nếu `requestAvailable` |
+   | `Viewed` | ✓ | ✓ | ✓ nếu `requestAvailable` |
+   | `TrialInvited` | — | ✓ | ✓ nếu `requestAvailable` |
+   | `Hired` | — | ✓ | — |
+   | `Rejected`, `NotHired`, `Withdrawn` | — | ✓ "Xem tin nhắn" nếu đã có hội thoại | — |
+
+   "Báo cáo vi phạm" (menu phụ ⋯) có ở mọi phiếu, sang SCR-COM-04 `?applicationId=<id>`.
+2. **Rút phiếu:** `ConfirmDialog` (variant `danger`) "Rút phiếu ứng tuyển tin Toán · THPT? Phụ huynh
+   sẽ không xét phiếu này nữa. Bạn có thể ứng tuyển lại sau." → `POST .../withdraw`. Thành công →
+   dải "Đã rút phiếu.", làm mới `["tutor-applications"]`. 409 (phụ huynh vừa mời dạy thử) → hiện
+   message, làm mới.
+3. **Nhắn tin:** đã có `conversationId` thì sang thẳng SCR-COM-03 `?c=<conversationId>`; chưa có
+   thì `POST /api/conversations` `{ applicationId }` rồi sang. Phiếu đã kết thúc chỉ hiện "Xem tin
+   nhắn" khi có `conversationId`. 409 → hiện message, làm mới.
+4. Đổi trạng thái lọc → về trang 1.
+5. Phiếu `Hired` có nút "Tạo lộ trình" sang SCR-TUT-07 khi màn hình đó có (S07); trước đó ẩn.
+
+**Quy tắc liên quan** — BR-08, BR-09; §2.4 business-rules; D21, D26.
 
 ---
 
@@ -642,9 +842,10 @@ nút "Thêm học sinh".
 - **Mục đích:** Phụ huynh theo dõi các tin đã đăng: chờ duyệt, bị từ chối vì sao, đang tuyển tới
   khi nào, có bao nhiêu ứng viên; sửa hoặc đóng tin.
 - **Route:** `/parent/jobs` (`/parent` chuyển tới đây) · **Vai trò:** Phụ huynh
-- **Yêu cầu:** FR-05, FR-35 · UC-14, UC-17 · AC-REQUEST-07, AC-REQUEST-09, AC-REQUEST-10
+- **Yêu cầu:** FR-05, FR-35 · UC-14, UC-17 · AC-REQUEST-07, AC-REQUEST-09, AC-REQUEST-10,
+  AC-REQUEST-12, AC-REQUEST-13
 - **API:** `GET /api/students/mine`, `GET /api/tutor-requests/mine?status=&studentId=&page=&pageSize=`,
-  `POST /api/tutor-requests/{id}/close` (chờ S03-03)
+  `POST /api/tutor-requests/{id}/close` (chờ S03-03), `POST /api/tutor-requests/{id}/extend` (chờ S04-02)
 
 **Bố cục**
 
@@ -655,10 +856,10 @@ Tin chỉ hiển thị với gia sư sau khi Quản trị viên duyệt.
 [2] ( Tất cả ) ( Chờ duyệt ) ( Đang tuyển ) ( Bị từ chối ) ( Đã tuyển ) ( Đã đóng )
 [3] Học sinh: [ Tất cả học sinh ▾ ]
 
-[4] (dải nhắc gia hạn tin — FR-35, viết ở S03)
+[4] ┌ ⚠ 1 tin đã đăng quá 30 ngày mà chưa tuyển được. Gia hạn thêm 30 ngày hoặc sửa tiêu chí. ┐
 
 [5] ┌──────────────────────────────────────────────────────────────────────┐
-    │ ● Đang tuyển                                   Hiển thị đến 23/12/2026 │
+    │ ● Đang tuyển                                      Hạn tuyển 23/12/2026 │
     │ Toán · THPT — cho Nguyễn Minh An (Lớp 11)                            │
     │ Tại nhà · TP. Hồ Chí Minh — Phường Bến Thành · 2 buổi/tuần            │
     │ 150.000 – 250.000 ₫/buổi · Duyệt lúc 23/11/2026 10:00                 │
@@ -680,8 +881,8 @@ Tin chỉ hiển thị với gia sư sau khi Quản trị viên duyệt.
 | 1 | Nút đăng tin | Sang SCR-PAR-03 (`/parent/jobs/new`) | — |
 | 2 | Tab trạng thái | Tất cả (mặc định) và 5 trạng thái §2.3 business-rules; `aria-pressed` | — |
 | 3 | Chọn học sinh | "Tất cả học sinh" + từng học sinh. Chỉ hiện khi có từ 2 học sinh | `GET /api/students/mine` |
-| 4 | Dải gia hạn | Thuộc FR-35, đặc tả ở thẻ `[Docs]` S03; frontend S04 chưa làm vùng này | — |
-| 5 | Danh sách | Mới cập nhật trước. Mỗi thẻ: nhãn trạng thái; `subjectName` · cấp học; học sinh và lớp; hình thức dạy, tỉnh + phường (tin `Online` ghi "Trực tuyến"), số buổi/tuần; khoảng học phí "/buổi"; mốc thời gian theo trạng thái (`submittedAtUtc` khi chờ duyệt, `reviewedAtUtc` khi đã xử lý); "Hiển thị đến `expiresAtUtc`" khi `Recruiting`; lý do khi `Rejected`; "N ứng viên đang chờ" từ `openApplicationCount` khi `Recruiting` và N > 0; các nút | `GET /api/tutor-requests/mine` |
+| 4 | Dải gia hạn | Tông `warning`; đếm tin `canExtend = true` trên trang đang xem; ẩn khi bằng 0. Bấm dải → chuyển tab "Đang tuyển". Thẻ tin `canExtend` có thêm dòng "Đã quá hạn từ dd/MM/yyyy" và nút "Gia hạn 30 ngày" | `GET /api/tutor-requests/mine` |
+| 5 | Danh sách | Mới cập nhật trước. Mỗi thẻ: nhãn trạng thái; `subjectName` · cấp học; học sinh và lớp; hình thức dạy, tỉnh + phường (tin `Online` ghi "Trực tuyến"), số buổi/tuần; khoảng học phí "/buổi"; mốc thời gian theo trạng thái (`submittedAtUtc` khi chờ duyệt, `reviewedAtUtc` khi đã xử lý); "Hạn tuyển `expiresAtUtc`" khi `Recruiting` (quá hạn tin vẫn hiện với gia sư — FR-35); lý do khi `Rejected`; "N ứng viên đang chờ" từ `openApplicationCount` khi `Recruiting` và N > 0; các nút | `GET /api/tutor-requests/mine` |
 | 6 | Phân trang | Server, 20/trang | — |
 
 **Trạng thái** — chưa có học sinh: thay [2]–[6] bằng `EmptyState` "Bạn cần thêm học sinh trước khi
@@ -697,7 +898,7 @@ này.".
    | :-- | :-- | :-- | :-- |
    | `PendingReview` | ✓ | — | — |
    | `Rejected` | ✓ "Sửa và gửi lại" | — | — |
-   | `Recruiting` | ✓ | ✓ | ✓ |
+   | `Recruiting` | ✓ | ✓ | ✓ (cùng "Gia hạn 30 ngày" khi `canExtend`) |
    | `Hired` | — | — | ✓ |
    | `Closed` | — | — | — |
 
@@ -708,8 +909,13 @@ này.".
    được." → `POST .../close`. Thành công → dải "Đã đóng tin.", làm mới `["tutor-requests", "mine"]`.
    409 (tin vừa đổi trạng thái) → hiện message, làm mới.
 3. Đổi tab hoặc học sinh → về trang 1. Tham số lọc gửi qua `params` (`status`, `studentId`).
+   Mở trang với `?status=Recruiting` (link của thông báo `RequestExpiry`) thì chọn sẵn tab đó.
+4. **Gia hạn (FR-35):** bấm là ghi, không hỏi lại (không làm mất gì; tin vẫn đang tuyển) →
+   `POST .../extend`. Thành công → dải "Đã gia hạn tin đến dd/MM/yyyy.", làm mới
+   `["tutor-requests", "mine"]`. 409 → hiện message, làm mới. Muốn điều chỉnh tiêu chí thì dùng
+   nút "Sửa" như thường (tin về Chờ duyệt — SCR-PAR-03 hành vi 4).
 
-**Quy tắc liên quan** — BR-06; §2.3, §2.4 business-rules; D33.
+**Quy tắc liên quan** — BR-06; §2.3, §2.4 business-rules; D15, D33.
 
 ---
 
@@ -786,6 +992,128 @@ này.".
 6. **Hủy / mũi tên quay lại:** có thay đổi chưa lưu thì hỏi (§4.3), rồi về SCR-PAR-02.
 
 **Quy tắc liên quan** — BR-06, BR-24; §2.3 business-rules; D24, D33, D37.
+
+---
+
+### SCR-PAR-04 — Ứng viên của tin
+
+- **Mục đích:** Phụ huynh xem và so sánh các gia sư đã ứng tuyển vào một tin, mở hồ sơ từng người.
+- **Route:** `/parent/jobs/[id]` · **Vai trò:** Phụ huynh
+- **Yêu cầu:** FR-11, FR-13 · UC-15 · AC-APPLY-10, AC-APPLY-15, AC-APPLY-17
+- **API:** `GET /api/tutor-requests/{id}`, `GET /api/tutor-requests/{id}/applications?status=&page=&pageSize=`
+  (chờ S05-03)
+
+**Bố cục**
+
+```text
+← Tin tìm gia sư
+[1] Toán · THPT — cho Nguyễn Minh An (Lớp 11)                     ● Đang tuyển
+    Tại nhà · TP. Hồ Chí Minh — Phường Bến Thành · 150.000 – 250.000 ₫/buổi
+[2] ( Tất cả 6 ) ( Đang xét ) ( Mời dạy thử ) ( Đã kết thúc )
+
+[3] ┌───────────────────┬──────────────────────┬──────────────┬───────────┬──────────────┬─────────┐
+    │ Gia sư            │ Hồ sơ                │ Khu vực      │ Học phí   │ Trạng thái   │         │
+    ├───────────────────┼──────────────────────┼──────────────┼───────────┼──────────────┼─────────┤
+    │ Nguyễn Văn A      │ Toán THPT & luyện thi│ TP. HCM —    │ 200.000 ₫ │ ● Đang chờ   │ ( Xem   │
+    │ ✓ Đã xác thực     │ Toán, Vật lý · THPT  │ P. Bến Thành │ /buổi     │ Gửi 23/11    │  hồ sơ )│
+    └───────────────────┴──────────────────────┴──────────────┴───────────┴──────────────┴─────────┘
+[4] < 1 2 >
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Tóm tắt tin | Môn · cấp học, học sinh, hình thức + khu vực, khoảng học phí, nhãn trạng thái tin | `GET /api/tutor-requests/{id}` |
+| 2 | Nhóm | Tất cả (mặc định, kèm `totalCount`) · Đang xét (`Pending`, `Viewed`) · Mời dạy thử (`TrialInvited`) · Đã kết thúc (`Hired`, `NotHired`, `Rejected`, `Withdrawn`). Lọc phía client trên trang đang tải, vì API chỉ nhận một `status` | — |
+| 3 | Bảng / thẻ | Bảng từ `xl` để so sánh, thẻ dưới `xl`. Mỗi ứng viên: họ tên, huy hiệu "Đã xác thực" chỉ khi `verificationStatus = Verified` (chưa xác thực thì ghi "Chưa xác thực sinh viên", tông `neutral` — D36); tiêu đề hồ sơ, môn, cấp học; tỉnh + phường hoặc "Trực tuyến"; học phí mong muốn "/buổi"; nhãn trạng thái phiếu, `createdAtUtc`; với `TrialInvited` thêm giờ dạy thử. Thứ tự backend trả | `GET .../applications` |
+| 4 | Phân trang | Server, 20/trang | — |
+
+**Trạng thái** — tin chưa có ứng viên: "Chưa có gia sư nào ứng tuyển tin này." (tin `Recruiting`
+thêm "Tin đang hiển thị với gia sư, bạn sẽ nhận thông báo khi có ứng viên."). Tin không tồn tại
+hoặc của người khác (404): `EmptyState` "Không tìm thấy tin." kèm nút về SCR-PAR-02. Nhóm không có
+ứng viên: "Không có ứng viên nào ở nhóm này.".
+
+**Hành vi**
+
+1. "Xem hồ sơ" (cả hàng bấm được) sang SCR-PAR-05. Mở hồ sơ ứng viên `Pending` làm phiếu sang "Đã
+   xem" (FR-11) — quay lại trang này thì danh sách làm mới.
+2. Tin `Hired`: dải `success` "Bạn đã nhận gia sư Nguyễn Văn A cho tin này." lấy từ phiếu `Hired`.
+   Tin `Closed`: dải `neutral` "Tin đã đóng.". Hai trường hợp vẫn xem được hồ sơ, không có thao tác.
+3. Không có thao tác hàng loạt; mọi quyết định làm ở SCR-PAR-05 để phụ huynh đọc kỹ từng hồ sơ.
+
+**Quy tắc liên quan** — BR-07, BR-SCOPE-03; §2.4 business-rules; D36.
+
+---
+
+### SCR-PAR-05 — Hồ sơ ứng viên
+
+- **Mục đích:** Phụ huynh đọc hồ sơ và lời giới thiệu của một ứng viên, rồi từ chối, mời dạy thử,
+  nhận hoặc không nhận.
+- **Route:** `/parent/candidates/[applicationId]` · **Vai trò:** Phụ huynh
+- **Yêu cầu:** FR-11, FR-12, FR-13, FR-14, FR-30 · UC-15 · AC-APPLY-11 … AC-APPLY-17
+- **API:** `GET /api/tutor-applications/{id}`, `POST .../{id}/reject`, `POST .../{id}/invite-trial`,
+  `POST .../{id}/hire`, `POST .../{id}/not-hire`, `POST /api/conversations` (chờ S05-03, S05-01)
+
+**Bố cục**
+
+```text
+← Ứng viên của tin Toán · THPT
+[1] Nguyễn Văn A   ✓ Đã xác thực sinh viên                       ● Đã xem
+    Ứng tuyển 23/11/2026 09:00 · 📞 0912 345 678 (chỉ khi đã nhận dạy)
+[2] Lời giới thiệu cho tin này
+    Em là sinh viên năm 3 ĐH Sư phạm, đã dạy Toán lớp 11 hai năm...
+[3] Hồ sơ: Toán THPT & luyện thi đại học
+    Toán, Vật lý · THPT · Cả hai · TP. Hồ Chí Minh — Phường Bến Thành, Phường Sài Gòn
+    200.000 ₫/buổi · 3 minh chứng đã được Quản trị viên duyệt
+    Giới thiệu, kinh nghiệm: ...
+[4] (khi Mời dạy thử) 📅 Dạy thử 19:00 03/12/2026 — Buổi thử tại nhà...
+[5] ( Nhắn tin )                     ( Từ chối )  ( Mời dạy thử )
+                                     ⋯ Báo cáo vi phạm
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Ứng viên | `tutor.fullName`, nhãn xác thực (D36), nhãn trạng thái phiếu, `createdAtUtc`; `tutor.phone` chỉ khi `Hired` | `GET /api/tutor-applications/{id}` |
+| 2 | Lời giới thiệu | `introduction`, văn bản thuần giữ xuống dòng | như trên |
+| 3 | Hồ sơ | Khối `profile`: tiêu đề, môn, cấp học, hình thức, tỉnh + phường, học phí, `evidenceCount`, `description`. Không có tệp minh chứng (FR-11). Điểm uy tín (FR-28) thêm ở S09 | như trên |
+| 4 | Dạy thử | Khi `TrialInvited`: `trialScheduledAtUtc`, `trialNote`. Khi `Rejected`/`NotHired` có `decisionReason`: "Bạn đã ghi: …" | như trên |
+| 5 | Thao tác | Theo bảng ở hành vi 1 | xem hành vi |
+
+**Trạng thái** — 404: `EmptyState` "Không tìm thấy phiếu ứng tuyển." kèm nút về SCR-PAR-02.
+
+**Hành vi**
+
+1. **Nút theo trạng thái phiếu** (tin phải `Recruiting` mới có Từ chối, Mời dạy thử, Nhận, Không
+   nhận). Mở trang là phiếu `Pending` đã sang `Viewed` (FR-11), nên trang không hiện `Pending`:
+
+   | Trạng thái | Từ chối | Mời dạy thử | Nhận chính thức | Không nhận | Nhắn tin |
+   | :-- | :-- | :-- | :-- | :-- | :-- |
+   | `Viewed` | ✓ | ✓ | — | — | ✓ |
+   | `TrialInvited` | — | — | ✓ | ✓ | ✓ |
+   | `Hired` | — | — | — | — | ✓ |
+   | `Rejected`, `NotHired`, `Withdrawn` | — | — | — | — | ✓ "Xem tin nhắn" nếu có `conversationId` |
+
+   "Báo cáo vi phạm" (menu phụ ⋯) có ở mọi trạng thái, sang SCR-COM-04 `?applicationId=<id>`.
+2. **Từ chối:** hộp thoại xác nhận "Từ chối ứng viên Nguyễn Văn A? Gia sư sẽ nhận thông báo." với ô
+   "Lý do (không bắt buộc)" ≤ 500 ký tự, có bộ đếm, gợi ý "Lý do được gửi cho gia sư." →
+   `POST .../reject`.
+3. **Mời dạy thử:** hộp thoại với ô ngày giờ (bắt buộc, từ bây giờ tới 30 ngày sau, giờ Việt Nam,
+   gửi đi dạng UTC) và "Ghi chú" (≤ 500 ký tự, gợi ý "Địa điểm, nội dung buổi thử"); câu xác nhận
+   "Gia sư sẽ nhận thông báo và không rút được phiếu sau khi được mời." → `POST .../invite-trial`.
+   Câu phía client: "Vui lòng chọn thời gian dạy thử", "Thời gian dạy thử phải trong 30 ngày tới",
+   "Ghi chú không quá 500 ký tự".
+4. **Nhận chính thức:** `ConfirmDialog` (variant `primary`) "Nhận Nguyễn Văn A dạy chính thức cho
+   Nguyễn Minh An? Tin sẽ chuyển Đã tuyển và các ứng viên còn lại được báo không được nhận. Không
+   hoàn tác được." → `POST .../hire`.
+5. **Không nhận:** như Từ chối, câu "Không nhận Nguyễn Văn A sau buổi dạy thử?" → `POST .../not-hire`.
+6. Mọi thao tác thành công → dải thành công, làm mới phiếu, `["tutor-applications"]`,
+   `["tutor-requests"]`. 409 (gia sư vừa rút, tin vừa đổi trạng thái) → hiện message, làm mới.
+7. **Nhắn tin:** như SCR-TUT-06 hành vi 3.
+
+**Quy tắc liên quan** — BR-07, BR-11, BR-22; §2.3, §2.4 business-rules; D26, D36.
 
 ---
 
@@ -896,7 +1224,7 @@ Duyệt tin
 | :-- | :-- | :-- | :-- |
 | 1 | Tiêu chí duyệt | Chữ cố định (BR-06) | — |
 | 2 | Tab trạng thái | `PendingReview` (mặc định, có số đếm) và 4 trạng thái còn lại §2.3; `aria-pressed` | — |
-| 3 | Bảng / thẻ | Môn · cấp học, lớp học sinh; họ tên phụ huynh; tỉnh + phường hoặc "Trực tuyến"; khoảng học phí/buổi, số buổi/tuần; `submittedAtUtc`. Tab `PendingReview` cũ nhất trước; tab khác mới xử lý trước, thêm cột người duyệt và `reviewedAtUtc`; tab `Recruiting` thêm cột "Hiển thị đến" (`expiresAtUtc`) | `GET /api/tutor-requests?status=` |
+| 3 | Bảng / thẻ | Môn · cấp học, lớp học sinh; họ tên phụ huynh; tỉnh + phường hoặc "Trực tuyến"; khoảng học phí/buổi, số buổi/tuần; `submittedAtUtc`. Tab `PendingReview` cũ nhất trước; tab khác mới xử lý trước, thêm cột người duyệt và `reviewedAtUtc`; tab `Recruiting` thêm cột "Hạn tuyển" (`expiresAtUtc`) | `GET /api/tutor-requests?status=` |
 | 4 | Phân trang | Server, 20/trang | — |
 | 5 | Hộp thoại chi tiết | Nhãn trạng thái, `submittedAtUtc`; `rejectReason` như SCR-ADM-02; khối `parent` (họ tên, email, số điện thoại); họ tên, lớp học sinh; toàn bộ nội dung tin kể cả `address`; yêu cầu giữ xuống dòng, văn bản thuần | `GET /api/tutor-requests/{id}` |
 
@@ -907,7 +1235,7 @@ Duyệt tin
 
 1. Đổi tab → về trang 1.
 2. **Duyệt:** `ConfirmDialog` (variant `primary`) "Duyệt tin Toán · THPT của Trần Thị B? Tin hiển
-   thị với gia sư trong 30 ngày." → `POST .../approve`.
+   thị với gia sư, hạn tuyển 30 ngày." → `POST .../approve`.
 3. **Từ chối:** như SCR-ADM-02 hành vi 3, gợi ý dưới ô: "Lý do sẽ gửi cho phụ huynh, nêu rõ cần sửa
    gì để tin được duyệt."
 4. Thành công, 409: như SCR-ADM-02 hành vi 4, làm mới `["tutor-requests"]` và `["notifications"]`.
@@ -1081,15 +1409,147 @@ Thông báo trong ứng dụng luôn được gửi. Tắt một loại ở đâ
 
 ---
 
-### SCR-COM-03, SCR-COM-04
+### SCR-COM-03 — Tin nhắn
 
-Chưa viết — xem bảng §3.
+- **Mục đích:** Gia sư và phụ huynh nhắn tin theo từng phiếu ứng tuyển để hẹn dạy thử, thương
+  lượng điều kiện dạy.
+- **Route:** `/tutor/chat`, `/parent/chat` (`?c=<conversationId>` mở sẵn một hội thoại) ·
+  **Vai trò:** Gia sư, Phụ huynh
+- **Yêu cầu:** FR-14 · UC-05 · AC-CHAT-01 … AC-CHAT-06
+- **API:** `GET /api/conversations/mine`, `GET /api/conversations/{id}`,
+  `GET /api/conversations/{id}/messages?after=&before=&limit=`,
+  `POST /api/conversations/{id}/messages` (chờ S05-01)
+- **Code:** `src/components/screens/ChatScreen.tsx`; hai `page.tsx` chỉ render component này.
+
+**Bố cục**
+
+```text
+Tin nhắn
+┌[1] Hội thoại ────────────────────┬[2] ─────────────────────────────────────────────┐
+│ Trần Thị B · Phụ huynh           │ ← Trần Thị B · Toán · THPT · lớp 11  ● Mời dạy thử │
+│ Toán · THPT — lớp 11             │                          ⋯ Báo cáo vi phạm      │
+│ Bạn: Em dạy thử tối thứ 3… 20:10 │ [3]            ( Xem tin cũ hơn )               │
+├──────────────────────────────────┤      Chào chị, em dạy thử tối thứ 3 được không? │
+│ Lê Văn C · Phụ huynh             │ Được em, 19h nhé.                       20:12   │
+│ Tiếng Anh · THCS — lớp 7         │                                                 │
+│ Hẹn em thứ Bảy nhé.      Hôm qua │ [4] [ Nhập tin nhắn...                ] ( Gửi ) │
+└──────────────────────────────────┴─────────────────────────────────────────────────┘
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Danh sách hội thoại | Thứ tự backend trả (tin mới nhất trước). Dòng: `counterpart.fullName` + nhãn vai trò, tóm tắt tin (`subjectName` · cấp học — lớp), `lastMessage` cắt 1 dòng ("Bạn: " khi `isMine`), thời gian (§4.4). Hội thoại đang mở tô màu, `aria-current`. "Tải thêm" 20 hội thoại mỗi lần | `GET /api/conversations/mine` |
+| 2 | Đầu hội thoại | Bên kia, tóm tắt tin, nhãn trạng thái phiếu; menu phụ "Báo cáo vi phạm" sang SCR-COM-04 `?applicationId=`. Dưới `lg` có nút ← về [1] | `GET /api/conversations/{id}` |
+| 3 | Tin nhắn | Cũ trên, mới dưới. Tin của mình bên phải, tông `primary`; của bên kia bên trái. Văn bản thuần, giữ xuống dòng, đường dẫn **không** tự thành link. Thời gian `HH:mm`, có dòng ngăn cách theo ngày. Nút "Xem tin cũ hơn" khi `hasMore` | `GET .../messages` |
+| 4 | Ô soạn | 1–2000 ký tự sau khi bỏ khoảng trắng, bộ đếm hiện khi > 1800; Enter gửi, Shift+Enter xuống dòng; nút Gửi cao ≥ 44 px. `canSend = false` thì thay bằng dải "Phiếu ứng tuyển đã kết thúc, hội thoại chỉ còn để xem lại." | `POST .../messages` |
+
+**Bố cục theo màn hình** — từ `lg`: [1] cột trái cố định, [2]–[4] bên phải. Dưới `lg`: không có
+`?c` thì chỉ hiện [1]; có `?c` thì chỉ hiện [2]–[4].
+
+**Trạng thái** — chưa có hội thoại: "Bạn chưa có cuộc trò chuyện nào. Hội thoại mở khi phụ huynh đã
+xem phiếu ứng tuyển." kèm nút sang SCR-TUT-06 (gia sư) hoặc SCR-PAR-02 (phụ huynh). Từ `lg`, chưa
+chọn hội thoại: [2] ghi "Chọn một cuộc trò chuyện.". Hội thoại chưa có tin nhắn: "Hãy gửi lời chào
+đầu tiên.". `?c` không tồn tại (404) → hiện message, bỏ `?c` khỏi URL. Lỗi khi polling không hiện
+lỗi mỗi 5 giây: giữ tin đã có, hiện dải nhỏ "Mất kết nối, đang thử lại…" sau 3 lần lỗi liên tiếp.
+
+**Hành vi**
+
+1. **Polling (D12):** khi một hội thoại đang mở và tab trình duyệt đang hiện
+   (`document.visibilityState = "visible"`), gọi `GET .../messages?after=<sentAtUtc tin mới nhất
+   đang có>` mỗi 5 giây; gộp vào danh sách, loại trùng theo `id`. Rời hội thoại hoặc ẩn tab thì
+   dừng; hiện lại thì gọi ngay một lần. Danh sách [1] làm mới mỗi 30 giây khi trang đang mở.
+2. Đang ở cuối danh sách thì tin mới tự cuộn xuống; đang đọc tin cũ thì hiện nút "Có tin mới ↓".
+3. **Gửi:** khóa nút khi đang gửi; thành công → thêm tin vào cuối, xóa ô soạn, làm mới [1]. Lỗi →
+   giữ nguyên chữ trong ô soạn, hiện message dưới ô. 409 (phiếu vừa kết thúc) → hiện message, làm
+   mới hội thoại để chuyển sang chỉ đọc.
+4. **Xem tin cũ hơn:** `before=<sentAtUtc tin cũ nhất>`; giữ nguyên vị trí cuộn sau khi chèn.
+5. Không có trạng thái đã đọc, chấm chưa đọc hay thông báo cho tin nhắn (FR-14).
+
+**Quy tắc liên quan** — D12, D17, D26; BR-SCOPE-06.
+
+---
+
+### SCR-COM-04 — Báo cáo vi phạm
+
+- **Mục đích:** Gia sư hoặc phụ huynh báo cáo bên còn lại của một phiếu ứng tuyển kèm minh chứng,
+  theo dõi kết quả và bổ sung khi Admin yêu cầu.
+- **Route:** `/tutor/reports/new?applicationId=`, `/parent/reports/new?applicationId=` (gửi);
+  `/tutor/reports`, `/parent/reports` (báo cáo đã gửi) · **Vai trò:** Gia sư, Phụ huynh
+- **Yêu cầu:** FR-30 · UC-10 · AC-VIOLATION-01 … AC-VIOLATION-05
+- **API:** `GET /api/tutor-applications/{id}`, `POST /api/violation-reports`,
+  `GET /api/violation-reports/mine`, `GET /api/violation-reports/{id}`,
+  `POST /api/violation-reports/{id}/supplement` (chờ S05-02)
+- **Code:** `src/components/screens/ViolationReportFormScreen.tsx`,
+  `src/components/screens/ViolationReportsScreen.tsx`.
+
+**Bố cục — gửi báo cáo**
+
+```text
+← Quay lại                                             Báo cáo đã gửi →
+Báo cáo vi phạm
+Báo cáo gửi cho Quản trị viên. Người bị báo cáo chỉ được báo khi có kết luận vi phạm.
+[0] Báo cáo về: Nguyễn Văn A (Gia sư) — tin Toán · THPT, lớp 11
+[1] (khung lỗi)
+[2] Loại vi phạm   ( ) Lừa đảo, đòi phí  ( ) Không đến buổi học  ( ) Quấy rối
+                   ( ) Tranh chấp tiền   ( ) Khác
+[3] Mô tả          [                                              ] 0/2000
+                   Kể rõ chuyện gì xảy ra, khi nào.
+[4] Minh chứng     ( + Chọn tệp )  JPG, PNG, PDF · tối đa 5 tệp, 5 MB mỗi tệp
+                   anh-chup-tin-nhan.jpg 800 KB  ( Bỏ )
+                                                      ( Hủy )  [5] ( Gửi báo cáo )
+```
+
+**Bố cục — báo cáo đã gửi**
+
+```text
+Báo cáo đã gửi
+[6] ┌──────────────────────────────────────────────────────────────────────┐
+    │ ● Cần bổ sung      Không đến buổi học · Gửi 01/12/2026 09:00         │
+    │ Báo cáo về: Nguyễn Văn A                                             │
+    │ ⚠ Quản trị viên: Cần ảnh chụp tin nhắn hẹn buổi học.                 │
+    │ ( Xem chi tiết )  ( Bổ sung minh chứng )                             │
+    └──────────────────────────────────────────────────────────────────────┘
+[7] Hộp thoại chi tiết / bổ sung
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 0 | Đối tượng | Bên còn lại của phiếu và tóm tắt tin, chỉ đọc. Phụ huynh báo cáo: `tutor.fullName`. Gia sư báo cáo: "Phụ huynh của tin …" (FR-07 không trả họ tên phụ huynh cho gia sư) | `GET /api/tutor-applications/{id}` |
+| 1 | Lỗi từ server | `errors` hoặc `message` | — |
+| 2 | Loại | Năm giá trị BR-20, bắt đầu chưa chọn: `Fraud` → Lừa đảo, đòi phí · `NoShow` → Không đến buổi học · `Harassment` → Quấy rối · `Payment` → Tranh chấp tiền · `Other` → Khác | — |
+| 3 | Mô tả | 20–2000 ký tự sau khi bỏ khoảng trắng, có bộ đếm | — |
+| 4 | Minh chứng | 0–5 tệp, kiểm theo §4.5; danh sách tệp đã chọn với nút Bỏ | — |
+| 5 | Nút gửi | "Đang gửi..." khi gửi | `POST /api/violation-reports` |
+| 6 | Danh sách | Mới gửi trước. Thẻ: nhãn trạng thái §2.8 (`Submitted` → Đã gửi · `NeedMoreEvidence` → Cần bổ sung · `Resolved` → Đã xử lý · `Dismissed` → Bác bỏ), loại, `createdAtUtc`, `reportedUserName`; lời yêu cầu bổ sung khi `NeedMoreEvidence`. Phân trang 20/trang | `GET /api/violation-reports/mine` |
+| 7 | Chi tiết | Loại, mô tả, minh chứng (ảnh hiện thẳng, PDF mở tab mới), lời yêu cầu bổ sung, ghi chú bổ sung, kết luận khi `Resolved`/`Dismissed`. Khi `NeedMoreEvidence`: form ghi chú (1–1000 ký tự) và tệp thêm (tổng không quá 5) | `GET .../{id}`, `POST .../{id}/supplement` |
+
+**Trạng thái** — mở `/reports/new` không có `applicationId`, hoặc phiếu không thuộc mình (404):
+`EmptyState` "Hãy mở báo cáo từ phiếu ứng tuyển, hồ sơ ứng viên hoặc cuộc trò chuyện." kèm nút sang
+SCR-TUT-06 (gia sư) hoặc SCR-PAR-02 (phụ huynh). Danh sách rỗng: "Bạn chưa gửi báo cáo nào.".
+
+**Hành vi**
+
+1. Câu thông báo phía client: "Vui lòng chọn loại vi phạm", "Mô tả từ 20 đến 2000 ký tự", "Ghi chú
+   bổ sung từ 1 đến 1000 ký tự", "Tối đa 5 tệp minh chứng", cùng các câu tệp ở §4.5.
+2. **Gửi:** `ConfirmDialog` "Gửi báo cáo vi phạm? Sau khi gửi bạn không sửa hay xóa được báo cáo."
+   → `POST` multipart (`applicationId`, `category`, `description`, `files`). 201 →
+   `router.replace("/<vai-trò>/reports")` với dải "Đã gửi báo cáo. Quản trị viên sẽ xem xét và
+   thông báo kết quả.". 409 (đã có báo cáo đang xử lý) → hiện message kèm liên kết "Báo cáo đã gửi".
+3. **Bổ sung:** gửi → `POST .../supplement` multipart (`note`, `files`); thành công → đóng hộp
+   thoại, dải "Đã gửi bổ sung.", làm mới `["violation-reports"]`. 409 → hiện message, làm mới.
+4. Rời form có thay đổi chưa lưu → hỏi (§4.3).
+5. Không hiện chế tài áp cho bên kia, chỉ hiện kết luận (FR-30).
+
+**Quy tắc liên quan** — BR-03, BR-20; §2.8 business-rules; D16.
 
 ---
 
 ## 10. Còn mở
 
-1. Gia sư có nhiều hồ sơ: khi ứng tuyển, gia sư tự chọn một hồ sơ `Approved` (FR-09); giao diện
-   chọn hồ sơ viết ở SCR-TUT-05 (S03).
+1. ~~Gia sư có nhiều hồ sơ: giao diện chọn hồ sơ khi ứng tuyển~~ — đã chốt ở SCR-TUT-05 [5].
 2. ~~Phụ huynh có nhiều học sinh: bộ chọn học sinh dùng chung~~ — đã chốt ở §7: không có bộ chọn
    dùng chung, mỗi màn hình tự lọc theo học sinh.
