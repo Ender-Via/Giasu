@@ -146,7 +146,7 @@ export default function TutorProfilesPage() {
 
           {profiles.length === 0 ? (
             <EmptyState
-              title="Bạn chưa có hồ sơ nào"
+              title="Chưa có hồ sơ"
               message="Bạn chưa có hồ sơ nào. Tạo hồ sơ đầu tiên để phụ huynh tìm thấy bạn."
               actionText="Tạo hồ sơ"
               onAction={() => router.push("/tutor/profiles/new")}
