@@ -260,7 +260,7 @@ export function ProfileForm({
                       type="button"
                       onClick={() => remove(index)}
                       aria-label={`Bỏ phường/xã ${index + 1}`}
-                      className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
+                      className="flex h-11 w-11 shrink-0 items-center sm:mt-1 sm:h-9 sm:w-9 justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
                     >
                       <Icons.Close />
                     </button>
@@ -269,7 +269,12 @@ export function ProfileForm({
               ))}
             </div>
             {fields.length < MAX_WARDS ? (
-              <Button variant="ghost" size="sm" onClick={() => append({ value: "" })}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="min-h-11 sm:min-h-0"
+                onClick={() => append({ value: "" })}
+              >
                 + Thêm phường/xã
               </Button>
             ) : null}

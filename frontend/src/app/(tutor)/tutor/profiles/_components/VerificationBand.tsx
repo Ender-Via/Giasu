@@ -30,13 +30,13 @@ export function VerificationBand() {
       {status === "Unverified" ? (
         <>
           <span className="text-on-surface-variant">Xác thực để có huy hiệu tin cậy.</span>
-          <Link href="/tutor/verification" className="font-semibold text-primary hover:underline">
+          <Link href="/tutor/verification" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline sm:min-h-0">
             Xác thực ngay →
           </Link>
         </>
       ) : null}
       {status === "Rejected" ? (
-        <Link href="/tutor/verification" className="font-semibold text-primary hover:underline">
+        <Link href="/tutor/verification" className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline sm:min-h-0">
           Gửi lại →
         </Link>
       ) : null}
