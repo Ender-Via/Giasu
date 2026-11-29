@@ -7,7 +7,7 @@ Yêu cầu chức năng theo module. Mã `FR-01`–`FR-36` **giữ nguyên** nh�
 đủ để code.
 
 **Viết dần theo sprint.** Mỗi module được viết chi tiết trước sprint backend của nó một sprint
-(thẻ `[Docs]` trong file kế hoạch). Module chưa viết chi tiết nằm ở §10: chỉ có mô tả từ biểu mẫu,
+(thẻ `[Docs]` trong file kế hoạch). Module chưa viết chi tiết nằm ở §13: chỉ có mô tả từ biểu mẫu,
 **chưa được code** cho tới khi có bản chi tiết.
 
 Khuôn mỗi FR:
@@ -210,6 +210,8 @@ Khuôn mỗi FR:
     server đặt. Không có kiểm từ khóa tự động; tin đòi đặt cọc, phí giữ chỗ do Admin phát hiện và
     từ chối (BR-06, FR-06).
   - Không giới hạn số học sinh và số tin trong MVP.
+  - Phụ huynh đang bị khóa tính năng đăng tin (FR-31, D23) → `POST /api/tutor-requests` 403 kèm
+    ngày hết khóa; sửa, đóng tin đã có và quản lý học sinh vẫn được.
 - **API dự kiến:**
   - Học sinh: `GET /api/students/mine` (thêm trước lên trước) · `POST /api/students` → 201 ·
     `PUT /api/students/{id}`.
@@ -222,6 +224,36 @@ Khuôn mỗi FR:
     huynh (FR-07).
   - `openApplicationCount` = số phiếu `Pending` + `Viewed` + `TrialInvited` của tin.
 - **Nghiệm thu:** AC-REQUEST-01 … AC-REQUEST-10 · **Màn hình:** SCR-PAR-01, SCR-PAR-02, SCR-PAR-03.
+
+### FR-35 — Nhắc và gia hạn tin sau 30 ngày
+- **Tác nhân:** Hệ thống (nhắc), Phụ huynh (gia hạn hoặc sửa) · **Ưu tiên:** Cao
+- **Mô tả:** Tin đang tuyển đủ 30 ngày mà chưa tuyển được thì hệ thống nhắc phụ huynh; phụ huynh
+  gia hạn thêm 30 ngày hoặc sửa tiêu chí rồi gửi duyệt lại.
+- **Luồng chính:**
+  1. Tác vụ định kỳ mỗi giờ (D15) tìm tin `Recruiting` có `expires_at ≤ now` và
+     `expiry_reminded_at` rỗng → gửi `RequestExpiry` cho phụ huynh chủ tin, link
+     `/parent/jobs?status=Recruiting`, rồi đặt `expiry_reminded_at = now`. Mỗi chu kỳ 30 ngày chỉ
+     nhắc một lần.
+  2. Phụ huynh chọn một trong hai:
+     - **Gia hạn:** `expires_at = now + 30 ngày`, `expiry_reminded_at = null`; tin giữ
+       `Recruiting`, phiếu ứng tuyển giữ nguyên.
+     - **Điều chỉnh:** sửa tin theo FR-05 (tin `Recruiting` → `PendingReview`); Admin duyệt lại thì
+       `expires_at` tính lại từ lúc duyệt (D33).
+  3. Phụ huynh không làm gì: tin **giữ** `Recruiting` và vẫn hiện trong tìm kiếm (UC-17 "không thao
+     tác → giữ trạng thái hiện tại"); hệ thống không nhắc lại cho tới lần gia hạn sau.
+- **Quy tắc:** D15, D33; §2.3 business-rules. Không thêm trạng thái "Hết hạn" (D32).
+- **Phân quyền & phạm vi:**
+  - Gia hạn chỉ Phụ huynh, chỉ tin của mình; tin người khác → 404 "Không tìm thấy tin.".
+  - Tin không ở `Recruiting` → 409 "Chỉ gia hạn được tin đang tuyển.". Tin chưa đến hạn
+    (`expires_at > now`) → 409 "Tin chưa đến hạn gia hạn.".
+  - `expires_at`, `expiry_reminded_at` do server đặt (CC-04). Gia hạn không ghi `audit_logs` vì
+    không đổi trạng thái (BR-22).
+  - Tin rời `Recruiting` (tuyển xong, đóng, sửa) thì tác vụ bỏ qua; tin `PendingReview` được duyệt
+    lại thì `expiry_reminded_at = null`.
+- **API dự kiến:** `POST /api/tutor-requests/{id}/extend` → 200 `{ id, status, expiresAtUtc }`.
+  `GET /api/tutor-requests/mine` thêm `canExtend` (`Recruiting` và `expires_at ≤ now`). Tác vụ
+  nhắc nằm trong worker định kỳ (thẻ S04-01), không có API.
+- **Nghiệm thu:** AC-REQUEST-11 … AC-REQUEST-13 · **Màn hình:** SCR-PAR-02 (vùng [4]).
 
 ---
 
@@ -321,7 +353,7 @@ chối kèm lý do. Admin chỉ duyệt, không sửa nội dung (BR-SCOPE-04).
   → `{ items, page, pageSize, totalCount, scoringProfileId }` · `GET /api/tutor-requests/{id}`.
   `scoringProfileId` là hồ sơ dùng để tính điểm (FR-08), `null` khi không tính được.
 - **Nghiệm thu:** AC-SEARCH-01, AC-SEARCH-02, AC-SEARCH-05, AC-SEARCH-08 · **Màn hình:**
-  SCR-TUT-04, SCR-TUT-05 (viết ở S03).
+  SCR-TUT-04, SCR-TUT-05.
 
 ### FR-08 — Matching Score
 - **Tác nhân:** Hệ thống tính, Gia sư xem · **Ưu tiên:** Cao
@@ -360,7 +392,7 @@ chối kèm lý do. Admin chỉ duyệt, không sửa nội dung (BR-SCOPE-04).
   của chính gia sư đó. Không lưu điểm, tính khi gọi API (bỏ tác vụ nền SSD-58). Không có API tính
   điểm cho hồ sơ khác hồ sơ mặc định, hay cho hồ sơ của người khác.
 - **API dự kiến:** trong FR-07 (`matchingScore`, `matchingBreakdown`, `scoringProfileId`).
-- **Nghiệm thu:** AC-SEARCH-03, AC-SEARCH-04 · **Màn hình:** SCR-TUT-04 (viết ở S03).
+- **Nghiệm thu:** AC-SEARCH-03, AC-SEARCH-04 · **Màn hình:** SCR-TUT-04.
 
 ### FR-34 — Lưu tin để xem sau
 - **Tác nhân:** Gia sư · **Ưu tiên:** Cao
@@ -377,14 +409,15 @@ chối kèm lý do. Admin chỉ duyệt, không sửa nội dung (BR-SCOPE-04).
 - **API dự kiến:** `GET /api/saved-tutor-requests?page=&pageSize=` (lưu mới nhất trước; mỗi dòng
   có `savedAtUtc`, `isAvailable` và các trường tóm tắt của FR-07 trừ `matchingScore`) ·
   `PUT /api/saved-tutor-requests/{requestId}` · `DELETE /api/saved-tutor-requests/{requestId}`.
-- **Nghiệm thu:** AC-SEARCH-06, AC-SEARCH-07, AC-SEARCH-08 · **Màn hình:** SCR-TUT-04, SCR-TUT-05
-  (viết ở S03).
+- **Nghiệm thu:** AC-SEARCH-06, AC-SEARCH-07, AC-SEARCH-08 · **Màn hình:** SCR-TUT-04, SCR-TUT-05.
 
 ---
 
-## 9. Module APPLY — Ứng tuyển và rút phiếu
+## 9. Module APPLY — Ứng tuyển và tuyển chọn
 
-FR-11 – FR-13 (phụ huynh xem ứng viên, mời dạy thử, nhận gia sư) viết ở S03, xem §10.
+FR-09, FR-10 là phía gia sư; FR-11 – FR-13 là phía phụ huynh trên cùng bảng `tutor_applications`.
+Mọi chuyển trạng thái phiếu là cập nhật có điều kiện (`api-conventions.md` §2.1) và ghi
+`audit_logs` (BR-22).
 
 ### FR-09 — Ứng tuyển
 - **Tác nhân:** Gia sư · **Ưu tiên:** Cao
@@ -418,9 +451,10 @@ FR-11 – FR-13 (phụ huynh xem ứng viên, mời dạy thử, nhận gia sư)
   `{ id, status }` · `GET /api/tutor-applications/mine?status=&page=&pageSize=` → `{ items, page,
   pageSize, totalCount, openCount }` (mới cập nhật trước; mỗi phiếu kèm `profileTitle`, tóm tắt
   tin như FR-07 và `requestAvailable`; `openCount` = số phiếu `Pending` + `Viewed`) ·
-  `GET /api/tutor-applications/{id}` (chỉ phiếu của mình, ngoài phạm vi → 404).
-- **Nghiệm thu:** AC-APPLY-01 … AC-APPLY-06, AC-APPLY-09 · **Màn hình:** SCR-TUT-05, SCR-TUT-06
-  (viết ở S03).
+  `GET /api/tutor-applications/{id}` (Gia sư chỉ phiếu của mình, ngoài phạm vi → 404; phía Phụ
+  huynh ở FR-11). Phiếu `TrialInvited` kèm `trialScheduledAtUtc`, `trialNote`; phiếu `Rejected`,
+  `NotHired` kèm `decisionReason` (FR-11, FR-12).
+- **Nghiệm thu:** AC-APPLY-01 … AC-APPLY-06, AC-APPLY-09 · **Màn hình:** SCR-TUT-05, SCR-TUT-06.
 
 ### FR-10 — Rút phiếu ứng tuyển
 - **Tác nhân:** Gia sư · **Ưu tiên:** Cao
@@ -436,23 +470,343 @@ FR-11 – FR-13 (phụ huynh xem ứng viên, mời dạy thử, nhận gia sư)
   - Không gửi thông báo cho phụ huynh (`business-rules.md` §4 không có sự kiện này); danh sách ứng
     viên của phụ huynh hiện phiếu đã rút.
 - **API dự kiến:** `POST /api/tutor-applications/{id}/withdraw`.
-- **Nghiệm thu:** AC-APPLY-07 … AC-APPLY-09 · **Màn hình:** SCR-TUT-06 (viết ở S03).
+- **Nghiệm thu:** AC-APPLY-07 … AC-APPLY-09 · **Màn hình:** SCR-TUT-06.
+
+### FR-11 — Phụ huynh xem ứng viên, cập nhật phiếu
+- **Tác nhân:** Phụ huynh · **Ưu tiên:** Cao
+- **Mô tả:** Phụ huynh xem danh sách ứng viên của từng tin, mở hồ sơ một ứng viên (phiếu tự sang
+  `Viewed`) và từ chối ứng viên không phù hợp.
+- **Luồng chính:**
+  1. Từ tin của mình, phụ huynh mở danh sách phiếu ứng tuyển, so sánh các ứng viên.
+  2. Mở chi tiết một phiếu: nếu phiếu đang `Pending` thì server chuyển `Pending → Viewed` trong
+     cùng request (không gửi thông báo — §4 business-rules không có sự kiện này). Từ đây hai bên
+     chat được (FR-14, D26).
+  3. Phụ huynh mời dạy thử (FR-12) hoặc từ chối: `Pending | Viewed → Rejected`, lý do không bắt
+     buộc; gia sư nhận `ApplicationStatus`.
+- **Quy tắc:** §2.4 business-rules; BR-22, BR-SCOPE-03; D26, D36.
+- **Phân quyền & phạm vi:**
+  - Chỉ Phụ huynh (403); chỉ phiếu vào tin của mình. Tin của người khác → 404 "Không tìm thấy
+    tin."; phiếu vào tin người khác → 404 "Không tìm thấy phiếu ứng tuyển.".
+  - Phụ huynh thấy phiếu ở **mọi** trạng thái, kể cả `Withdrawn` (FR-10).
+  - Dữ liệu ứng viên phụ huynh nhận: họ tên gia sư, `verificationStatus` (huy hiệu D36), toàn bộ
+    nội dung hồ sơ đã dùng để ứng tuyển (tiêu đề, môn, cấp học, hình thức, tỉnh + phường, học phí
+    mong muốn, giới thiệu), số minh chứng, lời giới thiệu của phiếu. **Không** trả tệp minh chứng
+    (hồ sơ đã được Admin duyệt — FR-04), email. Số điện thoại gia sư chỉ trả khi phiếu `Hired`.
+    Điểm uy tín (FR-28) thêm vào khi module REVIEW xong.
+  - Từ chối: `reason` không bắt buộc, ≤ 500 ký tự sau khi bỏ khoảng trắng hai đầu (400 nếu dài
+    hơn). Phiếu không ở `Pending`/`Viewed` → 409 "Chỉ từ chối được phiếu đang chờ xử lý hoặc đã
+    xem.". Gia sư rút phiếu cùng lúc thì chỉ một bên thành công.
+  - Mở chi tiết phiếu `Withdrawn` hay phiếu đã đóng không đổi trạng thái.
+  - Thông báo cho gia sư: link `/tutor/applications`.
+- **API dự kiến:**
+  - `GET /api/tutor-requests/{id}/applications?status=&page=&pageSize=` → `{ items, page,
+    pageSize, totalCount }`; phiếu mở (`Pending`, `Viewed`, `TrialInvited`) trước, rồi gửi sớm nhất
+    trước. Mỗi dòng: `id`, `status`, `createdAtUtc`, `updatedAtUtc`, `tutor { fullName,
+    verificationStatus }`, `profile { id, title, subjectNames, educationLevel, teachingMode,
+    province, teachingWards, expectedFeePerSession, evidenceCount }`, `trialScheduledAtUtc`.
+  - `GET /api/tutor-applications/{id}` dùng chung hai vai trò: Gia sư chỉ phiếu của mình (FR-09);
+    Phụ huynh chỉ phiếu vào tin của mình, có thêm khối `tutor`, `profile` như trên kèm
+    `profile.description`, `introduction`, `decisionReason`, `tutor.phone` (khi `Hired`), và tự
+    chuyển `Pending → Viewed`.
+  - `POST /api/tutor-applications/{id}/reject` `{ reason? }`.
+- **Nghiệm thu:** AC-APPLY-10 … AC-APPLY-12, AC-APPLY-17 · **Màn hình:** SCR-PAR-04, SCR-PAR-05.
+
+### FR-12 — Mời dạy thử, quyết định nhận
+- **Tác nhân:** Phụ huynh · **Ưu tiên:** Cao
+- **Mô tả:** Phụ huynh mời ứng viên dạy thử một buổi, sau buổi thử quyết định nhận chính thức hoặc
+  không nhận.
+- **Luồng chính:**
+  1. Mời dạy thử: chọn thời điểm dạy thử và ghi chú (địa điểm, nội dung) → `Pending | Viewed →
+     TrialInvited`, lưu `trial_scheduled_at`, `trial_note`; gia sư nhận `ApplicationStatus`. Một tin
+     mời dạy thử được nhiều ứng viên.
+  2. Sau buổi thử: **Nhận chính thức** → `TrialInvited → Hired` (kéo theo FR-13), hoặc **Không
+     nhận** kèm lý do không bắt buộc → `TrialInvited → NotHired`. Gia sư nhận `ApplicationStatus`.
+  3. Hai bên hẹn giờ, đổi giờ dạy thử qua chat (FR-14); hệ thống không có trạng thái "đã dạy thử".
+- **Quy tắc:** §2.4 business-rules; BR-07, BR-22; D26.
+- **Phân quyền & phạm vi:**
+  - Chỉ Phụ huynh (403); phạm vi như FR-11 (404).
+  - Mời dạy thử: tin phải `Recruiting` → khác thì 409 "Tin không còn nhận ứng tuyển."; phiếu phải
+    `Pending`/`Viewed` → khác thì 409 "Chỉ mời dạy thử phiếu đang chờ xử lý hoặc đã xem.".
+    `trialScheduledAtUtc` bắt buộc, sau thời điểm gửi và không quá 30 ngày sau đó; `trialNote` không
+    bắt buộc, ≤ 500 ký tự → sai thì 400.
+  - Nhận chính thức, không nhận: phiếu phải `TrialInvited` → khác thì 409 "Chỉ quyết định được
+    phiếu đã mời dạy thử.". Nhận chính thức không yêu cầu đã qua giờ dạy thử. `reason` của không
+    nhận ≤ 500 ký tự.
+  - Gia sư rút phiếu cùng lúc phụ huynh mời dạy thử: chỉ một bên thành công (FR-10).
+  - Thông báo cho gia sư: link `/tutor/applications`.
+- **API dự kiến:** `POST /api/tutor-applications/{id}/invite-trial` `{ trialScheduledAtUtc,
+  trialNote? }` · `POST /api/tutor-applications/{id}/hire` · `POST
+  /api/tutor-applications/{id}/not-hire` `{ reason? }`. Mỗi API trả `{ id, status }`.
+- **Nghiệm thu:** AC-APPLY-13 … AC-APPLY-15, AC-APPLY-17 · **Màn hình:** SCR-PAR-05.
+
+### FR-13 — Tin chuyển Đã tuyển
+- **Tác nhân:** Hệ thống (khi phụ huynh nhận chính thức) · **Ưu tiên:** Cao
+- **Mô tả:** Nhận một gia sư chính thức thì tin kết thúc tuyển, ẩn khỏi tìm kiếm, các ứng viên còn
+  lại được báo không được nhận; phiếu `Hired` là quan hệ dạy-học (BR-11).
+- **Luồng chính:** trong **một** transaction của `POST .../hire`, khóa dòng `tutor_requests` của
+  tin (`SELECT … FOR UPDATE`):
+  1. Tin phải `Recruiting` → `Hired`.
+  2. Phiếu được nhận `TrialInvited → Hired`.
+  3. Các phiếu mở khác của tin: `Pending`, `Viewed` → `Rejected`; `TrialInvited` → `NotHired`
+     (§2.4 business-rules). Phiếu đã đóng giữ nguyên.
+  4. `audit_logs` một dòng cho tin và một dòng cho mỗi phiếu đổi trạng thái; mỗi gia sư bị ảnh
+     hưởng nhận `ApplicationStatus` (gửi sau khi transaction thành công).
+- **Quy tắc:** BR-07, BR-11, BR-22; §2.3, §2.4 business-rules; FR-13 của biểu mẫu.
+- **Phân quyền & phạm vi:**
+  - Tin không còn `Recruiting` (đã có người được nhận, đã đóng, đang chờ duyệt lại) → 409 "Tin
+    không còn nhận ứng tuyển.", không đổi phiếu nào. Hai lệnh nhận cùng lúc trên một tin: đúng một
+    thành công.
+  - Tin `Hired` không sửa, không đóng (FR-05), không hiện trong tìm kiếm (FR-07); gia sư đã lưu tin
+    thấy `isAvailable = false` (FR-34).
+  - Sau khi `Hired`, gia sư tạo lộ trình cho phiếu đó (FR-15). Mỗi tin đúng một phiếu `Hired`.
+- **API dự kiến:** không có API riêng, nằm trong `POST /api/tutor-applications/{id}/hire`.
+- **Nghiệm thu:** AC-APPLY-15, AC-APPLY-16 · **Màn hình:** SCR-PAR-04, SCR-PAR-05.
 
 ---
 
-## 10. Module chưa viết chi tiết
+## 10. Module CHAT — Hội thoại
+
+### FR-14 — Chat theo phiếu ứng tuyển
+- **Tác nhân:** Gia sư, Phụ huynh (Admin đọc khi xử lý vi phạm — FR-31) · **Ưu tiên:** Cao
+- **Mô tả:** Gia sư và phụ huynh nhắn tin với nhau trong một hội thoại gắn với một phiếu ứng tuyển,
+  để hẹn dạy thử và thương lượng điều kiện dạy.
+- **Luồng chính:**
+  1. Từ phiếu ứng tuyển (SCR-TUT-06, SCR-PAR-05), một bên bấm "Nhắn tin" → `POST
+     /api/conversations` `{ applicationId }`: chưa có hội thoại thì tạo (201), đã có thì trả hội
+     thoại đó (200). Mỗi phiếu đúng một hội thoại (D26).
+  2. Gửi tin nhắn văn bản → server lưu `sender_id`, `sent_at`.
+  3. Bên đang mở hội thoại tải tin mới bằng polling 5 giây (D12); danh sách hội thoại sắp theo tin
+     nhắn mới nhất.
+- **Quy tắc:** D12, D17 (không quét nội dung), D26; BR-SCOPE-06.
+- **Phân quyền & phạm vi:**
+  - Chỉ Gia sư, Phụ huynh (Admin → 403). Chỉ hai bên của phiếu: gia sư của phiếu và phụ huynh chủ
+    tin. Phiếu, hội thoại của người khác → 404 "Không tìm thấy hội thoại." (phiếu không thuộc mình
+    khi mở hội thoại → 404 "Không tìm thấy phiếu ứng tuyển.").
+  - **Mở hội thoại** khi phiếu ở `Viewed`, `TrialInvited` hoặc `Hired` (D26). Phiếu `Pending` →
+    409 "Phụ huynh chưa xem phiếu này, chưa nhắn tin được.". Phiếu đã đóng (`Rejected`,
+    `NotHired`, `Withdrawn`) mà chưa có hội thoại → 409 "Phiếu đã kết thúc, không mở được hội
+    thoại.".
+  - **Gửi tin nhắn** khi phiếu ở `Viewed`, `TrialInvited`, `Hired`. Phiếu đã đóng thì hội thoại
+    **chỉ đọc**: gửi → 409 "Hội thoại đã đóng vì phiếu ứng tuyển đã kết thúc.".
+  - Nội dung 1–2000 ký tự sau khi bỏ khoảng trắng hai đầu → sai thì 400. Văn bản thuần, không gửi
+    tệp. Không sửa, không xóa tin nhắn đã gửi (CC-05).
+  - `sender_id`, `sent_at` do server đặt. Không có trạng thái đã đọc, không tạo thông báo cho tin
+    nhắn mới (`business-rules.md` §4 không có sự kiện này).
+- **API dự kiến:**
+  - `POST /api/conversations` `{ applicationId }` → 201 / 200 `{ id, applicationId }`.
+  - `GET /api/conversations/mine?page=&pageSize=` → `{ items, page, pageSize, totalCount }`, tin
+    nhắn mới nhất trước (hội thoại chưa có tin nhắn xếp theo lúc tạo). Mỗi dòng: `id`,
+    `applicationId`, `applicationStatus`, `canSend`, `counterpart { fullName, role }`, `request {
+    subjectName, educationLevel, studentGradeLevel }`, `lastMessage { content, sentAtUtc, isMine }`
+    (hoặc `null`).
+  - `GET /api/conversations/{id}` → như một dòng ở trên.
+  - `GET /api/conversations/{id}/messages?after=&before=&limit=` → `{ items, hasMore }`, `items`
+    luôn cũ trước mới sau. Không tham số: 50 tin mới nhất. `after` (thời điểm UTC): tin gửi sau mốc
+    đó, dùng khi polling. `before`: tin gửi trước mốc đó, dùng khi xem tin cũ. `limit` 1–100, mặc
+    định 50. Mỗi tin: `id`, `content`, `sentAtUtc`, `isMine`.
+  - `POST /api/conversations/{id}/messages` `{ content }` → 201, trả tin nhắn vừa tạo.
+  - Các API phiếu ứng tuyển (`GET /api/tutor-applications/mine`, `GET /api/tutor-applications/{id}`,
+    `GET /api/tutor-requests/{id}/applications`) trả thêm `conversationId` (hoặc `null`) để giao
+    diện mở thẳng hội thoại.
+- **Nghiệm thu:** AC-CHAT-01 … AC-CHAT-06 · **Màn hình:** SCR-COM-03.
+
+---
+
+## 11. Module ROADMAP — Lộ trình học
+
+Một **quan hệ dạy-học** là một phiếu `Hired` (BR-11). Mỗi quan hệ có đúng một lộ trình (D24);
+`learning_roadmaps.application_id` duy nhất. Gia sư soạn, phụ huynh đồng ý (D34).
+
+### FR-15 — Tạo lộ trình cho quan hệ dạy-học
+- **Tác nhân:** Gia sư (tạo, sửa, gửi), Phụ huynh (đồng ý, yêu cầu sửa) · **Ưu tiên:** Cao
+- **Mô tả:** Gia sư lập lộ trình học cho học sinh vừa nhận dạy, gửi phụ huynh; phụ huynh đồng ý thì
+  lộ trình bắt đầu.
+- **Luồng chính:**
+  1. Gia sư chọn một phiếu `Hired` của mình chưa có lộ trình → nhập nội dung (FR-16) và kế hoạch
+     tuần (FR-17) → lưu ở `Draft`.
+  2. Gia sư sửa tùy ý khi `Draft`, rồi gửi → `PendingParent`; phụ huynh nhận `Roadmap`.
+  3. Phụ huynh đồng ý → `Active`; hoặc yêu cầu sửa kèm góp ý → `Draft`. Gia sư nhận `Roadmap`.
+  4. Gia sư sửa theo góp ý, gửi lại; lặp tới khi `Active`.
+- **Quy tắc:** BR-11, BR-12, BR-22; §2.5 business-rules; D24, D34.
+- **Phân quyền & phạm vi:**
+  - Tạo: chỉ Gia sư (403). Phiếu không tồn tại, không phải của mình → 404 "Không tìm thấy phiếu ứng
+    tuyển."; phiếu không `Hired` → 409 "Chỉ tạo lộ trình cho phiếu đã nhận dạy chính thức."; phiếu
+    đã có lộ trình → 409 "Phiếu này đã có lộ trình.".
+  - `tutor_id`, `parent_id`, `student_id`, `subject_id` server lấy từ phiếu và tin (CC-04).
+  - Sửa, gửi: chỉ Gia sư của lộ trình, chỉ khi `Draft` → khác thì 409 "Chỉ sửa được lộ trình ở
+    trạng thái Nháp.". Gửi kiểm `start_date ≥ hôm nay` (giờ Việt Nam) → sai thì 400.
+  - Đồng ý, yêu cầu sửa: chỉ Phụ huynh của lộ trình, chỉ khi `PendingParent` → khác thì 409 "Lộ
+    trình không ở trạng thái chờ phụ huynh duyệt.". Góp ý bắt buộc 1–1000 ký tự (400); đồng ý xóa
+    góp ý cũ.
+  - Xem: Gia sư và Phụ huynh của quan hệ; người khác → 404 "Không tìm thấy lộ trình.". Admin không
+    có API lộ trình (BR-SCOPE-04).
+  - Lộ trình `Active` không sửa nội dung (FR-16) trong MVP; chỉ đánh dấu kế hoạch tuần (FR-17).
+    Kết thúc lộ trình (`Active → Ended`) viết cùng module SESSION (S05).
+  - Thông báo: gửi → phụ huynh, link `/parent/roadmaps/{id}`; đồng ý, yêu cầu sửa → gia sư, link
+    `/tutor/roadmaps/{id}`.
+- **API dự kiến:**
+  - `GET /api/learning-roadmaps/mine?status=&page=&pageSize=` (Gia sư, Phụ huynh; mới cập nhật
+    trước; mỗi dòng `id`, `status`, `applicationId`, `studentName`, `studentGradeLevel`,
+    `subjectName`, `counterpart { fullName }`, `startDate`, `feePerSession`, `updatedAtUtc`).
+  - `GET /api/learning-roadmaps/{id}` (đủ trường FR-16, `planItems`, `parentFeedback`, khối
+    `relation` ở FR-16).
+  - `POST /api/learning-roadmaps` `{ applicationId, …trường FR-16, planItems }` → 201 ·
+    `PUT /api/learning-roadmaps/{id}` · `POST .../{id}/submit` · `POST .../{id}/approve` ·
+    `POST .../{id}/request-changes` `{ feedback }`.
+  - `GET /api/tutor-applications/mine` thêm `roadmapId` (hoặc `null`) cho phiếu `Hired`.
+- **Nghiệm thu:** AC-ROADMAP-01 … AC-ROADMAP-05, AC-ROADMAP-08 · **Màn hình:** SCR-TUT-07,
+  SCR-TUT-08, SCR-PAR-06, SCR-PAR-07 (viết ở S05).
+
+### FR-16 — Nội dung lộ trình
+- **Tác nhân:** Gia sư (nhập), Phụ huynh (xem) · **Ưu tiên:** Cao
+- **Mô tả:** Lộ trình lưu đủ điều hai bên đã thống nhất: môn, cấp lớp, khu vực, lịch học, học phí,
+  yêu cầu và mục tiêu.
+- **Trường gia sư nhập** (đều kiểm khi tạo và khi sửa — BR-12; sai → 400, `errors` từng trường):
+
+  | Trường | Ràng buộc |
+  | :-- | :-- |
+  | `goal` | Mục tiêu, bắt buộc, 10–1000 ký tự sau khi bỏ khoảng trắng hai đầu |
+  | `scheduleSlots` | Lịch học, 1–7 khung `{ dayOfWeek, startTime, endTime }`; `dayOfWeek` 1–7 (1 = Thứ Hai, 7 = Chủ nhật); giờ `HH:mm`, `endTime > startTime`; hai khung cùng ngày không chồng nhau |
+  | `scheduleNote` | Ghi chú lịch, không bắt buộc, ≤ 500 ký tự |
+  | `feePerSession` | Học phí/buổi đã chốt, số nguyên 50.000–2.000.000, bội số 1.000 (dùng tính học phí — BR-17) |
+  | `startDate` | Ngày bắt đầu `yyyy-MM-dd`, bắt buộc |
+  | `endDate` | Không bắt buộc; có thì ≥ `startDate` |
+
+- **Trường server lấy từ quan hệ** (khối `relation`, chỉ đọc): môn và cấp học, số buổi/tuần,
+  hình thức dạy, tỉnh + phường, `address`, yêu cầu của tin; họ tên, lớp học sinh; họ tên và số điện
+  thoại của bên còn lại. Gia sư của quan hệ được xem `address` và số điện thoại phụ huynh (khác
+  FR-07, vì đã nhận dạy chính thức).
+- **Quy tắc:** BR-12; D24.
+- **Phân quyền & phạm vi:** như FR-15.
+- **API dự kiến:** trong FR-15.
+- **Nghiệm thu:** AC-ROADMAP-01, AC-ROADMAP-06 · **Màn hình:** SCR-TUT-08, SCR-PAR-07.
+
+### FR-17 — Kế hoạch theo tuần
+- **Tác nhân:** Gia sư · **Ưu tiên:** Cao
+- **Mô tả:** Lộ trình có kế hoạch nội dung dự kiến và số buổi cho từng tuần; khi đang học, gia sư
+  đánh dấu tuần nào đã dạy xong để theo dõi tiến độ (FR-23).
+- **Luồng chính:** khi tạo hoặc sửa lộ trình `Draft`, gia sư gửi **toàn bộ** danh sách kế hoạch
+  (thay danh sách cũ). Khi lộ trình `Active`, gia sư đánh dấu/bỏ đánh dấu hoàn thành từng tuần.
+- **Quy tắc:** BR-12; D35.
+- **Phân quyền & phạm vi:**
+  - `planItems` 1–52 dòng; mỗi dòng `weekNumber` 1–52, không trùng trong lộ trình;
+    `plannedContent` 1–1000 ký tự; `plannedSessions` 1–7. Sai → 400.
+  - Đánh dấu hoàn thành: chỉ Gia sư của lộ trình, chỉ khi `Active` → khác thì 409 "Chỉ đánh dấu
+    được kế hoạch của lộ trình đang học."; mục không thuộc lộ trình → 404 "Không tìm thấy mục kế
+    hoạch.". Bấm lại cùng giá trị → 200, không đổi gì. Không ghi `audit_logs` (không phải chuyển
+    trạng thái).
+- **API dự kiến:** `planItems` trong `POST`/`PUT` của FR-15 ·
+  `PUT /api/learning-roadmaps/{id}/plan-items/{itemId}/completion` `{ isDone }`.
+- **Nghiệm thu:** AC-ROADMAP-01, AC-ROADMAP-06, AC-ROADMAP-07 · **Màn hình:** SCR-TUT-08,
+  SCR-PAR-07.
+
+---
+
+## 12. Module VIOLATION — Báo cáo vi phạm và chế tài
+
+### FR-30 — Gửi báo cáo vi phạm
+- **Tác nhân:** Gia sư, Phụ huynh (gửi), Admin (xem — FR-31) · **Ưu tiên:** Cao
+- **Mô tả:** Người dùng báo cáo bên còn lại của một phiếu ứng tuyển khi bị lừa, bỏ buổi, quấy rối,
+  tranh chấp tiền, kèm minh chứng; bổ sung minh chứng khi Admin yêu cầu.
+- **Luồng chính:**
+  1. Từ phiếu ứng tuyển, hồ sơ ứng viên hoặc hội thoại, người dùng bấm "Báo cáo vi phạm" → chọn
+     loại, viết mô tả, đính kèm tối đa 5 tệp → gửi.
+  2. Server xác định người bị báo cáo là **bên còn lại** của phiếu, lưu báo cáo `Submitted`, báo
+     `Violation` cho mọi Admin đang hoạt động (link `/admin/violations`), ghi `audit_logs`.
+  3. Người báo cáo theo dõi báo cáo của mình. Admin yêu cầu bổ sung (FR-31) → báo cáo
+     `NeedMoreEvidence`; người báo cáo gửi ghi chú bổ sung và tệp thêm → `Submitted`, Admin nhận
+     `Violation`.
+- **Quy tắc:** BR-03, BR-20, BR-22; §2.8 business-rules; D16, D17.
+- **Phân quyền & phạm vi:**
+  - Gửi: chỉ Gia sư, Phụ huynh (Admin → 403). `applicationId` phải là phiếu mà người gửi là một
+    bên (gia sư của phiếu hoặc phụ huynh chủ tin), phiếu ở bất kỳ trạng thái nào; khác → 404
+    "Không tìm thấy phiếu ứng tuyển.". `reporter_id`, `reported_user_id`, `status` do server đặt.
+  - `category` thuộc `Fraud`, `NoShow`, `Harassment`, `Payment`, `Other`; `description` 20–2000
+    ký tự sau khi bỏ khoảng trắng hai đầu; tệp 0–5, mỗi tệp ≤ 5 MB, JPG/PNG/PDF (BR-03) → sai thì
+    400, không lưu báo cáo, không có tệp nào ở lại Storage.
+  - Đã có báo cáo `Submitted`/`NeedMoreEvidence` của mình cho cùng phiếu → 409 "Bạn đã có báo cáo
+    đang xử lý cho phiếu này.".
+  - Không sửa, không xóa báo cáo đã gửi (`user-roles.md` §3). Người bị báo cáo không được thông báo
+    khi có báo cáo mới; chỉ nhận kết quả khi `Resolved` (FR-31).
+  - Bổ sung: chỉ người báo cáo, chỉ khi `NeedMoreEvidence` → khác thì 409 "Báo cáo không ở trạng
+    thái cần bổ sung.". `note` bắt buộc 1–1000 ký tự; tệp thêm vào không làm tổng vượt 5 → vượt
+    thì 409.
+  - Xem: người báo cáo chỉ báo cáo của mình (404 nếu không); thấy loại, mô tả, tệp (URL ký 60 phút),
+    trạng thái, lời yêu cầu bổ sung, ghi chú bổ sung, kết luận khi `Resolved`/`Dismissed`. Không
+    thấy chế tài cụ thể áp cho bên kia.
+- **API dự kiến:**
+  - `POST /api/violation-reports` (multipart: `applicationId`, `category`, `description`, `files`
+    0–5) → 201 `{ id, status }`.
+  - `GET /api/violation-reports/mine?page=&pageSize=` (mới gửi trước; mỗi dòng `id`, `category`,
+    `status`, `reportedUserName`, `createdAtUtc`, `updatedAtUtc`).
+  - `GET /api/violation-reports/{id}` (người báo cáo: báo cáo của mình; Admin: mọi báo cáo — FR-31).
+  - `POST /api/violation-reports/{id}/supplement` (multipart: `note`, `files` 0–5).
+- **Nghiệm thu:** AC-VIOLATION-01 … AC-VIOLATION-05 · **Màn hình:** SCR-COM-04.
+
+### FR-31 — Admin xử lý vi phạm, chế tài
+- **Tác nhân:** Admin · **Ưu tiên:** Cao
+- **Mô tả:** Admin tra cứu báo cáo cùng lịch sử liên quan, yêu cầu bổ sung, bác bỏ, hoặc kết luận
+  vi phạm và áp chế tài theo bậc D23.
+- **Luồng chính:**
+  1. Admin xem danh sách báo cáo `Submitted` (gửi sớm nhất trước), mở một báo cáo: nội dung, minh
+     chứng, hai bên (họ tên, vai trò, email, số điện thoại), tóm tắt phiếu và tin, tin nhắn của hội
+     thoại gắn với phiếu (BR-SCOPE-06), lịch sử của người bị báo cáo: các báo cáo khác nhắm vào họ,
+     số vi phạm `Resolved` trong 6 tháng, các chế tài đã áp.
+  2. Admin chọn một trong ba:
+     - **Yêu cầu bổ sung** kèm lời nhắn → `NeedMoreEvidence`; người báo cáo nhận `Violation`.
+     - **Bác bỏ** kèm lý do → `Dismissed`; chỉ người báo cáo nhận `Violation`.
+     - **Kết luận vi phạm** kèm kết luận và chế tài → `Resolved`; hai bên nhận `Violation`.
+  3. Chế tài có hiệu lực ngay ở request kế tiếp của người bị xử lý.
+- **Bậc chế tài** (D23, BR-21). `n` = số báo cáo `Resolved` nhắm vào người bị báo cáo trong 180
+  ngày gần nhất, **tính cả báo cáo đang kết luận**:
+
+  | `n` | Chế tài theo bậc | `account_sanctions` |
+  | :-- | :-- | :-- |
+  | 1 | Không chế tài, chỉ ghi nhận | không tạo dòng |
+  | 2 | Cảnh cáo | `Warning` |
+  | ≥ 3 | Khóa tính năng 30–90 ngày, Admin chọn số ngày | `FeatureLock`, `locked_until = now + số ngày` |
+  | bất kỳ | Vi phạm nghiêm trọng: Admin chọn khóa vĩnh viễn thay cho bậc trên | `PermanentBan`; `users.is_active = false` |
+
+  Khóa tính năng: Gia sư không tạo được phiếu ứng tuyển (FR-09 bước 3, BR-10); Phụ huynh không tạo
+  được tin (FR-05). Cả hai → 403 "Tài khoản bị khóa tính năng đến dd/MM/yyyy.". Các chức năng khác
+  vẫn dùng được. Khóa vĩnh viễn: mọi request sau đó 401 (D06).
+- **Quy tắc:** BR-10, BR-21, BR-22; §2.8 business-rules; D23, D30; BR-SCOPE-04, BR-SCOPE-06.
+- **Phân quyền & phạm vi:**
+  - Chỉ Admin (403). Ba thao tác chỉ khi báo cáo `Submitted` → khác thì 409; hai Admin cùng lúc
+    thì một người thành công.
+  - Lời nhắn bổ sung, lý do bác bỏ, kết luận: bắt buộc 1–500 ký tự (400).
+  - Kết luận: `sanctionType` phải đúng bậc ở bảng trên hoặc `PermanentBan`; sai → 400 "Chế tài
+    không đúng bậc theo số vi phạm.". `FeatureLock` cần `lockDays` 30–90 (400); bậc khác không nhận
+    `lockDays`. API chi tiết trả sẵn `suggestedSanction` để giao diện chọn đúng bậc.
+  - Không xử lý báo cáo mà người bị báo cáo là Admin (không xảy ra vì Admin không là bên của phiếu).
+  - Admin đọc tin nhắn chỉ qua báo cáo; hội thoại của phiếu chưa có thì danh sách rỗng.
+  - Không có API gỡ chế tài trong MVP.
+  - Link thông báo `Violation`: người báo cáo → `/<vai-trò>/reports`; người bị xử lý →
+    `/<vai-trò>/notifications` (không có trang xem chế tài riêng).
+  - `handled_by`, `resolved_at`, `created_by` của chế tài do server đặt; `audit_logs` ghi chuyển
+    trạng thái báo cáo và việc tạo chế tài.
+- **API dự kiến:**
+  - `GET /api/violation-reports?status=&category=&page=&pageSize=` (mặc định `Submitted`, gửi sớm
+    nhất trước; tab khác mới cập nhật trước).
+  - `GET /api/violation-reports/{id}` (Admin: thêm `reporter`, `reportedUser`, `application`,
+    `history { resolvedCountLast6Months, otherReports, sanctions }`, `suggestedSanction`).
+  - `GET /api/violation-reports/{id}/messages?before=&limit=` (tin nhắn của hội thoại gắn với
+    phiếu, cùng khuôn FR-14, có thêm `senderName`).
+  - `POST /api/violation-reports/{id}/request-evidence` `{ message }` ·
+    `POST .../{id}/dismiss` `{ reason }` ·
+    `POST .../{id}/resolve` `{ resolution, sanctionType, lockDays? }` (`sanctionType`: `None`,
+    `Warning`, `FeatureLock`, `PermanentBan`).
+- **Nghiệm thu:** AC-VIOLATION-06 … AC-VIOLATION-10 · **Màn hình:** SCR-ADM-05 (viết ở S05).
+
+---
+
+## 13. Module chưa viết chi tiết
 
 Mô tả lấy từ biểu mẫu P2_05 cùng các quyết định đã chốt. Cột "Viết ở" là sprint của thẻ `[Docs]`
 viết bản chi tiết; chưa có bản chi tiết thì **chưa code**.
 
 | FR | Module | Mô tả ngắn | Quyết định đã chốt | Viết ở |
 | :-- | :-- | :-- | :-- | :-- |
-| FR-11 – FR-13 | APPLY | Phụ huynh xem ứng viên, mời dạy thử, nhận/không nhận | §2.4 business-rules | S03 |
-| FR-14 | CHAT | Chat theo phiếu ứng tuyển, polling | D12, D26 | S03 |
-| FR-30 | VIOLATION | Gửi báo cáo vi phạm kèm minh chứng | BR-20 | S03 |
-| FR-35 | REQUEST | Nhắc và gia hạn tin sau 30 ngày | D15, D33 | S03 |
-| FR-31 | VIOLATION | Admin xử lý, chế tài | D23, BR-21 | S04 |
-| FR-15 – FR-17 | ROADMAP | Lộ trình, kế hoạch tuần, phụ huynh đồng ý | D34, BR-11, BR-12 | S04 |
 | FR-18 – FR-20 | SESSION | Ghi nhận buổi, xác nhận/khiếu nại, đổi lịch | D22, D27, BR-13..15 | S05 |
 | FR-21 | PROGRESS | Bài kiểm tra, nhập điểm | BR-16 | S05 |
 | FR-22, FR-23 | PROGRESS | Báo cáo tiến độ tuần, cảnh báo lệch | D35 | S06 |
