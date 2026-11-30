@@ -137,6 +137,13 @@ class TutorRequest(Base):
         Index("ix_tutor_requests_student_id", "student_id"),
         Index("ix_tutor_requests_subject_id", "subject_id"),
         Index("ix_tutor_requests_status_submitted", "status", "submitted_at"),
+        Index(
+            "ix_tutor_requests_recruiting_expiry_remind",
+            "expires_at",
+            "id",
+            postgresql_where=text("status = 'Recruiting' AND expiry_reminded_at IS NULL"),
+            sqlite_where=text("status = 'Recruiting' AND expiry_reminded_at IS NULL"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
@@ -160,6 +167,7 @@ class TutorRequest(Base):
     status: Mapped[str] = mapped_column(Text, server_default="PendingReview")
     reject_reason: Mapped[str | None] = mapped_column(Text)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expiry_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     reviewed_by: Mapped[UUID | None] = mapped_column(
         ForeignKey("users.id", name="fk_tutor_requests_reviewed_by", ondelete="RESTRICT")
