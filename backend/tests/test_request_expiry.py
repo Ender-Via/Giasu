@@ -112,6 +112,8 @@ def _seed_tutor_application(
         created_at=now,
         updated_at=now,
     )
+    db_session.add(profile)
+    db_session.flush()
     application = TutorApplication(
         id=uuid4(),
         request_id=request.id,
@@ -122,7 +124,7 @@ def _seed_tutor_application(
         created_at=now,
         updated_at=now,
     )
-    db_session.add_all([profile, application])
+    db_session.add(application)
     db_session.commit()
     return application
 
