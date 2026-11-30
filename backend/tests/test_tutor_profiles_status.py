@@ -121,7 +121,7 @@ async def test_gui_duyet_thanh_cong_roi_khoa_sua_va_minh_chung(  # AC-PROFILE-07
     assert (edit.status_code, add_evidence.status_code, submit_again.status_code) == (409, 409, 409)
 
 
-async def test_gui_lai_ho_so_bi_tu_choi_xoa_ly_do_cu(  # FR-04, business-rules §2.1
+async def test_gui_lai_ho_so_bi_tu_choi_giu_ly_do_cu_cho_admin(  # FR-04, AC-ADMIN-REVIEW-02
     client: AsyncClient, tutor, create_profile, set_status
 ) -> None:
     profile = await create_profile(tutor)
@@ -135,7 +135,7 @@ async def test_gui_lai_ho_so_bi_tu_choi_xoa_ly_do_cu(  # FR-04, business-rules �
 
     assert rejected.json()["data"]["rejectReason"] == "Minh chứng mờ, không đọc được."
     assert resubmitted.json()["data"]["status"] == "PendingReview"
-    assert resubmitted.json()["data"]["rejectReason"] is None
+    assert resubmitted.json()["data"]["rejectReason"] == "Minh chứng mờ, không đọc được."
 
 
 async def test_gui_duyet_ho_so_da_duyet_thi_409(  # FR-04

@@ -88,7 +88,8 @@ gia sư chính thức) | `Closed` (phụ huynh đóng tin); sửa tin `Recruitin
 
 `Pending → Viewed` (phụ huynh mở chi tiết phiếu); `Pending | Viewed → TrialInvited | Rejected`;
 `TrialInvited → Hired | NotHired`; `Pending | Viewed → Withdrawn` (gia sư rút).
-Một phiếu `Hired` → tin sang `Hired`, các phiếu còn mở khác của tin đó → `Rejected`.
+Một phiếu `Hired` → tin sang `Hired`; các phiếu còn mở khác của tin đó: `Pending`/`Viewed` →
+`Rejected`, `TrialInvited` → `NotHired` (FR-13).
 Phụ huynh đóng tin (`Recruiting → Closed`) → phiếu `Pending`/`Viewed` của tin đó → `Rejected`,
 `TrialInvited` → `NotHired` (FR-05).
 
@@ -117,7 +118,8 @@ xác nhận sau 48 giờ) | `Disputed` (phụ huynh khiếu nại); `Disputed �
 
 ### 2.8 Báo cáo vi phạm `ViolationReport.Status`
 `Submitted` (Đã gửi) → `NeedMoreEvidence` (Cần bổ sung) → `Submitted`;
-`Submitted → Resolved` (Đã xử lý, có chế tài) | `Dismissed` (Bác bỏ, có lý do).
+`Submitted → Resolved` (Đã xử lý, kèm kết luận; chế tài theo bậc D23) | `Dismissed` (Bác bỏ, có lý
+do).
 
 ### 2.9 Giá trị liệt kê dùng chung
 

@@ -113,7 +113,7 @@ export function Pagination({
           onClick={handlePrev}
           disabled={currentPage <= 1}
           aria-label="Trang trước"
-          className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-on-surface hover:bg-surface-container-low active:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="flex min-h-11 min-w-11 items-center justify-center gap-1 px-3 py-1.5 sm:min-h-0 sm:min-w-0 rounded-full text-xs font-semibold text-on-surface hover:bg-surface-container-low active:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           <Icons.ChevronLeft />
           <span className="hidden sm:inline">Trước</span>
@@ -164,7 +164,7 @@ export function Pagination({
           onClick={handleNext}
           disabled={currentPage >= totalPages}
           aria-label="Trang sau"
-          className="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-on-surface hover:bg-surface-container-low active:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+          className="flex min-h-11 min-w-11 items-center justify-center gap-1 px-3 py-1.5 sm:min-h-0 sm:min-w-0 rounded-full text-xs font-semibold text-on-surface hover:bg-surface-container-low active:bg-slate-200 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           <span className="hidden sm:inline">Sau</span>
           <Icons.ChevronRight />

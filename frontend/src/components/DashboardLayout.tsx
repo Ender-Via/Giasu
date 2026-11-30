@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import type { Role } from "@/types/auth";
 import { Icons } from "./Icons";
+import { NotificationBell } from "./NotificationBell";
 
 export interface NavItem {
   label: string;
@@ -77,7 +78,7 @@ export default function DashboardLayout({
 
             <button
               onClick={() => setMobileMenuOpen(false)}
-              className="p-1 rounded-full text-outline hover:bg-surface-container-low lg:hidden"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-outline hover:bg-surface-container-low lg:hidden"
               aria-label="Đóng menu"
             >
               <Icons.Close />
@@ -129,7 +130,7 @@ export default function DashboardLayout({
           <div className="flex items-center gap-3 lg:gap-6">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="p-2 rounded-full hover:bg-surface-container-low text-on-surface lg:hidden"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-container-low text-on-surface lg:hidden"
               aria-label="Mở menu"
             >
               <Icons.Menu />
@@ -144,13 +145,15 @@ export default function DashboardLayout({
             </div>
           </div>
 
-          <div className="flex items-center gap-3 lg:gap-6">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-surface-container-low text-primary flex items-center justify-center font-bold">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3 lg:gap-6">
+            {user ? <NotificationBell href={`/${user.role.toLowerCase()}/notifications`} /> : null}
+
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="w-8 h-8 shrink-0 rounded-full bg-surface-container-low text-primary flex items-center justify-center font-bold">
                 {avatarLetter}
               </div>
-              <div className="flex flex-col text-left">
-                <span className="text-sm text-on-surface font-semibold leading-tight">
+              <div className="flex min-w-0 flex-col text-left">
+                <span className="max-w-32 truncate text-sm text-on-surface font-semibold leading-tight sm:max-w-48">
                   {user?.fullName}
                 </span>
                 <span className="text-xs text-primary font-medium leading-tight">
@@ -164,7 +167,7 @@ export default function DashboardLayout({
             <button
               onClick={() => void logout()}
               aria-label="Đăng xuất"
-              className="flex items-center gap-1 px-3 py-1.5 rounded-full text-error text-sm font-medium hover:bg-error-container hover:text-on-error-container transition-colors cursor-pointer"
+              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 px-3 py-1.5 sm:min-h-0 sm:min-w-0 rounded-full text-error text-sm font-medium hover:bg-error-container hover:text-on-error-container transition-colors cursor-pointer"
             >
               <Icons.Logout />
               <span className="hidden sm:inline">Đăng xuất</span>
