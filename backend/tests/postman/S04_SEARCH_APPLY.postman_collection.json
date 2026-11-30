@@ -132,7 +132,8 @@
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
                   "pm.test(\"Ẩn địa chỉ chi tiết\", () => pm.expect(pm.response.json().data).not.to.have.property(\"address\"));",
-                  "pm.test(\"Có thông tin Matching Score\", () => pm.expect(pm.response.json().data).to.have.property(\"matchingBreakdown\"));"
+                  "pm.test(\"Có thông tin Matching Score\", () => pm.expect(pm.response.json().data).to.have.property(\"matchingBreakdown\"));",
+                  "pm.test(\"Có thông tin hồ sơ tính điểm\", () => pm.expect(pm.response.json().data).to.have.property(\"scoringProfileId\"));"
                 ]
               }
             }

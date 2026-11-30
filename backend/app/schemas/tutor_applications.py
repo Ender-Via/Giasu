@@ -42,14 +42,14 @@ class ApplicationItem(ApplicationResult):
     profileTitle: str
     request: TutorRequestSummary
     requestAvailable: bool
+    trialScheduledAtUtc: datetime | None
+    trialNote: str | None
     createdAtUtc: datetime
     updatedAtUtc: datetime
 
 
 class ApplicationDetail(ApplicationItem):
     introduction: str
-    trialScheduledAtUtc: datetime | None
-    trialNote: str | None
 
 
 class ApplicationPage(PageQuery):

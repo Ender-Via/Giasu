@@ -67,6 +67,7 @@ class TutorSearchService:
         return TutorRequestPublicResponse(
             **_search_item(hit, breakdown).model_dump(),
             matchingBreakdown=breakdown,
+            scoringProfileId=profile.id if profile else None,
         )
 
     def list_saved(self, tutor_id: UUID, page: int, page_size: int) -> SavedRequestPage:

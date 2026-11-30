@@ -29,6 +29,25 @@ class SearchQuery(PageQuery):
     feeTo: FilterFee | None = None
     sort: Literal["match", "newest"] = "match"
 
+    @field_validator(
+        "subjectId",
+        "educationLevel",
+        "teachingMode",
+        "province",
+        "ward",
+        "feeFrom",
+        "feeTo",
+        mode="before",
+    )
+    @classmethod
+    def allow_empty_filters(cls, value: object) -> object:
+        return None if value == "" else value
+
+    @field_validator("sort", mode="before")
+    @classmethod
+    def allow_empty_sort(cls, value: object) -> object:
+        return "match" if value == "" else value
+
     @field_validator("educationLevel")
     @classmethod
     def check_education_level(cls, value: str | None) -> str | None:
@@ -51,6 +70,8 @@ class SearchQuery(PageQuery):
     def check_ward(cls, value: str | None) -> str | None:
         if value is None:
             return None
+        if "\x00" in value:
+            raise ValueError("Phường/xã phải từ 1 đến 100 ký tự.")
         ward = normalize_ward(value)
         if not ward or len(value.strip()) > 100:
             raise ValueError("Phường/xã phải từ 1 đến 100 ký tự.")

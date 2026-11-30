@@ -103,16 +103,17 @@ def profile_factory(db_session, subjects):
     return create
 
 
-def seed_application(db_session, profile, request, status):
-    application = TutorApplication(
-        tutor_id=profile.tutor_id,
-        request_id=request.id,
-        profile_id=profile.id,
-        status=status,
-        introduction=INTRO,
-        created_at=NOW,
-        updated_at=NOW,
-    )
+def seed_application(db_session, profile, request, status, **overrides):
+    data = {
+        "tutor_id": profile.tutor_id,
+        "request_id": request.id,
+        "profile_id": profile.id,
+        "status": status,
+        "introduction": INTRO,
+        "created_at": NOW,
+        "updated_at": NOW,
+    }
+    application = TutorApplication(**(data | overrides))
     db_session.add(application)
     db_session.commit()
     return application
@@ -161,6 +162,19 @@ async def test_ac_search_02_va_05_bo_loc_giao_khoang_phi_va_khu_vuc(
         ({"feeFrom": 230_000, "feeTo": 260_000}, [a, c]),
         ({"teachingMode": "Online"}, [b, d]),
         ({"province": a.province, "ward": " p.BÉN  THÀNH "}, [a, d]),
+        (
+            {
+                "subjectId": "",
+                "educationLevel": "",
+                "teachingMode": "",
+                "province": "",
+                "ward": "",
+                "feeFrom": "",
+                "feeTo": "",
+                "sort": "",
+            },
+            [a, b, c, d],
+        ),
         ({"educationLevel": "Primary"}, []),
         ({"subjectId": 3}, []),
     ]
@@ -176,6 +190,9 @@ async def test_ac_search_02_va_05_bo_loc_giao_khoang_phi_va_khu_vuc(
         {"teachingMode": "Both"},
         {"province": "Quận 1"},
         {"ward": "Bến Thành"},
+        {"province": "", "ward": "Bến Thành"},
+        {"province": a.province, "ward": "a\x00b"},
+        {"province": a.province, "ward": "\x00"},
         {"subjectId": 320},
         {"pageSize": 101},
         {"sort": "không hợp lệ"},
@@ -209,6 +226,7 @@ async def test_ac_search_03_xep_hang_truoc_phan_trang_va_diem_thanh_phan(
         (str(partial.id), 25),
     ]
     detail = await client.get(f"/api/tutor-requests/{same_subject.id}", headers=tutor.headers)
+    assert detail.json()["data"]["scoringProfileId"] == str(profile.id)
     assert detail.json()["data"]["matchingBreakdown"] == {"subject": 50, "area": 0, "fee": 0}
 
     for lower, expected in ((250_000, 10), (250_001, 0)):
@@ -233,6 +251,7 @@ async def test_ac_search_04_ho_so_mac_dinh_chua_duyet_khong_tinh_diem(
         (str(older.id), None),
     ]
     detail = await client.get(f"/api/tutor-requests/{older.id}", headers=tutor.headers)
+    assert detail.json()["data"]["scoringProfileId"] is None
     assert detail.json()["data"]["matchingBreakdown"] is None
 
 
@@ -299,6 +318,8 @@ async def test_ac_apply_01_09_ung_tuyen_danh_sach_chi_tiet_va_phan_quyen(
     )
     page = result.json()["data"]
     assert (page["openCount"], page["totalCount"], page["items"][0]["id"]) == (1, 1, created["id"])
+    assert page["items"][0]["trialScheduledAtUtc"] is None
+    assert page["items"][0]["trialNote"] is None
     assert (await client.get(SEARCH, headers=tutor.headers)).json()["data"]["items"][0][
         "hasOpenApplication"
     ] is True
@@ -334,7 +355,23 @@ async def test_ac_apply_02_04_07_08_han_muc_trung_va_rut(
         for status in ["Pending", "Pending", "Pending", "Viewed", "Viewed"]
     ]
     invited_request = create_request()
-    invited = seed_application(db_session, profile, invited_request, "TrialInvited")
+    trial_at = NOW + timedelta(days=2)
+    trial_note = "Mang đề ôn tập lớp 11."
+    invited = seed_application(
+        db_session,
+        profile,
+        invited_request,
+        "TrialInvited",
+        trial_scheduled_at=trial_at,
+        trial_note=trial_note,
+    )
+    trial_page = (
+        await client.get(
+            f"{APPLICATIONS}/mine", headers=tutor.headers, params={"status": "TrialInvited"}
+        )
+    ).json()["data"]
+    assert trial_page["items"][0]["trialScheduledAtUtc"] == "2026-11-30T09:00:00Z"
+    assert trial_page["items"][0]["trialNote"] == trial_note
     seed_application(db_session, profile, target, "Withdrawn")
     for request, message in ((target, "5 phiếu"), (invited_request, "đã ứng tuyển")):
         result = await client.post(

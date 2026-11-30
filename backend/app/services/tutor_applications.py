@@ -36,6 +36,8 @@ def _application_item(application: TutorApplication) -> ApplicationItem:
         profileTitle=application.profile.title,
         request=summarize_request(application.request),
         requestAvailable=application.request.status == TutorRequestStatus.RECRUITING,
+        trialScheduledAtUtc=as_utc_or_none(application.trial_scheduled_at),
+        trialNote=application.trial_note,
         createdAtUtc=as_utc(application.created_at),
         updatedAtUtc=as_utc(application.updated_at),
     )
@@ -129,8 +131,6 @@ class TutorApplicationService:
         return ApplicationDetail(
             **_application_item(application).model_dump(),
             introduction=application.introduction,
-            trialScheduledAtUtc=as_utc_or_none(application.trial_scheduled_at),
-            trialNote=application.trial_note,
         )
 
     def withdraw(self, tutor_id: UUID, application_id: UUID) -> ApplicationResult:

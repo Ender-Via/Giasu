@@ -172,6 +172,7 @@ class TutorRequestPublicResponse(TutorRequestSummary):
     isSaved: bool
     matchingScore: int | None
     matchingBreakdown: MatchingBreakdown | None
+    scoringProfileId: UUID | None
 
 
 class TutorRequestResponse(BaseModel):
