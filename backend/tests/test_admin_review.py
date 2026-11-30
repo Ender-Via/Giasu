@@ -140,23 +140,22 @@ async def test_admin_xem_chi_tiet_va_duyet_ho_so(  # AC-ADMIN-REVIEW-02, BR-22
     client: AsyncClient, db_session: Session, make_account, tutor, create_profile
 ) -> None:
     admin = make_account(1)
-    profile = await create_profile(tutor, title="[TEST] Toán THPT luyện thi đại học")
-    for name, data, content_type in (
-        ("bang-diem.pdf", PDF_BYTES, "application/pdf"),
-        ("chung-chi.jpg", JPEG_BYTES, "image/jpeg"),
-    ):
-        await client.post(
-            f"/api/tutor-profiles/{profile['id']}/evidences",
-            files={"files": (name, data, content_type)},
-            headers=tutor.headers,
-        )
+    profile = await _create_pending_profile(
+        client, tutor, create_profile, db_session, title="[TEST] Toán THPT luyện thi đại học"
+    )
+    rejected = await client.post(
+        f"/api/tutor-profiles/{profile['id']}/reject",
+        json={"reason": "Thiếu bảng điểm."},
+        headers=admin.headers,
+    )
+    assert rejected.status_code == 200
 
-    row = db_session.get(TutorProfile, UUID(profile["id"]))
-    assert row is not None
-    row.status = TutorProfileStatus.PENDING_REVIEW
-    row.submitted_at = datetime.now(timezone.utc)
-    row.reject_reason = "Thiếu bảng điểm."
-    db_session.commit()
+    resubmitted = await client.post(
+        f"/api/tutor-profiles/{profile['id']}/submit", headers=tutor.headers
+    )
+    assert resubmitted.status_code == 200
+    assert resubmitted.json()["data"]["status"] == TutorProfileStatus.PENDING_REVIEW
+    assert resubmitted.json()["data"]["rejectReason"] == "Thiếu bảng điểm."
 
     detail = await client.get(f"/api/tutor-profiles/{profile['id']}", headers=admin.headers)
     assert detail.status_code == 200
@@ -178,7 +177,7 @@ async def test_admin_xem_chi_tiet_va_duyet_ho_so(  # AC-ADMIN-REVIEW-02, BR-22
     assert approved_data["reviewedByName"] is not None
 
     notis = await client.get("/api/notifications", headers=tutor.headers)
-    assert notis.json()["data"]["totalCount"] == 1
+    assert notis.json()["data"]["totalCount"] == 2
     assert notis.json()["data"]["items"][0]["type"] == NotificationType.MODERATION_RESULT
 
     logs = list(
@@ -466,3 +465,73 @@ async def test_chi_admin_duyet_va_admin_khong_sua_dong(  # AC-ADMIN-REVIEW-07, B
         await client.get(f"/api/tutor-profiles/{profile['id']}", headers=parent_account.headers),
     ]
     assert all(res.status_code == 403 for res in calls)
+
+
+async def test_chong_duyet_nham_phien_ban_khi_phu_huynh_sua_tin_cho_duyet(  # FR-06, NFR-03
+    client: AsyncClient, make_account, make_parent_and_student, subjects
+) -> None:
+    admin = make_account(1)
+    parent_account, student = make_parent_and_student()
+    subject = subjects[0]
+    req = await _create_pending_request(client, parent_account, student.id, subject.id)
+
+    detail_v1 = await client.get(f"/api/tutor-requests/{req['id']}", headers=admin.headers)
+    assert detail_v1.status_code == 200
+    version_1 = detail_v1.json()["data"]["updatedAtUtc"]
+
+    edited = await client.put(
+        f"/api/tutor-requests/{req['id']}",
+        headers=parent_account.headers,
+        json={
+            "studentId": str(student.id),
+            "subjectId": subject.id,
+            "title": "[TEST] Cần gia sư Toán lớp 11",
+            "educationLevel": "UpperSecondary",
+            "teachingMode": "Offline",
+            "province": "TP. Hồ Chí Minh",
+            "ward": "Phường Bến Thành",
+            "address": "12 Lê Lợi",
+            "sessionsPerWeek": 2,
+            "minFee": 150_000,
+            "maxFee": 250_000,
+            "requirements": "Chuyển trước 200k phí giữ chỗ.",
+        },
+    )
+    assert edited.status_code == 200
+    assert edited.json()["data"]["status"] == TutorRequestStatus.PENDING_REVIEW
+    version_2 = edited.json()["data"]["updatedAtUtc"]
+    assert version_2 != version_1
+
+    stale_approve = await client.post(
+        f"/api/tutor-requests/{req['id']}/approve",
+        json={"expectedUpdatedAtUtc": version_1},
+        headers=admin.headers,
+    )
+    stale_reject = await client.post(
+        f"/api/tutor-requests/{req['id']}/reject",
+        json={"reason": "Phí giữ chỗ", "expectedUpdatedAtUtc": version_1},
+        headers=admin.headers,
+    )
+    assert stale_approve.status_code == 409
+    assert stale_reject.status_code == 409
+
+    still_pending = await client.get(f"/api/tutor-requests/{req['id']}", headers=admin.headers)
+    assert still_pending.json()["data"]["status"] == TutorRequestStatus.PENDING_REVIEW
+
+    rejected_v2 = await client.post(
+        f"/api/tutor-requests/{req['id']}/reject",
+        json={"reason": "Tin yêu cầu phí giữ chỗ.", "expectedUpdatedAtUtc": version_2},
+        headers=admin.headers,
+    )
+    assert rejected_v2.status_code == 200
+    assert rejected_v2.json()["data"]["status"] == TutorRequestStatus.REJECTED
+
+    req2 = await _create_pending_request(client, parent_account, student.id, subject.id)
+    detail_req2 = await client.get(f"/api/tutor-requests/{req2['id']}", headers=admin.headers)
+    approved_req2 = await client.post(
+        f"/api/tutor-requests/{req2['id']}/approve",
+        json={"expectedUpdatedAtUtc": detail_req2.json()["data"]["updatedAtUtc"]},
+        headers=admin.headers,
+    )
+    assert approved_req2.status_code == 200
+    assert approved_req2.json()["data"]["status"] == TutorRequestStatus.RECRUITING

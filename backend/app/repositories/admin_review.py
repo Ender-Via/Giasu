@@ -164,13 +164,17 @@ class AdminReviewRepository:
         reviewed_at: datetime,
         expires_at: datetime | None,
         reject_reason: str | None = None,
+        expected_updated_at: datetime | None = None,
     ) -> bool:
+        filters = [
+            TutorRequest.id == request_id,
+            TutorRequest.status == TutorRequestStatus.PENDING_REVIEW,
+        ]
+        if expected_updated_at is not None:
+            filters.append(TutorRequest.updated_at == expected_updated_at)
         result = self.db.execute(
             update(TutorRequest)
-            .where(
-                TutorRequest.id == request_id,
-                TutorRequest.status == TutorRequestStatus.PENDING_REVIEW,
-            )
+            .where(*filters)
             .values(
                 status=to_status,
                 reject_reason=reject_reason,

@@ -1,7 +1,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Body, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_audit_log_service, require_roles
@@ -14,6 +14,7 @@ from app.schemas.admin_review import (
     AdminTutorProfileListItemResponse,
     AdminTutorProfilePageResponse,
     AdminTutorRequestPageResponse,
+    ApproveModerationRequest,
     RejectModerationRequest,
 )
 from app.schemas.auth import CurrentUserResponse
@@ -100,10 +101,16 @@ def list_tutor_requests_for_admin(
     response_model=ApiResponse[TutorRequestAdminResponse],
 )
 def approve_tutor_request(
-    request_id: UUID, current_user: AdminUser, service: Service
+    request_id: UUID,
+    current_user: AdminUser,
+    service: Service,
+    body: Annotated[ApproveModerationRequest | None, Body()] = None,
 ) -> ApiResponse[TutorRequestAdminResponse]:
+    expected_updated_at = body.expectedUpdatedAtUtc if body is not None else None
     return ApiResponse[TutorRequestAdminResponse].ok(
-        service.approve_tutor_request(current_user.userId, request_id)
+        service.approve_tutor_request(
+            current_user.userId, request_id, expected_updated_at=expected_updated_at
+        )
     )
 
 
@@ -118,5 +125,10 @@ def reject_tutor_request(
     service: Service,
 ) -> ApiResponse[TutorRequestAdminResponse]:
     return ApiResponse[TutorRequestAdminResponse].ok(
-        service.reject_tutor_request(current_user.userId, request_id, body.reason or "")
+        service.reject_tutor_request(
+            current_user.userId,
+            request_id,
+            body.reason or "",
+            expected_updated_at=body.expectedUpdatedAtUtc,
+        )
     )

@@ -1,6 +1,6 @@
 import logging
 from collections.abc import Sequence
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from app.core.clock import as_utc_or_none, utc_now
@@ -41,6 +41,9 @@ PROFILE_REVIEW_STATUSES = (
 REQUEST_EXPIRY_DAYS = 30
 MSG_PROFILE_NOT_PENDING = "Chỉ xử lý được hồ sơ đang chờ duyệt."
 MSG_REQUEST_NOT_PENDING = "Chỉ xử lý được tin đang chờ duyệt."
+MSG_REQUEST_VERSION_CONFLICT = (
+    "Tin tìm gia sư vừa được cập nhật, vui lòng tải lại trước khi xử lý."
+)
 
 
 def _normalize_status_filter(
@@ -184,17 +187,25 @@ class AdminReviewService:
             totalCount=total,
         )
 
-    def approve_tutor_request(self, admin_id: UUID, request_id: UUID) -> TutorRequestAdminResponse:
+    def approve_tutor_request(
+        self, admin_id: UUID, request_id: UUID, *, expected_updated_at: datetime | None = None
+    ) -> TutorRequestAdminResponse:
         return self._moderate_tutor_request(
             admin_id=admin_id,
             request_id=request_id,
             to_status=TutorRequestStatus.RECRUITING,
             action="Approve",
             reject_reason=None,
+            expected_updated_at=expected_updated_at,
         )
 
     def reject_tutor_request(
-        self, admin_id: UUID, request_id: UUID, reason: str
+        self,
+        admin_id: UUID,
+        request_id: UUID,
+        reason: str,
+        *,
+        expected_updated_at: datetime | None = None,
     ) -> TutorRequestAdminResponse:
         return self._moderate_tutor_request(
             admin_id=admin_id,
@@ -202,6 +213,7 @@ class AdminReviewService:
             to_status=TutorRequestStatus.REJECTED,
             action="Reject",
             reject_reason=reason,
+            expected_updated_at=expected_updated_at,
         )
 
     def _moderate_tutor_profile(
@@ -267,6 +279,7 @@ class AdminReviewService:
         to_status: str,
         action: str,
         reject_reason: str | None,
+        expected_updated_at: datetime | None = None,
     ) -> TutorRequestAdminResponse:
         now = utc_now()
         expires_at = (
@@ -281,10 +294,14 @@ class AdminReviewService:
             reviewed_at=now,
             expires_at=expires_at,
             reject_reason=reject_reason,
+            expected_updated_at=expected_updated_at,
         ):
-            if self.repository.get_tutor_request(request_id) is None:
+            existing = self.repository.get_tutor_request(request_id)
+            if existing is None:
                 raise NotFoundError(REQUEST_NOT_FOUND)
-            raise ConflictError(MSG_REQUEST_NOT_PENDING)
+            if existing.status != TutorRequestStatus.PENDING_REVIEW:
+                raise ConflictError(MSG_REQUEST_NOT_PENDING)
+            raise ConflictError(MSG_REQUEST_VERSION_CONFLICT)
 
         request = self.repository.get_tutor_request(request_id, populate_existing=True)
         if request is None:

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "ADMIN-REVIEW — Admin duyệt hồ sơ và tin (S03-01, FR-04, FR-06)",
-    "description": "Chạy trên backend và PostgreSQL test. Điền bearer token cho Admin, Gia sư và Phụ huynh.",
+    "description": "Chạy trên backend và PostgreSQL test. Điền token cho Admin, Gia sư, Phụ huynh cùng 2 hồ sơ PendingReview (profileId, rejectProfileId) và 2 tin PendingReview (requestId, rejectRequestId).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -10,7 +10,11 @@
     { "key": "tutorToken", "value": "", "type": "string" },
     { "key": "parentToken", "value": "", "type": "string" },
     { "key": "profileId", "value": "", "type": "string" },
-    { "key": "requestId", "value": "", "type": "string" }
+    { "key": "rejectProfileId", "value": "", "type": "string" },
+    { "key": "requestId", "value": "", "type": "string" },
+    { "key": "rejectRequestId", "value": "", "type": "string" },
+    { "key": "requestUpdatedAtUtc", "value": "", "type": "string" },
+    { "key": "rejectRequestUpdatedAtUtc", "value": "", "type": "string" }
   ],
   "item": [
     {
@@ -22,7 +26,19 @@
             "method": "GET",
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
             "url": "{{baseUrl}}/api/tutor-profiles?status=PendingReview&page=1&pageSize=20"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.equal(true));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "AC-ADMIN-REVIEW-01 — Lọc trạng thái Draft bị chặn (400)",
@@ -30,7 +46,19 @@
             "method": "GET",
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
             "url": "{{baseUrl}}/api/tutor-profiles?status=Draft"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"ApiResponse fail\", () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "AC-ADMIN-REVIEW-02 — Admin xem chi tiết hồ sơ (200)",
@@ -38,7 +66,39 @@
             "method": "GET",
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
             "url": "{{baseUrl}}/api/tutor-profiles/{{profileId}}"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Có khối tutor\", () => pm.expect(pm.response.json().data.tutor).to.be.an(\"object\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-ADMIN-REVIEW-07 — Gia sư duyệt hồ sơ bị chặn (403)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tutorToken}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/tutor-profiles/{{profileId}}/approve"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"ApiResponse fail\", () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "AC-ADMIN-REVIEW-02 — Admin duyệt hồ sơ (200)",
@@ -46,7 +106,38 @@
             "method": "POST",
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
             "url": "{{baseUrl}}/api/tutor-profiles/{{profileId}}/approve"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đã duyệt\", () => pm.expect(pm.response.json().data.status).to.equal(\"Approved\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-ADMIN-REVIEW-04 — Duyệt lại hồ sơ đã duyệt (409)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/tutor-profiles/{{profileId}}/approve"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "AC-ADMIN-REVIEW-03 — Từ chối hồ sơ thiếu lý do (400)",
@@ -55,16 +146,41 @@
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{ \"reason\": \"   \" }" },
-            "url": "{{baseUrl}}/api/tutor-profiles/{{profileId}}/reject"
-          }
+            "url": "{{baseUrl}}/api/tutor-profiles/{{rejectProfileId}}/reject"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "AC-ADMIN-REVIEW-07 — Gia sư duyệt hồ sơ bị chặn (403)",
+          "name": "AC-ADMIN-REVIEW-03 — Admin từ chối hồ sơ có lý do (200)",
           "request": {
             "method": "POST",
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{tutorToken}}", "type": "string" }] },
-            "url": "{{baseUrl}}/api/tutor-profiles/{{profileId}}/approve"
-          }
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"reason\": \"Minh chứng IELTS mờ.\" }" },
+            "url": "{{baseUrl}}/api/tutor-profiles/{{rejectProfileId}}/reject"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Bị từ chối\", () => pm.expect(pm.response.json().data.status).to.equal(\"Rejected\"));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -77,33 +193,39 @@
             "method": "GET",
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
             "url": "{{baseUrl}}/api/tutor-requests?status=PendingReview&page=1&pageSize=20"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.equal(true));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "AC-ADMIN-REVIEW-05 — Admin xem chi tiết tin (200)",
+          "name": "AC-ADMIN-REVIEW-05 — Admin xem chi tiết tin cần duyệt (200)",
           "request": {
             "method": "GET",
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
             "url": "{{baseUrl}}/api/tutor-requests/{{requestId}}"
-          }
-        },
-        {
-          "name": "AC-ADMIN-REVIEW-05 — Admin duyệt tin (200)",
-          "request": {
-            "method": "POST",
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
-            "url": "{{baseUrl}}/api/tutor-requests/{{requestId}}/approve"
-          }
-        },
-        {
-          "name": "AC-ADMIN-REVIEW-06 — Từ chối tin có lý do (200)",
-          "request": {
-            "method": "POST",
-            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{ \"reason\": \"Tin yêu cầu phí nhận lớp, vi phạm quy chế.\" }" },
-            "url": "{{baseUrl}}/api/tutor-requests/{{requestId}}/reject"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"requestUpdatedAtUtc\", pm.response.json().data.updatedAtUtc);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "AC-ADMIN-REVIEW-07 — Phụ huynh duyệt tin bị chặn (403)",
@@ -111,7 +233,103 @@
             "method": "POST",
             "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{parentToken}}", "type": "string" }] },
             "url": "{{baseUrl}}/api/tutor-requests/{{requestId}}/approve"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-ADMIN-REVIEW-05 — Admin duyệt tin đúng phiên bản (200)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"expectedUpdatedAtUtc\": \"{{requestUpdatedAtUtc}}\" }" },
+            "url": "{{baseUrl}}/api/tutor-requests/{{requestId}}/approve"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Đang tuyển\", () => pm.expect(pm.response.json().data.status).to.equal(\"Recruiting\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-ADMIN-REVIEW-06 — Admin xem chi tiết tin cần từ chối (200)",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "url": "{{baseUrl}}/api/tutor-requests/{{rejectRequestId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set(\"rejectRequestUpdatedAtUtc\", pm.response.json().data.updatedAtUtc);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-ADMIN-REVIEW-06 — Từ chối tin thiếu lý do (400)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"reason\": \"  \" }" },
+            "url": "{{baseUrl}}/api/tutor-requests/{{rejectRequestId}}/reject"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-ADMIN-REVIEW-06 — Admin từ chối tin khác có lý do (200)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"reason\": \"Tin yêu cầu phí nhận lớp, vi phạm quy chế.\", \"expectedUpdatedAtUtc\": \"{{rejectRequestUpdatedAtUtc}}\" }" },
+            "url": "{{baseUrl}}/api/tutor-requests/{{rejectRequestId}}/reject"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Bị từ chối\", () => pm.expect(pm.response.json().data.status).to.equal(\"Rejected\"));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

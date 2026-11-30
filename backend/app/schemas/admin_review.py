@@ -1,9 +1,9 @@
 import unicodedata
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.recruitment import TutorRequestAdminResponse
 from app.schemas.tutor_profiles import TutorProfileDetailResponse, TutorProfileResponse
@@ -19,10 +19,34 @@ def _clean_reason(value: Any) -> str | None:
     return unicodedata.normalize("NFC", value).strip() or None
 
 
+def _normalize_utc(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+class ApproveModerationRequest(BaseModel):
+    expectedUpdatedAtUtc: datetime | None = Field(
+        default=None,
+        validation_alias=AliasChoices("expectedUpdatedAtUtc", "updatedAtUtc"),
+    )
+
+    @field_validator("expectedUpdatedAtUtc")
+    @classmethod
+    def check_expected_updated_at(cls, value: datetime | None) -> datetime | None:
+        return _normalize_utc(value)
+
+
 class RejectModerationRequest(BaseModel):
     model_config = ConfigDict(validate_default=True)
 
     reason: str | None = None
+    expectedUpdatedAtUtc: datetime | None = Field(
+        default=None,
+        validation_alias=AliasChoices("expectedUpdatedAtUtc", "updatedAtUtc"),
+    )
 
     @field_validator("reason", mode="before")
     @classmethod
@@ -31,6 +55,11 @@ class RejectModerationRequest(BaseModel):
         if cleaned is None or len(cleaned) > 500:
             raise ValueError(MSG_REJECT_REASON)
         return cleaned
+
+    @field_validator("expectedUpdatedAtUtc")
+    @classmethod
+    def check_expected_updated_at(cls, value: datetime | None) -> datetime | None:
+        return _normalize_utc(value)
 
 
 class AdminTutorSummaryResponse(BaseModel):
