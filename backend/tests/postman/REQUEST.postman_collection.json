@@ -557,6 +557,93 @@
               }
             }
           ]
+        },
+        {
+          "name": "AC-REQUEST-13 — Tin chờ duyệt chưa gia hạn được (409)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{parentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/tutor-requests/{{requestId}}/extend"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-REQUEST-13 — Không gia hạn tin của người khác (404)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{otherParentToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/tutor-requests/{{requestId}}/extend"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-REQUEST-13 — Gia sư không được gia hạn tin (403)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tutorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/tutor-requests/{{requestId}}/extend"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
