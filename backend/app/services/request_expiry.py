@@ -2,7 +2,7 @@ from app.core.clock import utc_now
 from app.core.constants import NotificationType
 from app.db.models import TutorRequest
 from app.repositories.request_expiry import RequestExpiryRepository
-from app.services.notifications import NotificationService, PendingEmail
+from app.services.notifications import NotificationPayload, NotificationService
 
 DEFAULT_REMINDER_BATCH_SIZE = 100
 REMINDER_LINK = "/parent/jobs?status=Recruiting"
@@ -41,30 +41,34 @@ class RequestExpiryService:
             if not due_requests:
                 break
 
-            pending_emails: list[PendingEmail] = []
-            batch_reminded = 0
-            for request in due_requests:
-                if not self.repository.mark_reminded(request.id, now=now):
-                    continue
-                title, message = _build_reminder_message(request)
-                pending_emails.extend(
-                    self.notifications.queue_many(
-                        [request.parent_id],
-                        NotificationType.REQUEST_EXPIRY,
-                        title,
-                        message,
-                        link=REMINDER_LINK,
-                    )
-                )
-                batch_reminded += 1
-
-            if batch_reminded == 0:
+            reminded_ids = self.repository.mark_many_reminded(
+                [request.id for request in due_requests], now=now
+            )
+            if not reminded_ids:
                 self.repository.rollback()
                 break
 
+            payloads: list[NotificationPayload] = []
+            for request in due_requests:
+                if request.id not in reminded_ids:
+                    continue
+                title, message = _build_reminder_message(request)
+                payloads.append(
+                    NotificationPayload(
+                        recipient_id=request.parent_id,
+                        title=title,
+                        message=message,
+                        link=REMINDER_LINK,
+                    )
+                )
+
+            pending_emails = self.notifications.queue_personalized(
+                NotificationType.REQUEST_EXPIRY,
+                payloads,
+            )
             self.repository.commit()
             self.notifications.dispatch_emails(pending_emails)
-            reminded_count += batch_reminded
+            reminded_count += len(reminded_ids)
 
             if len(due_requests) < batch_size:
                 break

@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "REQUEST — Học sinh và tin tìm gia sư (S03-03, FR-05, UC-14)",
-    "description": "Chạy trên backend và PostgreSQL test. Điền bearer token của hai phụ huynh khác nhau và một gia sư, cùng mã môn có trong danh mục. Bộ ca tạo một học sinh và một tin chờ duyệt trên tài khoản test.",
+    "name": "REQUEST — Học sinh, tin tìm gia sư và gia hạn tin (S03-03, S04-02, FR-05, FR-35, UC-14, UC-17)",
+    "description": "Chạy trên backend và PostgreSQL test. Điền bearer token của hai phụ huynh khác nhau, một gia sư và một admin, cùng mã môn có trong danh mục. Bộ ca tạo một học sinh và một tin chờ duyệt trên tài khoản test; ca gia hạn 200 (tin đã đủ 30 ngày) được phủ trong pytest vì cần tin Recruiting đã quá hạn.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -22,6 +22,11 @@
     },
     {
       "key": "tutorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
       "value": "",
       "type": "string"
     },
@@ -419,7 +424,11 @@
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
                   "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.equal(true));",
-                  "pm.test(\"Có tin vừa gửi\", () => pm.expect(pm.response.json().data.items.some(x => x.id === pm.collectionVariables.get(\"requestId\"))).to.be.true);"
+                  "pm.test(\"Có tin vừa gửi\", () => pm.expect(pm.response.json().data.items.some(x => x.id === pm.collectionVariables.get(\"requestId\"))).to.be.true);",
+                  "pm.test(\"Tin chờ duyệt có canExtend = false\", () => {",
+                  "  const item = pm.response.json().data.items.find(x => x.id === pm.collectionVariables.get(\"requestId\"));",
+                  "  pm.expect(item.canExtend).to.equal(false);",
+                  "});"
                 ]
               }
             }
@@ -626,6 +635,35 @@
                 {
                   "key": "token",
                   "value": "{{tutorToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/tutor-requests/{{requestId}}/extend"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-REQUEST-13 — Admin không được gia hạn tin (403)",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
                   "type": "string"
                 }
               ]

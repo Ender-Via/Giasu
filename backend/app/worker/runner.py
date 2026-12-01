@@ -1,20 +1,20 @@
 import argparse
 import logging
 import signal
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import datetime
 from threading import Event
 
 from sqlalchemy.orm import Session
 
-from app.core.clock import utc_now
 from app.core.email_sender import EmailSender, get_email_sender
 from app.db.session import SessionLocal
-from app.worker.jobs import HOURLY_INTERVAL_SECONDS, PeriodicJob, build_default_jobs
+from app.worker.jobs import PeriodicJob, build_default_jobs
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_POLL_SECONDS = 60
 SessionFactory = Callable[[], Session]
 
 
@@ -23,6 +23,16 @@ class JobRunResult:
     name: str
     processed: int
     succeeded: bool
+
+
+def _positive_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("Giá trị phải là số nguyên.") from exc
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("Giá trị phải là số nguyên lớn hơn hoặc bằng 1.")
+    return parsed
 
 
 def run_job_once(
@@ -46,25 +56,25 @@ def run_job_once(
 def run_due_jobs(
     jobs: Sequence[PeriodicJob],
     *,
-    last_runs: dict[str, datetime],
-    now: datetime | None = None,
+    last_runs: dict[str, float],
+    now_monotonic: float | None = None,
     session_factory: SessionFactory = SessionLocal,
     email_sender: EmailSender | None = None,
     force: bool = False,
 ) -> list[JobRunResult]:
-    current_time = now or utc_now()
+    current_tick = time.monotonic() if now_monotonic is None else now_monotonic
     results: list[JobRunResult] = []
     for job in jobs:
         previous_run = last_runs.get(job.name)
         is_due = (
             force
             or previous_run is None
-            or (current_time - previous_run).total_seconds() >= job.interval_seconds
+            or (current_tick - previous_run) >= job.interval_seconds
         )
         if not is_due:
             continue
         result = run_job_once(job, session_factory=session_factory, email_sender=email_sender)
-        last_runs[job.name] = current_time
+        last_runs[job.name] = current_tick
         results.append(result)
     return results
 
@@ -72,7 +82,7 @@ def run_due_jobs(
 def run_worker_loop(
     *,
     jobs: Sequence[PeriodicJob] | None = None,
-    poll_seconds: int = 60,
+    poll_seconds: int = DEFAULT_POLL_SECONDS,
     stop_event: Event | None = None,
     session_factory: SessionFactory = SessionLocal,
     email_sender: EmailSender | None = None,
@@ -82,7 +92,7 @@ def run_worker_loop(
 
     registered_jobs = tuple(jobs) if jobs is not None else build_default_jobs()
     shutdown_event = stop_event or Event()
-    last_runs: dict[str, datetime] = {}
+    last_runs: dict[str, float] = {}
 
     logger.info(
         "Khởi động worker định kỳ với %d tác vụ (chu kỳ kiểm tra %ds).",
@@ -112,9 +122,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument(
         "--poll-seconds",
-        type=int,
-        default=HOURLY_INTERVAL_SECONDS,
-        help="Khoảng nghỉ giữa các lần kiểm tra lịch chạy (mặc định 3600 giây).",
+        type=_positive_int,
+        default=DEFAULT_POLL_SECONDS,
+        help="Khoảng nghỉ giữa các lần kiểm tra lịch chạy (tính bằng giây, mặc định 60 giây).",
     )
     args = parser.parse_args(argv)
 

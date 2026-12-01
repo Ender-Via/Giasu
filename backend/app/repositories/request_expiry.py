@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
@@ -29,20 +30,23 @@ class RequestExpiryRepository:
         )
         return list(self.db.scalars(statement))
 
-    def mark_reminded(self, request_id: UUID, *, now: datetime) -> bool:
-        result = self.db.execute(
+    def mark_many_reminded(self, request_ids: Sequence[UUID], *, now: datetime) -> set[UUID]:
+        if not request_ids:
+            return set()
+        statement = (
             update(TutorRequest)
             .where(
-                TutorRequest.id == request_id,
+                TutorRequest.id.in_(request_ids),
                 TutorRequest.status == TutorRequestStatus.RECRUITING,
                 TutorRequest.expires_at.is_not(None),
                 TutorRequest.expires_at <= now,
                 TutorRequest.expiry_reminded_at.is_(None),
             )
             .values(expiry_reminded_at=now)
+            .returning(TutorRequest.id)
             .execution_options(synchronize_session=False)
         )
-        return result.rowcount > 0
+        return set(self.db.scalars(statement))
 
     def commit(self) -> None:
         self.db.commit()

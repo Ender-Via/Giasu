@@ -27,7 +27,7 @@ from app.repositories.request_expiry import RequestExpiryRepository
 from app.services.notifications import NotificationService
 from app.services.request_expiry import RequestExpiryService
 from app.worker.jobs import PeriodicJob, build_default_jobs
-from app.worker.runner import run_due_jobs, run_worker_loop
+from app.worker.runner import DEFAULT_POLL_SECONDS, main, run_due_jobs, run_worker_loop
 
 pytestmark = pytest.mark.anyio
 REQUESTS = "/api/tutor-requests"
@@ -180,14 +180,14 @@ async def test_ac_request_11_nhac_tin_den_han_dung_mot_lan(  # AC-REQUEST-11, FR
     first_run = run_due_jobs(
         build_default_jobs(),
         last_runs={},
-        now=now,
+        now_monotonic=100.0,
         session_factory=session_factory,
         email_sender=LoggingEmailSender(),
     )
     second_run = run_due_jobs(
         build_default_jobs(),
         last_runs={},
-        now=now + timedelta(hours=1),
+        now_monotonic=3700.0,
         session_factory=session_factory,
         email_sender=LoggingEmailSender(),
         force=True,
@@ -240,31 +240,32 @@ async def test_khung_worker_chay_theo_chu_ky_va_co_lap_loi(db_session: Session) 
         PeriodicJob(name="ok-job", interval_seconds=3600, handler=ok_job),
     )
     session_factory = sessionmaker(bind=db_session.bind, autoflush=False, expire_on_commit=False)
-    last_runs: dict[str, datetime] = {}
-    t0 = datetime(2026, 12, 1, 0, 0, tzinfo=timezone.utc)
+    last_runs: dict[str, float] = {}
+    t0 = 1000.0
 
     first = run_due_jobs(
         jobs,
         last_runs=last_runs,
-        now=t0,
+        now_monotonic=t0,
         session_factory=session_factory,
         email_sender=LoggingEmailSender(),
     )
     too_soon = run_due_jobs(
         jobs,
         last_runs=last_runs,
-        now=t0 + timedelta(minutes=30),
+        now_monotonic=t0 + 1800.0,
         session_factory=session_factory,
         email_sender=LoggingEmailSender(),
     )
     after_hour = run_due_jobs(
         jobs,
         last_runs=last_runs,
-        now=t0 + timedelta(hours=1),
+        now_monotonic=t0 + 3600.0,
         session_factory=session_factory,
         email_sender=LoggingEmailSender(),
     )
 
+    assert DEFAULT_POLL_SECONDS == 60
     assert [(r.name, r.succeeded, r.processed) for r in first] == [
         ("failing-job", False, 0),
         ("ok-job", True, 2),
@@ -272,6 +273,9 @@ async def test_khung_worker_chay_theo_chu_ky_va_co_lap_loi(db_session: Session) 
     assert too_soon == []
     assert len(after_hour) == 2
     assert calls == ["fail", "ok", "fail", "ok"]
+
+    with pytest.raises(SystemExit):
+        main(["--poll-seconds", "0"])
 
     stop_event = Event()
 
@@ -288,6 +292,75 @@ async def test_khung_worker_chay_theo_chu_ky_va_co_lap_loi(db_session: Session) 
         email_sender=LoggingEmailSender(),
     )
     assert stop_event.is_set()
+
+
+async def test_nhac_tin_den_han_theo_batch_va_tuy_chon_email(  # FR-35, D15
+    client: AsyncClient,
+    db_session: Session,
+    add_account,
+    parent,
+    request_body: dict,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = datetime(2026, 12, 1, 3, 0, tzinfo=timezone.utc)
+    other_parent = add_account(3)
+    other_student = Student(
+        parent_id=other_parent[0].id, full_name="Phạm Bình", grade_level=8, created_at=now
+    )
+    db_session.add(other_student)
+    db_session.commit()
+
+    disable_email = await client.put(
+        "/api/notification-preferences",
+        headers=other_parent[1],
+        json={"items": [{"type": NotificationType.REQUEST_EXPIRY, "emailEnabled": False}]},
+    )
+    assert disable_email.status_code == 200
+
+    t1_data = await _create_request(client, parent, request_body)
+    t2_data = await _create_request(
+        client,
+        other_parent,
+        {**request_body, "studentId": str(other_student.id), "title": "Tìm gia sư Toán 8"},
+    )
+    for raw_id in (t1_data["id"], t2_data["id"]):
+        row = db_session.get(TutorRequest, UUID(raw_id))
+        assert row is not None
+        row.status = "Recruiting"
+        row.expires_at = now - timedelta(hours=2)
+        row.expiry_reminded_at = None
+    db_session.commit()
+
+    sent_emails: list[UUID] = []
+
+    class CaptureEmailSender:
+        def send(
+            self,
+            *,
+            recipient_id: UUID,
+            recipient_email: str,
+            notification_type: str,
+            title: str,
+            message: str,
+            link: str | None = None,
+        ) -> None:
+            del recipient_email, notification_type, title, message, link
+            sent_emails.append(recipient_id)
+
+    monkeypatch.setattr("app.services.request_expiry.utc_now", lambda: now)
+    service = RequestExpiryService(
+        RequestExpiryRepository(db_session),
+        NotificationService(NotificationRepository(db_session), CaptureEmailSender()),
+    )
+
+    assert service.remind_expired_requests(batch_size=1) == 2
+    assert sent_emails == [parent[0].id]
+    notifications = list(
+        db_session.scalars(
+            select(Notification).where(Notification.type == NotificationType.REQUEST_EXPIRY)
+        )
+    )
+    assert {n.recipient_id for n in notifications} == {parent[0].id, other_parent[0].id}
 
 
 async def test_ac_request_12_gia_han_tin_thanh_cong_va_chan_goi_lai(  # AC-REQUEST-12, FR-35, D33
