@@ -83,9 +83,21 @@ export default function TutorVerificationPage() {
     }
   }
 
+  // Tiêu đề giữ nguyên ở cả ba trạng thái để người dùng biết đang ở màn nào (NFR-05)
+  const pageHeader = (
+    <div className="space-y-1">
+      <h1 className="text-2xl font-bold text-on-surface">Xác thực sinh viên</h1>
+      <p className="text-sm text-on-surface-variant">
+        Gia sư đã xác thực có huy hiệu &quot;Đã xác thực&quot; trên hồ sơ, giúp phụ huynh tin
+        tưởng hơn.
+      </p>
+    </div>
+  );
+
   if (isPending) {
     return (
-      <div className="py-8">
+      <div className="py-8 space-y-4 sm:space-y-6">
+        {pageHeader}
         <LoadingSpinner label="Đang tải trạng thái xác thực..." />
       </div>
     );
@@ -93,7 +105,8 @@ export default function TutorVerificationPage() {
 
   if (data === undefined) {
     return (
-      <div className="py-8">
+      <div className="py-8 space-y-4 sm:space-y-6">
+        {pageHeader}
         <ErrorAlert
           title="Không tải được trạng thái xác thực"
           message={toApiError(error).message}
@@ -108,13 +121,7 @@ export default function TutorVerificationPage() {
 
   return (
     <div className="py-8 space-y-4 sm:space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-on-surface">Xác thực sinh viên</h1>
-        <p className="text-sm text-on-surface-variant">
-          Gia sư đã xác thực có huy hiệu &quot;Đã xác thực&quot; trên hồ sơ, giúp phụ huynh tin
-          tưởng hơn.
-        </p>
-      </div>
+      {pageHeader}
 
       {isError && !isFetching ? (
         <ErrorAlert
@@ -154,7 +161,7 @@ export default function TutorVerificationPage() {
             <span className="text-error shrink-0 mt-0.5">
               <Icons.Alert />
             </span>
-            <p className="whitespace-pre-wrap break-words">
+            <p className="min-w-0 flex-1 whitespace-pre-wrap break-words">
               <span className="font-semibold">Lý do: </span>
               {data.rejectReason}
             </p>

@@ -80,6 +80,6 @@ def apply_content(
 
 def mark_pending_review(profile: TutorProfile, now: datetime) -> None:
     profile.status = TutorProfileStatus.PENDING_REVIEW
-    profile.reject_reason = None
+    # Giữ lý do từ chối lần trước để Admin đối chiếu (AC-ADMIN-REVIEW-02); chỉ xóa khi duyệt.
     profile.submitted_at = now
     profile.updated_at = now
