@@ -83,7 +83,7 @@ class ConversationRepository:
             )
         )
         if for_update:
-            statement = statement.with_for_update()
+            statement = statement.with_for_update(of=TutorApplication)
         return self.db.scalar(statement)
 
     def get_summary_for_participant(

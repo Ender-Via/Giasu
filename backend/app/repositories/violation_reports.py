@@ -46,19 +46,17 @@ class ViolationReportRepository:
     def get_for_reporter(
         self, report_id: UUID, reporter_id: UUID, *, for_update: bool = False
     ) -> ViolationReport | None:
-        statement = (
-            select(ViolationReport)
-            .where(
-                ViolationReport.id == report_id,
-                ViolationReport.reporter_id == reporter_id,
-            )
-            .options(
-                joinedload(ViolationReport.reported_user),
-                selectinload(ViolationReport.evidences),
-            )
+        statement = select(ViolationReport).where(
+            ViolationReport.id == report_id,
+            ViolationReport.reporter_id == reporter_id,
         )
         if for_update:
             statement = statement.with_for_update().execution_options(populate_existing=True)
+        else:
+            statement = statement.options(
+                joinedload(ViolationReport.reported_user),
+                selectinload(ViolationReport.evidences),
+            )
         return self.db.scalar(statement)
 
     def count_evidences(self, report_id: UUID) -> int:
