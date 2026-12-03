@@ -210,6 +210,13 @@ class TutorApplication(Base):
         Index("ix_tutor_applications_request_status", "request_id", "status"),
         Index("ix_tutor_applications_tutor_status", "tutor_id", "status"),
         Index(
+            "ux_tutor_applications_request_hired",
+            "request_id",
+            unique=True,
+            postgresql_where=text("status = 'Hired'"),
+            sqlite_where=text("status = 'Hired'"),
+        ),
+        Index(
             "ux_tutor_applications_open",
             "request_id",
             "tutor_id",
@@ -237,11 +244,13 @@ class TutorApplication(Base):
     status: Mapped[str] = mapped_column(Text, server_default="Pending")
     trial_scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     trial_note: Mapped[str | None] = mapped_column(Text)
+    decision_reason: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     request: Mapped[TutorRequest] = relationship()
     profile: Mapped["TutorProfile"] = relationship()
+    tutor: Mapped[Tutor] = relationship()
 
 
 class AuditLog(Base):

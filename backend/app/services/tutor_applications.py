@@ -38,8 +38,15 @@ def _application_item(application: TutorApplication) -> ApplicationItem:
         requestAvailable=application.request.status == TutorRequestStatus.RECRUITING,
         trialScheduledAtUtc=as_utc_or_none(application.trial_scheduled_at),
         trialNote=application.trial_note,
+        decisionReason=application.decision_reason,
         createdAtUtc=as_utc(application.created_at),
         updatedAtUtc=as_utc(application.updated_at),
+    )
+
+
+def to_application_detail(application: TutorApplication) -> ApplicationDetail:
+    return ApplicationDetail(
+        **_application_item(application).model_dump(), introduction=application.introduction
     )
 
 
@@ -128,10 +135,7 @@ class TutorApplicationService:
         application = self.applications.get_for_tutor(tutor_id, application_id)
         if application is None:
             raise NotFoundError(APPLICATION_NOT_FOUND)
-        return ApplicationDetail(
-            **_application_item(application).model_dump(),
-            introduction=application.introduction,
-        )
+        return to_application_detail(application)
 
     def withdraw(self, tutor_id: UUID, application_id: UUID) -> ApplicationResult:
         application = self.applications.get_for_tutor(tutor_id, application_id, for_update=True)

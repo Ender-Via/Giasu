@@ -44,6 +44,7 @@ class ApplicationItem(ApplicationResult):
     requestAvailable: bool
     trialScheduledAtUtc: datetime | None
     trialNote: str | None
+    decisionReason: str | None
     createdAtUtc: datetime
     updatedAtUtc: datetime
 
