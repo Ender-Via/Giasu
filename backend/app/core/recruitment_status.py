@@ -22,6 +22,7 @@ class TutorApplicationStatus:
     PENDING: Final = "Pending"
     VIEWED: Final = "Viewed"
     TRIAL_INVITED: Final = "TrialInvited"
+    HIRED: Final = "Hired"
     REJECTED: Final = "Rejected"
     NOT_HIRED: Final = "NotHired"
     WITHDRAWN: Final = "Withdrawn"

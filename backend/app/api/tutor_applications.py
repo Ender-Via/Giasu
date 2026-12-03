@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import require_roles
 from app.api.notifications import get_notification_service
-from app.core.constants import ROLE_TUTOR
+from app.api.parent_candidates import ParentCandidates
+from app.core.constants import ROLE_PARENT, ROLE_TUTOR
 from app.db.session import get_db
 from app.repositories.audit_logs import AuditLogRepository
 from app.repositories.recruitment import RecruitmentRepository
@@ -14,6 +15,7 @@ from app.repositories.tutor_applications import TutorApplicationRepository
 from app.repositories.tutor_profiles import TutorProfileRepository
 from app.schemas.auth import CurrentUserResponse
 from app.schemas.common import ApiResponse
+from app.schemas.parent_candidates import CandidateDetail
 from app.schemas.tutor_applications import (
     ApplicationDetail,
     ApplicationPage,
@@ -26,6 +28,7 @@ from app.services.tutor_applications import TutorApplicationService
 
 router = APIRouter(prefix="/api/tutor-applications", tags=["Tutor Applications"])
 TutorUser = Annotated[CurrentUserResponse, Depends(require_roles(ROLE_TUTOR))]
+ApplicationViewer = Annotated[CurrentUserResponse, Depends(require_roles(ROLE_PARENT, ROLE_TUTOR))]
 
 
 def get_tutor_application_service(
@@ -60,9 +63,13 @@ def list_my_applications(
 
 @router.get("/{id}")
 def get_application(
-    id: UUID, user: TutorUser, service: ApplicationService
-) -> ApiResponse[ApplicationDetail]:
-    return ApiResponse[ApplicationDetail].ok(service.get_mine(user.userId, id))
+    id: UUID, user: ApplicationViewer, service: ApplicationService, parent: ParentCandidates
+) -> ApiResponse[CandidateDetail | ApplicationDetail]:
+    if user.role == ROLE_PARENT:
+        return ApiResponse[CandidateDetail | ApplicationDetail].ok(
+            parent.get_detail(user.userId, id)
+        )
+    return ApiResponse[CandidateDetail | ApplicationDetail].ok(service.get_mine(user.userId, id))
 
 
 @router.post("/{id}/withdraw")
