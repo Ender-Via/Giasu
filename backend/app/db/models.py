@@ -537,3 +537,53 @@ class ViolationEvidence(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     report: Mapped[ViolationReport] = relationship(back_populates="evidences")
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+    __table_args__ = (
+        Index("ux_conversations_application_id", "application_id", unique=True),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    application_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "tutor_applications.id",
+            name="fk_conversations_application_id",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    application: Mapped[TutorApplication] = relationship(foreign_keys=[application_id])
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    __table_args__ = (
+        Index("ix_messages_conversation_sent_at", "conversation_id", "sent_at", "id"),
+        Index("ix_messages_sender_id", "sender_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    conversation_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "conversations.id",
+            name="fk_messages_conversation_id",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+    sender_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_messages_sender_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    conversation: Mapped[Conversation] = relationship(foreign_keys=[conversation_id])
+    sender: Mapped[User] = relationship(foreign_keys=[sender_id])

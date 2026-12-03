@@ -22,6 +22,7 @@ class TutorApplicationStatus:
     PENDING: Final = "Pending"
     VIEWED: Final = "Viewed"
     TRIAL_INVITED: Final = "TrialInvited"
+    HIRED: Final = "Hired"
     REJECTED: Final = "Rejected"
     NOT_HIRED: Final = "NotHired"
     WITHDRAWN: Final = "Withdrawn"
@@ -29,3 +30,4 @@ class TutorApplicationStatus:
     WAITING: Final = (PENDING, VIEWED)
     CLOSE_TRANSITIONS: Final = {PENDING: REJECTED, VIEWED: REJECTED, TRIAL_INVITED: NOT_HIRED}
     OPEN: Final = tuple(CLOSE_TRANSITIONS)
+    CHAT_ALLOWED: Final = (VIEWED, TRIAL_INVITED, HIRED)

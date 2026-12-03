@@ -245,7 +245,11 @@ def test_seed_du_22_mon(db: Db) -> None:  # BR-24
     assert names[:4] == ["Toán", "Tiếng Việt", "Ngữ văn", "Tiếng Anh"]
 
 
+<<<<<<< HEAD
 def test_bao_cao_vi_pham_check_va_khong_trung_dang_xu_ly(db: Db) -> None:  # BR-20
+=======
+def test_chat_check_va_mot_hoi_thoai_moi_phieu(db: Db) -> None:  # D26
+>>>>>>> 3ed3adf (feat(chat): triển khai API hội thoại và tin nhắn polling (S05-01))
     connection, tutor_id, _ = db
     parent_id = uuid4()
     connection.execute(
@@ -319,4 +323,72 @@ def test_bao_cao_vi_pham_check_va_khong_trung_dang_xu_ly(db: Db) -> None:  # BR-
     assert (
         violated_constraint(connection, insert_report, {**base, "id": uuid4()})
         == "ux_violation_reports_active"
+    )
+
+
+def test_chat_check_va_mot_hoi_thoai_moi_phieu(db: Db) -> None:  # D26
+    connection, tutor_id, _ = db
+    parent_id = uuid4()
+    connection.execute(
+        INSERT_USER,
+        {"id": parent_id, "role_id": 3, "email": f"test.check.{parent_id}@giasu.local"},
+    )
+    connection.execute(
+        text("INSERT INTO parents (user_id, phone) VALUES (:id, '0987654321')"),
+        {"id": parent_id},
+    )
+    student_id, profile_id, request_id, app_id = uuid4(), uuid4(), uuid4(), uuid4()
+    connection.execute(
+        text(
+            "INSERT INTO students (id, parent_id, full_name, grade_level, created_at) "
+            "VALUES (:id, :parent_id, '[TEST] Bé An', 9, now())"
+        ),
+        {"id": student_id, "parent_id": parent_id},
+    )
+    connection.execute(INSERT_PROFILE, profile_params(tutor_id, id=profile_id))
+    connection.execute(
+        INSERT_REQUEST,
+        {
+            "id": request_id,
+            "parent_id": parent_id,
+            "student_id": student_id,
+            "teaching_mode": "Online",
+            "province": None,
+            "ward": None,
+            "min_fee": 100_000,
+            "max_fee": 200_000,
+            "title": "[TEST] Tin kiểm tra",
+        },
+    )
+    connection.execute(
+        text(
+            "INSERT INTO tutor_applications (id, request_id, tutor_id, profile_id, introduction, "
+            "status, created_at, updated_at) VALUES (:id, :request_id, :tutor_id, :profile_id, "
+            "'Em xin ứng tuyển lớp học này ạ.', 'Viewed', now(), now())"
+        ),
+        {"id": app_id, "request_id": request_id, "tutor_id": tutor_id, "profile_id": profile_id},
+    )
+
+    conv_id = uuid4()
+    insert_conv = text(
+        "INSERT INTO conversations (id, application_id, created_at) "
+        "VALUES (:id, :application_id, now())"
+    )
+    connection.execute(insert_conv, {"id": conv_id, "application_id": app_id})
+    assert (
+        violated_constraint(connection, insert_conv, {"id": uuid4(), "application_id": app_id})
+        == "ux_conversations_application_id"
+    )
+
+    insert_msg = text(
+        "INSERT INTO messages (id, conversation_id, sender_id, content, sent_at) "
+        "VALUES (:id, :conversation_id, :sender_id, :content, now())"
+    )
+    assert (
+        violated_constraint(
+            connection,
+            insert_msg,
+            {"id": uuid4(), "conversation_id": conv_id, "sender_id": tutor_id, "content": "   "},
+        )
+        == "ck_messages_content"
     )
