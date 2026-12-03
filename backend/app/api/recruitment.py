@@ -18,6 +18,7 @@ from app.schemas.recruitment import (
     StudentResponse,
     StudentUpsertRequest,
     TutorRequestAdminResponse,
+    TutorRequestExtendResponse,
     TutorRequestPageResponse,
     TutorRequestPublicResponse,
     TutorRequestResponse,
@@ -108,3 +109,10 @@ def close_request(
     id: UUID, user: ParentUser, service: Service
 ) -> ApiResponse[TutorRequestResponse]:
     return ApiResponse[TutorRequestResponse].ok(service.close_request(user.userId, id))
+
+
+@router.post("/tutor-requests/{id}/extend", tags=["Tutor Requests"])
+def extend_request(
+    id: UUID, user: ParentUser, service: Service
+) -> ApiResponse[TutorRequestExtendResponse]:
+    return ApiResponse[TutorRequestExtendResponse].ok(service.extend_request(user.userId, id))
