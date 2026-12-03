@@ -44,6 +44,7 @@ class ApplicationItem(ApplicationResult):
     requestAvailable: bool
     trialScheduledAtUtc: datetime | None
     trialNote: str | None
+    conversationId: UUID | None = None
     createdAtUtc: datetime
     updatedAtUtc: datetime
 

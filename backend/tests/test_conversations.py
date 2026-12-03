@@ -460,3 +460,37 @@ async def test_chi_hai_ben_cua_phieu_va_chan_admin(  # AC-CHAT-06
     res_admin = await client.get("/api/conversations/mine", headers=admin.headers)
     assert res_admin.status_code == 403
     assert db_session.query(Conversation).count() == 1
+
+
+async def test_api_phieu_ung_tuyen_tra_them_conversation_id(  # FR-14
+    client: AsyncClient, db_session: Session, make_account, subjects
+) -> None:
+    tutor = make_account(2)
+    parent = make_account(3)
+    app = _seed_application(
+        db_session,
+        tutor_id=tutor.user_id,
+        parent_id=parent.user_id,
+        subject_id=subjects[0].id,
+        status=TutorApplicationStatus.VIEWED,
+    )
+
+    before_mine = await client.get("/api/tutor-applications/mine", headers=tutor.headers)
+    before_detail = await client.get(f"/api/tutor-applications/{app.id}", headers=tutor.headers)
+    assert before_mine.status_code == 200
+    assert before_mine.json()["data"]["items"][0]["conversationId"] is None
+    assert before_detail.status_code == 200
+    assert before_detail.json()["data"]["conversationId"] is None
+
+    opened = await client.post(
+        "/api/conversations", json={"applicationId": str(app.id)}, headers=tutor.headers
+    )
+    assert opened.status_code == 201
+    conv_id = opened.json()["data"]["id"]
+
+    after_mine = await client.get("/api/tutor-applications/mine", headers=tutor.headers)
+    after_detail = await client.get(f"/api/tutor-applications/{app.id}", headers=tutor.headers)
+    assert after_mine.status_code == 200
+    assert after_mine.json()["data"]["items"][0]["conversationId"] == conv_id
+    assert after_detail.status_code == 200
+    assert after_detail.json()["data"]["conversationId"] == conv_id
