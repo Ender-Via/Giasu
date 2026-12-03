@@ -6,7 +6,7 @@ from uuid import UUID
 from app.core.clock import as_utc_or_none, utc_now
 from app.core.constants import NotificationType, TutorProfileStatus
 from app.core.file_storage import SIGNED_URL_TTL_SECONDS, FileStorage, FileStorageError
-from app.core.recruitment_status import TutorRequestStatus
+from app.core.recruitment_status import REQUEST_EXPIRY_DAYS, TutorRequestStatus
 from app.db.models import TutorProfile, TutorRequest
 from app.repositories.admin_review import AdminReviewRepository
 from app.repositories.audit_logs import AuditLogRepository
@@ -38,7 +38,6 @@ PROFILE_REVIEW_STATUSES = (
     TutorProfileStatus.APPROVED,
     TutorProfileStatus.REJECTED,
 )
-REQUEST_EXPIRY_DAYS = 30
 MSG_PROFILE_NOT_PENDING = "Chỉ xử lý được hồ sơ đang chờ duyệt."
 MSG_REQUEST_NOT_PENDING = "Chỉ xử lý được tin đang chờ duyệt."
 MSG_REQUEST_VERSION_CONFLICT = (

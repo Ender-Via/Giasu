@@ -181,6 +181,7 @@ class AdminReviewRepository:
                 reviewed_by=reviewed_by,
                 reviewed_at=reviewed_at,
                 expires_at=expires_at,
+                expiry_reminded_at=None,
                 updated_at=reviewed_at,
             )
         )

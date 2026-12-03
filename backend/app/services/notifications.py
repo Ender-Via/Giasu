@@ -32,6 +32,14 @@ class PendingEmail:
     link: str | None = None
 
 
+@dataclass(frozen=True)
+class NotificationPayload:
+    recipient_id: UUID
+    title: str
+    message: str
+    link: str | None = None
+
+
 def _to_response(item: Notification) -> NotificationResponse:
     return NotificationResponse(
         id=item.id,
@@ -131,6 +139,30 @@ class NotificationService:
         recipients = self.notifications.list_active_recipients(list(dict.fromkeys(recipient_ids)))
         return self._queue_for_users(recipients, notification_type, title, message, link)
 
+    def queue_personalized(
+        self,
+        notification_type: str,
+        entries: Sequence[NotificationPayload],
+    ) -> list[PendingEmail]:
+        if notification_type not in NotificationType.ALL:
+            raise InvalidInputError(errors=[MSG_INVALID_TYPE])
+        if not entries:
+            return []
+
+        cleaned_links = [_validate_link(entry.link) for entry in entries]
+        recipient_ids = list(dict.fromkeys(entry.recipient_id for entry in entries))
+        users_by_id = {
+            user.id: user for user in self.notifications.list_active_recipients(recipient_ids)
+        }
+        return self._stage_entries(
+            notification_type,
+            [
+                (user, entry.title, entry.message, cleaned_link)
+                for entry, cleaned_link in zip(entries, cleaned_links, strict=True)
+                if (user := users_by_id.get(entry.recipient_id)) is not None
+            ],
+        )
+
     def queue_for_active_admins(
         self,
         notification_type: str,
@@ -196,15 +228,24 @@ class NotificationService:
         if notification_type not in NotificationType.ALL:
             raise InvalidInputError(errors=[MSG_INVALID_TYPE])
         cleaned_link = _validate_link(link)
-        if not users:
+        return self._stage_entries(
+            notification_type,
+            [(user, title, message, cleaned_link) for user in users],
+        )
+
+    def _stage_entries(
+        self,
+        notification_type: str,
+        entries: Sequence[tuple[User, str, str, str | None]],
+    ) -> list[PendingEmail]:
+        if not entries:
             return []
 
         now = utc_now()
-        disabled_ids = self.notifications.list_email_disabled_users(
-            [user.id for user in users], notification_type
-        )
+        user_ids = list(dict.fromkeys(user.id for user, _, _, _ in entries))
+        disabled_ids = self.notifications.list_email_disabled_users(user_ids, notification_type)
         pending_emails: list[PendingEmail] = []
-        for user in users:
+        for user, title, message, cleaned_link in entries:
             self.notifications.add(
                 Notification(
                     id=uuid4(),

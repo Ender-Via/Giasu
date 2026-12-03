@@ -1,6 +1,7 @@
 from typing import Final, Literal
 
 TutorRequestStatusName = Literal["PendingReview", "Rejected", "Recruiting", "Hired", "Closed"]
+REQUEST_EXPIRY_DAYS: Final = 30
 
 
 class TutorRequestStatus:
