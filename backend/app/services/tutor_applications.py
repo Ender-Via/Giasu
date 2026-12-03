@@ -41,9 +41,19 @@ def _application_item(
         requestAvailable=application.request.status == TutorRequestStatus.RECRUITING,
         trialScheduledAtUtc=as_utc_or_none(application.trial_scheduled_at),
         trialNote=application.trial_note,
+        decisionReason=application.decision_reason,
         conversationId=conversation_id,
         createdAtUtc=as_utc(application.created_at),
         updatedAtUtc=as_utc(application.updated_at),
+    )
+
+
+def to_application_detail(
+    application: TutorApplication, conversation_id: UUID | None = None
+) -> ApplicationDetail:
+    return ApplicationDetail(
+        **_application_item(application, conversation_id).model_dump(),
+        introduction=application.introduction,
     )
 
 
@@ -146,11 +156,8 @@ class TutorApplicationService:
             if self.conversations is not None
             else None
         )
-        return ApplicationDetail(
-            **_application_item(
-                application, conversation.id if conversation is not None else None
-            ).model_dump(),
-            introduction=application.introduction,
+        return to_application_detail(
+            application, conversation.id if conversation is not None else None
         )
 
     def withdraw(self, tutor_id: UUID, application_id: UUID) -> ApplicationResult:

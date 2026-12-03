@@ -490,7 +490,15 @@ async def test_api_phieu_ung_tuyen_tra_them_conversation_id(  # FR-14
 
     after_mine = await client.get("/api/tutor-applications/mine", headers=tutor.headers)
     after_detail = await client.get(f"/api/tutor-applications/{app.id}", headers=tutor.headers)
+    parent_list = await client.get(
+        f"/api/tutor-requests/{app.request_id}/applications", headers=parent.headers
+    )
+    parent_detail = await client.get(f"/api/tutor-applications/{app.id}", headers=parent.headers)
     assert after_mine.status_code == 200
     assert after_mine.json()["data"]["items"][0]["conversationId"] == conv_id
     assert after_detail.status_code == 200
     assert after_detail.json()["data"]["conversationId"] == conv_id
+    assert parent_list.status_code == 200
+    assert parent_list.json()["data"]["items"][0]["conversationId"] == conv_id
+    assert parent_detail.status_code == 200
+    assert parent_detail.json()["data"]["conversationId"] == conv_id
