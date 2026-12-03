@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_audit_log_service, require_roles
 from app.api.notifications import get_notification_service
+from app.api.tutor_search import SearchService
 from app.core.constants import ROLE_ADMIN, ROLE_PARENT, ROLE_TUTOR
 from app.core.recruitment_status import TutorRequestStatusName
 from app.db.session import get_db
@@ -81,7 +82,11 @@ def list_requests(
 
 
 @router.get("/tutor-requests/{id}", tags=["Tutor Requests"])
-def get_request(id: UUID, user: RequestViewer, service: Service) -> ApiResponse[RequestDetail]:
+def get_request(
+    id: UUID, user: RequestViewer, service: Service, search: SearchService
+) -> ApiResponse[RequestDetail]:
+    if user.role == ROLE_TUTOR:
+        return ApiResponse[RequestDetail].ok(search.get_detail(user.userId, id))
     return ApiResponse[RequestDetail].ok(service.get_request(user, id))
 
 
