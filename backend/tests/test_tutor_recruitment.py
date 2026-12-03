@@ -441,13 +441,14 @@ async def test_ac_apply_03_hai_tin_dong_thoi_chi_tao_duoc_mot_phieu(
         pytest.skip("Cần PostgreSQL để kiểm khóa dòng.")
     _, create_request = requests_factory
     profile = profile_factory(tutor)
+    other_profile = profile_factory(tutor, is_default=False)
     for _ in range(4):
         seed_application(db_session, profile, create_request(), "Pending")
-    request_ids = [create_request().id for _ in range(2)]
-    tutor_id, profile_id = tutor.user_id, profile.id
+    applications = [(create_request().id, row.id) for row in (profile, other_profile)]
+    tutor_id = tutor.user_id
     barrier = Barrier(2, timeout=5)
 
-    def apply(request_id):
+    def apply(request_id, profile_id):
         with Session(db_session.bind, autoflush=False, expire_on_commit=False) as session:
             service = TutorApplicationService(
                 TutorApplicationRepository(session),
@@ -468,6 +469,8 @@ async def test_ac_apply_03_hai_tin_dong_thoi_chi_tao_duoc_mot_phieu(
             return 201
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        futures = [pool.submit(apply, request_id) for request_id in request_ids]
+        futures = [
+            pool.submit(apply, request_id, profile_id) for request_id, profile_id in applications
+        ]
         assert sorted(future.result(timeout=10) for future in futures) == [201, 409]
     assert TutorApplicationRepository(db_session).count_waiting(tutor_id) == 5

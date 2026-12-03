@@ -76,7 +76,7 @@ export function ProfileCard({
           <span className="text-error shrink-0 mt-0.5">
             <Icons.Alert />
           </span>
-          <p className="whitespace-pre-wrap break-words">
+          <p className="min-w-0 flex-1 whitespace-pre-wrap break-words">
             <span className="font-semibold">Lý do: </span>
             {profile.rejectReason}
           </p>

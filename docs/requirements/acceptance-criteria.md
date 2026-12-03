@@ -18,7 +18,7 @@ Quy ước:
   quyết), vì đó là cách chứng minh kiểm soát có thật.
 - Dòng **Truy vết** ghi theo thứ tự `FR | BR/D | UC | NFR`.
 
-AC của module chưa viết chi tiết (`functional-requirements.md` §10) được thêm cùng thẻ `[Docs]` viết
+AC của module chưa viết chi tiết (`functional-requirements.md` §13) được thêm cùng thẻ `[Docs]` viết
 module đó.
 
 ---
@@ -277,6 +277,24 @@ module đó.
 - **Thì:** Xem, sửa, đóng đều 404 "Không tìm thấy tin."; danh sách của B không có T.
 - **Truy vết:** FR-05 | BR-SCOPE-03, BR-SCOPE-05 | UC-14 | NFR-02
 
+### AC-REQUEST-11 — Nhắc tin đến hạn đúng một lần
+- **Cho trước:** Tin T1 `Recruiting`, `expires_at` đã qua 1 giờ, chưa nhắc; tin T2 `Recruiting` còn 5 ngày; tin T3 `Hired` đã quá `expires_at`.
+- **Khi:** Tác vụ định kỳ chạy hai lần liên tiếp.
+- **Thì:** Chỉ phụ huynh của T1 nhận **một** thông báo `RequestExpiry` (link `/parent/jobs?status=Recruiting`); T1 có `expiry_reminded_at`, vẫn `Recruiting` và vẫn có trong tìm kiếm của gia sư; T2, T3 không có thông báo.
+- **Truy vết:** FR-35 | D15, D33 | UC-17
+
+### AC-REQUEST-12 — Gia hạn tin
+- **Cho trước:** Tin T `Recruiting` đã đến hạn và đã nhắc, có 2 phiếu `Pending`.
+- **Khi:** Phụ huynh gia hạn T lúc 10:00 ngày 01/12/2026 (giờ Việt Nam); rồi gia hạn lại ngay.
+- **Thì:** Lần đầu 200, `expiresAtUtc` = 10:00 ngày 31/12/2026 giờ Việt Nam, `canExtend = false`, `expiry_reminded_at = null`, T vẫn `Recruiting`, 2 phiếu vẫn `Pending`. Lần sau 409 "Tin chưa đến hạn gia hạn.".
+- **Truy vết:** FR-35 | D33, CC-04 | UC-17
+
+### AC-REQUEST-13 — Gia hạn sai trạng thái và ngoài phạm vi
+- **Cho trước:** Tin T1 `PendingReview`, T2 `Closed` của phụ huynh A; tin T3 `Recruiting` đã đến hạn của phụ huynh B; một Gia sư.
+- **Khi:** A gia hạn T1, T2, T3; Gia sư gia hạn T3.
+- **Thì:** T1, T2: 409 "Chỉ gia hạn được tin đang tuyển."; T3 bởi A: 404 "Không tìm thấy tin."; Gia sư: 403. Không tin nào đổi `expires_at`.
+- **Truy vết:** FR-35 | §2.3 business-rules, BR-SCOPE-03, BR-SCOPE-05 | UC-17 | NFR-02
+
 ---
 
 ## 6. ADMIN-REVIEW — Duyệt hồ sơ và tin
@@ -432,3 +450,207 @@ module đó.
 - **Khi:** B xem P và rút P; Phụ huynh gọi `POST /api/tutor-applications`.
 - **Thì:** B nhận 404 "Không tìm thấy phiếu ứng tuyển." cho cả hai, P không đổi; Phụ huynh nhận 403.
 - **Truy vết:** FR-09, FR-10 | BR-SCOPE-02, BR-SCOPE-05 | UC-04 | NFR-02
+
+### AC-APPLY-10 — Phụ huynh xem danh sách ứng viên
+- **Cho trước:** Tin T của phụ huynh có phiếu P1 `Pending` (gửi 08:00), P2 `TrialInvited` (gửi 09:00), P3 `Withdrawn`; gia sư của P1 đã xác thực sinh viên.
+- **Khi:** Phụ huynh gọi `GET /api/tutor-requests/{T}/applications`.
+- **Thì:** 200, thứ tự P1, P2, P3 (phiếu mở trước, gửi sớm trước); P1 có `tutor.verificationStatus = Verified` và khối `profile` đủ trường; không dòng nào có email, số điện thoại hay URL minh chứng.
+- **Truy vết:** FR-11 | D36, BR-SCOPE-03 | UC-15
+
+### AC-APPLY-11 — Mở chi tiết thì phiếu sang Đã xem
+- **Cho trước:** Phiếu P `Pending` vào tin của phụ huynh; phiếu Q `Withdrawn` vào cùng tin.
+- **Khi:** Phụ huynh mở chi tiết P hai lần, rồi mở Q.
+- **Thì:** Lần đầu 200, P `Viewed`, `audit_logs` có dòng `Pending → Viewed`, gia sư **không** nhận thông báo; lần hai P vẫn `Viewed`, không có dòng audit mới; Q vẫn `Withdrawn`. Chi tiết P không có `tutor.phone`.
+- **Truy vết:** FR-11 | §2.4 business-rules, BR-22 | UC-15 | NFR-04
+
+### AC-APPLY-12 — Phụ huynh từ chối ứng viên
+- **Cho trước:** Phiếu P1 `Viewed`, P2 `Pending`, P3 `TrialInvited` vào tin của phụ huynh.
+- **Khi:** Từ chối P1 với lý do "Lịch dạy không phù hợp."; từ chối P2 không có lý do; từ chối P3; từ chối P1 với lý do 501 ký tự (trước khi từ chối lần đầu).
+- **Thì:** Lý do 501 ký tự: 400, P1 không đổi. P1, P2: 200, `Rejected`, gia sư nhận `ApplicationStatus`; gia sư của P1 thấy `decisionReason`. P3: 409 "Chỉ từ chối được phiếu đang chờ xử lý hoặc đã xem.".
+- **Truy vết:** FR-11 | §2.4 business-rules, BR-22 | UC-15 | NFR-06
+
+### AC-APPLY-13 — Mời dạy thử
+- **Cho trước:** Tin T `Recruiting` có phiếu P `Viewed`; hôm nay là 01/12/2026.
+- **Khi:** Mời dạy thử P với (a) `trialScheduledAtUtc` đã qua; (b) ngày 05/01/2027 (quá 30 ngày); (c) 19:00 ngày 03/12/2026, ghi chú "Buổi thử tại nhà, mang theo đề lớp 11.".
+- **Thì:** (a), (b) 400, P vẫn `Viewed`. (c) 200, P `TrialInvited` với đúng thời điểm và ghi chú; gia sư nhận `ApplicationStatus`, `GET /api/tutor-applications/{P}` của gia sư có `trialScheduledAtUtc`, `trialNote`; gia sư không rút được P (AC-APPLY-08).
+- **Truy vết:** FR-12 | §2.4 business-rules | UC-15 | NFR-06
+
+### AC-APPLY-14 — Không nhận sau dạy thử
+- **Cho trước:** Phiếu P1 `TrialInvited`; phiếu P2 `Viewed`.
+- **Khi:** Không nhận P1 với lý do "Cách giảng chưa phù hợp với học sinh."; không nhận P2; nhận chính thức P2.
+- **Thì:** P1: 200, `NotHired`, gia sư nhận `ApplicationStatus`, tin vẫn `Recruiting`. P2: cả hai 409 "Chỉ quyết định được phiếu đã mời dạy thử.".
+- **Truy vết:** FR-12 | §2.4 business-rules | UC-15
+
+### AC-APPLY-15 — Nhận chính thức, tin chuyển Đã tuyển
+- **Cho trước:** Tin T `Recruiting` có P1 `TrialInvited` (gia sư A), P2 `TrialInvited` (gia sư B), P3 `Pending`, P4 `Viewed`, P5 `Withdrawn`; gia sư C đã lưu T.
+- **Khi:** Phụ huynh nhận chính thức P1.
+- **Thì:** 200; T `Hired`; P1 `Hired`; P2 `NotHired`; P3, P4 `Rejected`; P5 vẫn `Withdrawn`. Gia sư của P1–P4 mỗi người một `ApplicationStatus`. `audit_logs` có một dòng cho T và bốn dòng cho P1–P4. T không còn trong tìm kiếm; danh sách đã lưu của C có T với `isAvailable = false`. Phụ huynh mở chi tiết P1 thấy `tutor.phone`.
+- **Truy vết:** FR-12, FR-13 | BR-07, BR-11, BR-22, §2.4 business-rules | UC-15 | NFR-03, NFR-04
+
+### AC-APPLY-16 — Hai lệnh nhận cùng lúc
+- **Cho trước:** Tin T `Recruiting` có P1, P2 đều `TrialInvited` và P3 `Pending`.
+- **Khi:** Gửi cùng lúc lệnh nhận P1 và nhận P2; rồi mời dạy thử P3.
+- **Thì:** Đúng một lệnh 200, lệnh kia 409 "Tin không còn nhận ứng tuyển." hoặc "Chỉ quyết định được phiếu đã mời dạy thử."; T có đúng một phiếu `Hired`. Mời dạy thử P3 (đã bị chuyển `Rejected`): 409 "Tin không còn nhận ứng tuyển.".
+- **Truy vết:** FR-13 | BR-11, §2.3 business-rules | UC-15 | NFR-03
+
+### AC-APPLY-17 — Phạm vi phía phụ huynh
+- **Cho trước:** Tin T, phiếu P của phụ huynh A; phụ huynh B; gia sư G là chủ phiếu P.
+- **Khi:** B gọi danh sách ứng viên của T, xem P, từ chối, mời dạy thử, nhận P; G gọi `POST /api/tutor-applications/{P}/hire` và `GET /api/tutor-requests/{T}/applications`.
+- **Thì:** B: danh sách 404 "Không tìm thấy tin.", bốn lệnh còn lại 404 "Không tìm thấy phiếu ứng tuyển."; G: cả hai 403. P không đổi.
+- **Truy vết:** FR-11, FR-12 | BR-SCOPE-03, BR-SCOPE-05 | UC-15 | NFR-02
+
+---
+
+## 9. CHAT — Hội thoại
+
+### AC-CHAT-01 — Mở hội thoại theo trạng thái phiếu
+- **Cho trước:** Gia sư G có phiếu P1 `Pending`, P2 `Viewed`, P3 `Rejected` chưa có hội thoại.
+- **Khi:** G mở hội thoại cho P1, P2 hai lần, P3; phụ huynh chủ tin của P2 mở hội thoại cho P2.
+- **Thì:** P1: 409 "Phụ huynh chưa xem phiếu này, chưa nhắn tin được."; P2 lần đầu 201, lần hai 200 cùng `id`; phụ huynh nhận 200 cùng `id`; P3: 409 "Phiếu đã kết thúc, không mở được hội thoại.".
+- **Truy vết:** FR-14 | D26 | UC-05
+
+### AC-CHAT-02 — Gửi và nhận tin nhắn
+- **Cho trước:** Hội thoại H của phiếu `Viewed`.
+- **Khi:** Gia sư gửi "  Chào chị, em dạy thử tối thứ 3 được không?  "; phụ huynh gọi `GET .../messages`, rồi gọi `GET .../messages?after=<sentAtUtc của tin đó>`.
+- **Thì:** 201, nội dung lưu đã bỏ khoảng trắng hai đầu; phụ huynh thấy tin đó với `isMine = false`, gia sư thấy `isMine = true`; lệnh `after` trả `items` rỗng. Danh sách hội thoại của hai bên có H lên đầu với `lastMessage` là tin đó. Không có thông báo mới.
+- **Truy vết:** FR-14 | D12 | UC-05
+
+### AC-CHAT-03 — Nội dung sai
+- **Cho trước:** Hội thoại H mở được.
+- **Khi:** Gửi (a) chỉ khoảng trắng; (b) 2001 ký tự; (c) `senderId` của người khác trong body cùng nội dung hợp lệ.
+- **Thì:** (a), (b) 400, không lưu; (c) 201, `sender_id` là người gọi (server bỏ qua `senderId`).
+- **Truy vết:** FR-14 | CC-04 | UC-05 | NFR-06
+
+### AC-CHAT-04 — Hội thoại chỉ đọc khi phiếu kết thúc
+- **Cho trước:** Hội thoại H có 3 tin nhắn; phiếu của H vừa chuyển `NotHired`.
+- **Khi:** Hai bên xem tin nhắn, rồi gia sư gửi thêm.
+- **Thì:** Xem 200 đủ 3 tin, `canSend = false`; gửi 409 "Hội thoại đã đóng vì phiếu ứng tuyển đã kết thúc.".
+- **Truy vết:** FR-14 | D26 | UC-05
+
+### AC-CHAT-05 — Phân trang tin cũ
+- **Cho trước:** Hội thoại H có 120 tin nhắn.
+- **Khi:** Gọi `GET .../messages` không tham số, rồi `before=<sentAtUtc tin cũ nhất vừa nhận>`, rồi `limit=101`.
+- **Thì:** Lần đầu 50 tin mới nhất, cũ trước mới sau, `hasMore = true`; lần hai 50 tin liền trước; `limit=101` → 400.
+- **Truy vết:** FR-14 | D12 | UC-05 | NFR-01
+
+### AC-CHAT-06 — Chỉ hai bên của phiếu
+- **Cho trước:** Hội thoại H giữa gia sư A và phụ huynh P; gia sư B; một Admin.
+- **Khi:** B xem tin nhắn và gửi tin vào H; B mở hội thoại cho phiếu của A; Admin gọi `GET /api/conversations/mine`.
+- **Thì:** B: hai lệnh đầu 404 "Không tìm thấy hội thoại.", lệnh mở 404 "Không tìm thấy phiếu ứng tuyển."; Admin 403. Danh sách hội thoại của B không có H.
+- **Truy vết:** FR-14 | BR-SCOPE-06, BR-SCOPE-05 | UC-05 | NFR-02
+
+---
+
+## 10. ROADMAP — Lộ trình học
+
+### AC-ROADMAP-01 — Tạo lộ trình nháp
+- **Cho trước:** Gia sư có phiếu P `Hired` chưa có lộ trình; tin của P môn Toán, học sinh Nguyễn Minh An lớp 11.
+- **Khi:** Tạo lộ trình cho P: mục tiêu "Đạt 8 điểm Toán cuối học kỳ 1.", lịch Thứ Ba và Thứ Sáu 19:00–20:30, 200.000 đ/buổi, bắt đầu 08/12/2026, 4 tuần kế hoạch; body có thêm `status: "Active"`, `parentId` của người khác.
+- **Thì:** 201; lộ trình `Draft`; `tutor_id`, `parent_id`, `student_id`, `subject_id` lấy từ P (server bỏ qua hai trường client gửi); chi tiết có 4 `planItems` và khối `relation` với địa chỉ, số điện thoại phụ huynh; `GET /api/tutor-applications/mine` trả P với `roadmapId`.
+- **Truy vết:** FR-15, FR-16, FR-17 | BR-11, BR-12, CC-04 | UC-06
+
+### AC-ROADMAP-02 — Chỉ tạo cho phiếu đã nhận, mỗi phiếu một lộ trình
+- **Cho trước:** Gia sư có phiếu P1 `TrialInvited`; phiếu P2 `Hired` đã có lộ trình; phiếu P3 `Hired` của gia sư khác.
+- **Khi:** Tạo lộ trình cho P1, P2, P3.
+- **Thì:** P1: 409 "Chỉ tạo lộ trình cho phiếu đã nhận dạy chính thức."; P2: 409 "Phiếu này đã có lộ trình."; P3: 404 "Không tìm thấy phiếu ứng tuyển.". Không tạo lộ trình nào.
+- **Truy vết:** FR-15 | BR-11, D24, BR-SCOPE-02 | UC-06 | NFR-02
+
+### AC-ROADMAP-03 — Gửi và phụ huynh đồng ý
+- **Cho trước:** Lộ trình L `Draft`, `startDate` từ hôm nay trở đi.
+- **Khi:** Gia sư gửi L; gia sư sửa L; phụ huynh đồng ý L; phụ huynh đồng ý L lần nữa.
+- **Thì:** Gửi 200, L `PendingParent`, phụ huynh nhận `Roadmap` (link `/parent/roadmaps/{L}`); sửa 409 "Chỉ sửa được lộ trình ở trạng thái Nháp."; đồng ý 200, L `Active`, gia sư nhận `Roadmap`, `audit_logs` có `Draft → PendingParent` và `PendingParent → Active`; lần đồng ý thứ hai 409.
+- **Truy vết:** FR-15 | D34, BR-22, §2.5 business-rules | UC-06 | NFR-04
+
+### AC-ROADMAP-04 — Phụ huynh yêu cầu sửa
+- **Cho trước:** Lộ trình L `PendingParent`.
+- **Khi:** Phụ huynh yêu cầu sửa (a) không có góp ý; (b) góp ý "Xin đổi lịch sang thứ Bảy."; gia sư sửa lịch và gửi lại; phụ huynh đồng ý.
+- **Thì:** (a) 400, L vẫn `PendingParent`; (b) 200, L `Draft`, gia sư nhận `Roadmap` và thấy `parentFeedback`; gửi lại 200 `PendingParent`; đồng ý 200 `Active`, `parentFeedback = null`.
+- **Truy vết:** FR-15 | D34 | UC-06
+
+### AC-ROADMAP-05 — Phạm vi và vai trò
+- **Cho trước:** Lộ trình L của gia sư A và phụ huynh P, ở `PendingParent`; gia sư B; phụ huynh Q; một Admin.
+- **Khi:** B xem L; Q xem và đồng ý L; A đồng ý L; P sửa L; Admin gọi `GET /api/learning-roadmaps/{L}`.
+- **Thì:** B, Q: 404 "Không tìm thấy lộ trình."; A đồng ý: 403; P sửa: 403; Admin: 403. L không đổi.
+- **Truy vết:** FR-15 | BR-SCOPE-02, BR-SCOPE-03, BR-SCOPE-04, BR-SCOPE-05 | UC-06 | NFR-02
+
+### AC-ROADMAP-06 — Nội dung sai
+- **Cho trước:** Gia sư có phiếu `Hired` chưa có lộ trình.
+- **Khi:** Tạo lộ trình lần lượt với (a) mục tiêu 5 ký tự; (b) không có khung lịch; (c) khung Thứ Hai 20:00–19:00; (d) hai khung Thứ Hai 19:00–20:30 và 20:00–21:00; (e) học phí 150.500; (f) `endDate` trước `startDate`; (g) không có `planItems`; (h) hai mục cùng `weekNumber` 1; (i) `plannedSessions` 8.
+- **Thì:** Cả chín 400 với `errors` chỉ đúng trường sai; không tạo lộ trình.
+- **Truy vết:** FR-16, FR-17 | BR-12 | UC-06 | NFR-06
+
+### AC-ROADMAP-07 — Đánh dấu kế hoạch tuần
+- **Cho trước:** Lộ trình L1 `Active` có mục tuần 1; lộ trình L2 `Draft` có mục tuần 1.
+- **Khi:** Gia sư đánh dấu tuần 1 của L1 hoàn thành hai lần, bỏ đánh dấu; đánh dấu tuần 1 của L2; phụ huynh của L1 đánh dấu tuần 1 của L1.
+- **Thì:** L1: ba lệnh 200, `isDone` lần lượt `true`, `true`, `false`. L2: 409 "Chỉ đánh dấu được kế hoạch của lộ trình đang học.". Phụ huynh: 403.
+- **Truy vết:** FR-17 | D35 | UC-06
+
+### AC-ROADMAP-08 — Không gửi lộ trình bắt đầu trong quá khứ
+- **Cho trước:** Lộ trình L `Draft` có `startDate` = hôm qua (bị yêu cầu sửa sau nhiều ngày).
+- **Khi:** Gia sư gửi L; sửa `startDate` = ngày mai rồi gửi.
+- **Thì:** Lần đầu 400, L vẫn `Draft`; lần sau 200, `PendingParent`.
+- **Truy vết:** FR-15 | BR-12 | UC-06 | NFR-06
+
+---
+
+## 11. VIOLATION — Báo cáo vi phạm và chế tài
+
+### AC-VIOLATION-01 — Gửi báo cáo
+- **Cho trước:** Phụ huynh P có tin T; phiếu A của gia sư G vào T đang `TrialInvited`.
+- **Khi:** P gửi báo cáo theo phiếu A: loại `NoShow`, mô tả "Gia sư không đến buổi dạy thử, không báo trước.", 2 ảnh JPG; body có thêm `reportedUserId` của người khác và `status: "Resolved"`.
+- **Thì:** 201; báo cáo `Submitted`, `reported_user_id` = G (server bỏ qua hai trường client gửi), có 2 minh chứng; mọi Admin đang hoạt động nhận `Violation`; G **không** nhận thông báo; `GET /api/violation-reports/mine` của P có báo cáo đó.
+- **Truy vết:** FR-30 | BR-20, CC-04 | UC-10 | NFR-04
+
+### AC-VIOLATION-02 — Báo cáo sai dữ liệu
+- **Cho trước:** Gia sư có phiếu ứng tuyển A.
+- **Khi:** Gửi báo cáo theo A với (a) loại `Spam`; (b) mô tả 19 ký tự; (c) 6 tệp; (d) một tệp `.docx`; (e) một tệp 6 MB.
+- **Thì:** Cả năm 400; không tạo báo cáo, không tệp nào ở lại Storage.
+- **Truy vết:** FR-30 | BR-20, BR-03, D16 | UC-10 | NFR-06
+
+### AC-VIOLATION-03 — Chỉ báo cáo theo phiếu của mình, không trùng
+- **Cho trước:** Gia sư G có phiếu A (`Rejected`) và đã có báo cáo `Submitted` theo phiếu B; phiếu C của gia sư khác; một Admin.
+- **Khi:** G báo cáo theo A; G báo cáo lần nữa theo B; G báo cáo theo C; Admin gửi báo cáo.
+- **Thì:** A: 201 (phiếu đã đóng vẫn báo cáo được); B: 409 "Bạn đã có báo cáo đang xử lý cho phiếu này."; C: 404 "Không tìm thấy phiếu ứng tuyển."; Admin: 403.
+- **Truy vết:** FR-30 | BR-SCOPE-02, BR-SCOPE-05 | UC-10 | NFR-02
+
+### AC-VIOLATION-04 — Bổ sung minh chứng
+- **Cho trước:** Báo cáo R của người dùng U ở `NeedMoreEvidence`, đã có 4 tệp; báo cáo S của U ở `Submitted`.
+- **Khi:** U bổ sung R với 2 tệp; U bổ sung R với ghi chú "Đính kèm ảnh chụp tin nhắn hẹn giờ." và 1 tệp; U bổ sung S.
+- **Thì:** Lần đầu 409, R không đổi; lần hai 200, R `Submitted`, có 5 tệp và `supplement_note`, Admin nhận `Violation`; S: 409 "Báo cáo không ở trạng thái cần bổ sung.".
+- **Truy vết:** FR-30 | BR-20, §2.8 business-rules | UC-10
+
+### AC-VIOLATION-05 — Người báo cáo chỉ thấy báo cáo của mình
+- **Cho trước:** Báo cáo R của U nhắm vào V, đã `Resolved` với chế tài `Warning`.
+- **Khi:** U xem R; V xem R; V gọi `GET /api/violation-reports/mine`.
+- **Thì:** U: 200, có kết luận, minh chứng là URL ký, không có loại chế tài; V: 404, danh sách của V không có R.
+- **Truy vết:** FR-30 | BR-SCOPE-01, D16 | UC-10 | NFR-02
+
+### AC-VIOLATION-06 — Admin tra cứu báo cáo
+- **Cho trước:** Báo cáo R1 (gửi 08:00) và R2 (09:00) đều `Submitted`, R2 nhắm vào gia sư G; G có 1 báo cáo `Resolved` cách đây 2 tháng; phiếu của R2 có hội thoại 3 tin nhắn.
+- **Khi:** Admin gọi danh sách mặc định, mở R2, gọi tin nhắn của R2.
+- **Thì:** Danh sách R1 rồi R2; chi tiết R2 có hai bên kèm email, số điện thoại, minh chứng URL ký 60 phút, `history.resolvedCountLast6Months = 1`, `suggestedSanction = Warning`; tin nhắn trả đủ 3 tin kèm `senderName`.
+- **Truy vết:** FR-31 | BR-21, BR-SCOPE-06, D16 | UC-10
+
+### AC-VIOLATION-07 — Yêu cầu bổ sung, bác bỏ
+- **Cho trước:** Báo cáo R1, R2 `Submitted`.
+- **Khi:** Admin yêu cầu bổ sung R1 (a) không có lời nhắn; (b) với "Cần ảnh chụp tin nhắn hẹn buổi học."; bác bỏ R2 với "Không đủ căn cứ."; bác bỏ R1.
+- **Thì:** (a) 400; (b) 200, R1 `NeedMoreEvidence`, người báo cáo nhận `Violation` và thấy lời nhắn. R2 `Dismissed`, chỉ người báo cáo nhận `Violation`. Bác bỏ R1: 409. `audit_logs` có dòng cho mỗi lần đổi trạng thái.
+- **Truy vết:** FR-31 | §2.8 business-rules, BR-22 | UC-10 | NFR-04
+
+### AC-VIOLATION-08 — Chế tài đúng bậc
+- **Cho trước:** Ba báo cáo `Submitted` nhắm vào gia sư G: R1, R2, R3; G chưa có vi phạm nào.
+- **Khi:** Admin kết luận R1 với `Warning`, rồi R1 với `None`; kết luận R2 với `None`, rồi với `Warning`; kết luận R3 với `FeatureLock` không có `lockDays`, rồi với `lockDays = 30`.
+- **Thì:** R1 `Warning`: 400 "Chế tài không đúng bậc theo số vi phạm.", `None`: 200 không tạo chế tài. R2 `None`: 400, `Warning`: 200 tạo `Warning`. R3 thiếu `lockDays`: 400; `lockDays = 30`: 200, `FeatureLock` với `locked_until` = 30 ngày sau. Mỗi lần kết luận, G và người báo cáo nhận `Violation`.
+- **Truy vết:** FR-31 | D23, BR-21 | UC-10
+
+### AC-VIOLATION-09 — Hiệu lực của khóa
+- **Cho trước:** Gia sư G bị `FeatureLock` đến 31/12/2026; phụ huynh P bị `FeatureLock` đến 15/01/2027; phụ huynh Q bị `PermanentBan`.
+- **Khi:** G ứng tuyển một tin `Recruiting`, G gửi tin nhắn trong hội thoại đang mở; P đăng tin mới, P sửa tin đang có; Q gọi `GET /api/auth/me`.
+- **Thì:** G ứng tuyển: 403 "Tài khoản bị khóa tính năng đến 31/12/2026."; G nhắn tin: 201. P đăng tin: 403 kèm ngày; P sửa tin: 200. Q: 401.
+- **Truy vết:** FR-31, FR-09, FR-05 | BR-10, D23, D06 | UC-10 | NFR-02
+
+### AC-VIOLATION-10 — Chỉ Admin, xử lý một lần
+- **Cho trước:** Báo cáo R `Submitted`; một Gia sư, một Phụ huynh.
+- **Khi:** Gia sư gọi `GET /api/violation-reports`; Phụ huynh gọi `POST .../{R}/dismiss`; hai Admin cùng lúc, một người bác bỏ R, người kia kết luận R.
+- **Thì:** Gia sư, Phụ huynh: 403. Hai Admin: đúng một request 200, request kia 409; `audit_logs` chỉ một dòng chuyển trạng thái cho R.
+- **Truy vết:** FR-31 | BR-SCOPE-04, BR-SCOPE-05, BR-22 | UC-10 | NFR-02, NFR-03

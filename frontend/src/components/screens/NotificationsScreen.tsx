@@ -206,7 +206,7 @@ function NotificationRow({ item, onOpen }: { item: NotificationResponse; onOpen:
       <span className="flex-1 min-w-0 space-y-1">
         <span className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <span
-            className={`text-sm break-words ${
+            className={`min-w-0 text-sm break-words ${
               item.isRead ? "font-medium text-on-surface" : "font-bold text-on-surface"
             }`}
           >

@@ -223,6 +223,7 @@ erDiagram
 ```mermaid
 erDiagram
     users ||--o{ violation_reports : "reporter_id, reported_user_id"
+    tutor_applications ||--o{ violation_reports : "application_id"
     violation_reports ||--o{ violation_evidences : "report_id (≤ 5)"
     violation_reports ||--o{ account_sanctions : "report_id"
     users ||--o{ account_sanctions : "user_id, created_by"
@@ -235,6 +236,7 @@ erDiagram
         uuid id PK
         uuid reporter_id FK
         uuid reported_user_id FK
+        uuid application_id FK
         text category
         text status
     }
@@ -327,13 +329,13 @@ Người làm module tạo migration theo đúng bảng dưới đây; cột nà
 | :-- | :-- | :-- | :-- |
 | `students` | `id`, `parent_id`, `full_name`, `grade_level` (1–12, lớp đang học), `created_at` | N–1 `parents` | REQUEST |
 | `student_verifications` | `id`, `tutor_id`, `university`, `student_code`, `evidence_file_ref`, `status`, `reject_reason`, `reviewed_by`, `reviewed_at`, `created_at`; unique (`tutor_id`) `WHERE status = 'Pending'` | N–1 `tutors`; `reviewed_by` N–1 `users` | VERIFY |
-| `tutor_requests` | `id`, `parent_id`, `student_id`, `subject_id`, `title` (tùy chọn, tối đa 150 ký tự), `education_level`, `teaching_mode`, `province`, `ward`, `address` (ba cột này `null` khi `Online`), `sessions_per_week`, `min_fee`, `max_fee`, `requirements`, `status`, `reject_reason`, `expires_at`, `submitted_at`, `reviewed_by`, `reviewed_at`, `created_at`, `updated_at` | N–1 `parents`, `students`, `subjects`; FK ghép `(parent_id, student_id)` bảo đảm học sinh thuộc chủ tin; `reviewed_by` N–1 `users` | REQUEST |
+| `tutor_requests` | `id`, `parent_id`, `student_id`, `subject_id`, `title` (tùy chọn, tối đa 150 ký tự), `education_level`, `teaching_mode`, `province`, `ward`, `address` (ba cột này `null` khi `Online`), `sessions_per_week`, `min_fee`, `max_fee`, `requirements`, `status`, `reject_reason`, `expires_at`, `expiry_reminded_at` (FR-35), `submitted_at`, `reviewed_by`, `reviewed_at`, `created_at`, `updated_at` | N–1 `parents`, `students`, `subjects`; FK ghép `(parent_id, student_id)` bảo đảm học sinh thuộc chủ tin; `reviewed_by` N–1 `users` | REQUEST |
 | `saved_tutor_requests` | `tutor_id`, `request_id` (PK ghép), `saved_at` | N–N | SEARCH |
-| `tutor_applications` | `id`, `request_id`, `tutor_id`, `profile_id`, `introduction`, `status`, `trial_scheduled_at`, `trial_note`, `created_at`, `updated_at` | N–1 `tutor_requests`, `tutors`, `tutor_profiles`; unique (`request_id`, `tutor_id`) `WHERE status IN ('Pending', 'Viewed', 'TrialInvited')` | APPLY |
+| `tutor_applications` | `id`, `request_id`, `tutor_id`, `profile_id`, `introduction`, `status`, `trial_scheduled_at`, `trial_note`, `decision_reason` (lý do không bắt buộc khi phụ huynh từ chối/không nhận — FR-11, FR-12), `created_at`, `updated_at` | N–1 `tutor_requests`, `tutors`, `tutor_profiles`; unique (`request_id`, `tutor_id`) `WHERE status IN ('Pending', 'Viewed', 'TrialInvited')` | APPLY |
 | `conversations` | `id`, `application_id` (unique), `created_at` | 1–1 `tutor_applications` | CHAT |
-| `messages` | `id`, `conversation_id`, `sender_id`, `content`, `sent_at` | N–1 `conversations`, `users` | CHAT |
-| `learning_roadmaps` | `id`, `application_id` (unique), `tutor_id`, `parent_id`, `student_id`, `subject_id`, `goal`, `schedule_note`, `fee_per_session`, `start_date`, `end_date`, `status`, `parent_feedback` | 1–1 `tutor_applications` | ROADMAP |
-| `roadmap_plan_items` | `id`, `roadmap_id`, `week_number`, `planned_content`, `planned_sessions`, `is_done` | N–1 `learning_roadmaps` | ROADMAP |
+| `messages` | `id`, `conversation_id`, `sender_id`, `content` (1–2000 ký tự), `sent_at`; index (`conversation_id`, `sent_at`) | N–1 `conversations`, `users` | CHAT |
+| `learning_roadmaps` | `id`, `application_id` (unique), `tutor_id`, `parent_id`, `student_id`, `subject_id`, `goal`, `schedule_slots` (jsonb, 1–7 khung thứ + giờ — FR-16), `schedule_note`, `fee_per_session`, `start_date`, `end_date`, `status`, `parent_feedback`, `submitted_at`, `approved_at`, `created_at`, `updated_at` | 1–1 `tutor_applications`; N–1 `tutors`, `parents`, `students`, `subjects` | ROADMAP |
+| `roadmap_plan_items` | `id`, `roadmap_id`, `week_number`, `planned_content`, `planned_sessions`, `is_done`; unique (`roadmap_id`, `week_number`) | N–1 `learning_roadmaps` | ROADMAP |
 | `class_sessions` | `id`, `roadmap_id`, `scheduled_start_at`, `scheduled_end_at`, `status`, `taught_content`, `homework`, `understanding_level`, `tutor_note`, `recorded_at`, `confirmed_at`, `dispute_reason` | N–1 `learning_roadmaps` | SESSION |
 | `reschedule_requests` | `id`, `session_id`, `requested_by`, `proposed_start_at`, `proposed_end_at`, `reason`, `status`, `created_at` | N–1 `class_sessions`, `users`; unique (`session_id`, `requested_by`) | SESSION |
 | `assessments` | `id`, `roadmap_id`, `title`, `test_date`, `score`, `target_score`, `note` | N–1 `learning_roadmaps` | PROGRESS |
@@ -342,8 +344,8 @@ Người làm module tạo migration theo đúng bảng dưới đây; cột nà
 | `payments` | `id`, `invoice_id` (unique), `amount`, `method`, `transaction_code`, `recorded_by`, `paid_at`, `confirmed_by_tutor_at` | 1–1 `tuition_invoices` | TUITION |
 | `reviews` | `id`, `roadmap_id`, `reviewer_id`, `reviewee_id`, `stars`, `comment`, `reply`, `replied_at`, `created_at` | N–1 `learning_roadmaps`, `users`; unique (`roadmap_id`, `reviewer_id`) | REVIEW |
 | `reputation_flags` | `id`, `tutor_id`, `reason`, `created_at`, `handled_at` | N–1 `tutors` | REVIEW |
-| `violation_reports` | `id`, `reporter_id`, `reported_user_id`, `category`, `description`, `status`, `resolution`, `handled_by`, `created_at`, `resolved_at` | N–1 `users` | VIOLATION |
-| `violation_evidences` | `id`, `report_id`, `file_ref` (unique), `file_name` | N–1 `violation_reports` | VIOLATION |
+| `violation_reports` | `id`, `reporter_id`, `reported_user_id`, `application_id`, `category`, `description`, `status`, `evidence_request` (lời Admin yêu cầu bổ sung), `supplement_note`, `resolution` (kết luận hoặc lý do bác bỏ), `handled_by`, `created_at`, `updated_at`, `resolved_at`; unique (`reporter_id`, `application_id`) `WHERE status IN ('Submitted', 'NeedMoreEvidence')` | N–1 `users`, `tutor_applications` | VIOLATION |
+| `violation_evidences` | `id`, `report_id`, `file_ref` (unique), `file_name`, `created_at` | N–1 `violation_reports` | VIOLATION |
 | `account_sanctions` | `id`, `user_id`, `report_id`, `type` (`Warning`, `FeatureLock`, `PermanentBan`), `locked_until`, `reason`, `created_by`, `created_at` | N–1 `users`, `violation_reports` | VIOLATION |
 | `notifications` | `id`, `recipient_id`, `type`, `title`, `message`, `link`, `is_read`, `created_at`; index (`recipient_id`, `is_read`, `created_at`) | N–1 `users` | NOTI |
 | `notification_preferences` | `user_id`, `type` (PK ghép), `email_enabled` | N–1 `users` | NOTI |

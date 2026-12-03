@@ -88,9 +88,20 @@ function EditTutorProfile() {
     setPendingApprovedSave(null);
   }
 
+  // Liên kết quay lại có ở cả lúc đang tải và lỗi, để không bị kẹt trên điện thoại (NFR-05)
+  const backLink = (
+    <Link
+      href="/tutor/profiles"
+      className="inline-flex min-h-11 sm:min-h-0 items-center text-sm font-semibold text-primary hover:underline"
+    >
+      ← Hồ sơ gia sư
+    </Link>
+  );
+
   if (isPending) {
     return (
-      <div className="py-8">
+      <div className="py-8 space-y-4">
+        {backLink}
         <LoadingSpinner label="Đang tải hồ sơ..." />
       </div>
     );
@@ -99,7 +110,8 @@ function EditTutorProfile() {
   if (!profile) {
     const apiError = toApiError(error);
     return (
-      <div className="py-8">
+      <div className="py-8 space-y-4">
+        {backLink}
         {apiError.status === 404 || !error ? (
           <EmptyState
             title="Không tìm thấy hồ sơ."
@@ -123,12 +135,7 @@ function EditTutorProfile() {
   return (
     <div className="py-8 space-y-4 sm:space-y-6">
       <div className="space-y-2">
-        <Link
-          href="/tutor/profiles"
-          className="inline-flex min-h-11 sm:min-h-0 items-center text-sm font-semibold text-primary hover:underline"
-        >
-          ← Hồ sơ gia sư
-        </Link>
+        {backLink}
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-bold text-on-surface">Sửa hồ sơ</h1>
           <Badge tone={TUTOR_PROFILE_STATUS_TONES[profile.status]}>
@@ -141,7 +148,7 @@ function EditTutorProfile() {
             <span className="text-error shrink-0 mt-0.5">
               <Icons.Alert />
             </span>
-            <p className="whitespace-pre-wrap break-words">
+            <p className="min-w-0 flex-1 whitespace-pre-wrap break-words">
               <span className="font-semibold">Lý do từ chối: </span>
               {profile.rejectReason}
             </p>

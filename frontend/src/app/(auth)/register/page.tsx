@@ -310,7 +310,10 @@ export default function RegisterPage() {
         {/* [9] Liên kết sang đăng nhập */}
         <p className="mt-6 text-center text-sm text-on-surface-variant">
           Đã có tài khoản?{" "}
-          <Link href="/login" className="font-semibold text-primary hover:underline">
+          <Link
+            href="/login"
+            className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline sm:min-h-0"
+          >
             Đăng nhập
           </Link>
         </p>

@@ -4,6 +4,7 @@ TutorRequestStatusName = Literal["PendingReview", "Rejected", "Recruiting", "Hir
 TutorApplicationStatusName = Literal[
     "Pending", "Viewed", "TrialInvited", "Hired", "NotHired", "Rejected", "Withdrawn"
 ]
+REQUEST_EXPIRY_DAYS: Final = 30
 
 
 class TutorRequestStatus:
@@ -13,6 +14,7 @@ class TutorRequestStatus:
     HIRED: Final = "Hired"
     CLOSED: Final = "Closed"
 
+    ALL: Final = (PENDING_REVIEW, REJECTED, RECRUITING, HIRED, CLOSED)
     EDITABLE: Final = (PENDING_REVIEW, REJECTED, RECRUITING)
 
 

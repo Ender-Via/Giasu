@@ -196,10 +196,18 @@ class TutorRequestResponse(BaseModel):
     openApplicationCount: int
     rejectReason: str | None
     expiresAtUtc: datetime | None
+    canExtend: bool
     submittedAtUtc: datetime
     reviewedAtUtc: datetime | None
     createdAtUtc: datetime
     updatedAtUtc: datetime
+
+
+class TutorRequestExtendResponse(BaseModel):
+    id: UUID
+    status: TutorRequestStatusName
+    expiresAtUtc: datetime
+    canExtend: bool = False
 
 
 class RequestParentResponse(BaseModel):
@@ -210,6 +218,7 @@ class RequestParentResponse(BaseModel):
 
 
 class TutorRequestAdminResponse(TutorRequestResponse):
+    reviewedByName: str | None = None
     parent: RequestParentResponse
 
 

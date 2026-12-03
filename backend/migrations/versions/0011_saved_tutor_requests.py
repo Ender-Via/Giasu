@@ -6,7 +6,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "0011_saved_tutor_requests"
-down_revision = "0010_recruitment_ooad_fields"
+down_revision = "0011_request_expiry_reminded_at"
 branch_labels = None
 depends_on = None
 

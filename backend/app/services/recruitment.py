@@ -1,9 +1,13 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
 from app.core.clock import as_utc, as_utc_or_none, utc_now
 from app.core.constants import ROLE_ADMIN, ROLE_PARENT, NotificationType
-from app.core.recruitment_status import TutorApplicationStatus, TutorRequestStatus
+from app.core.recruitment_status import (
+    REQUEST_EXPIRY_DAYS,
+    TutorApplicationStatus,
+    TutorRequestStatus,
+)
 from app.db.models import Student, Subject, TutorRequest
 from app.repositories.audit_logs import AuditLogRepository
 from app.repositories.recruitment import RecruitmentRepository
@@ -15,10 +19,12 @@ from app.schemas.recruitment import (
     StudentResponse,
     StudentUpsertRequest,
     TutorRequestAdminResponse,
+    TutorRequestExtendResponse,
     TutorRequestPageResponse,
     TutorRequestResponse,
     TutorRequestUpsertRequest,
 )
+from app.services.audit_logs import AuditLogService, as_audit_service
 from app.services.errors import ConflictError, InvalidInputError, NotFoundError
 from app.services.notifications import NotificationService, PendingEmail
 
@@ -35,7 +41,18 @@ def student_response(student: Student) -> StudentResponse:
     )
 
 
-def request_response(request: TutorRequest, open_count: int) -> TutorRequestResponse:
+def can_extend_request(request: TutorRequest, now: datetime) -> bool:
+    return (
+        request.status == TutorRequestStatus.RECRUITING
+        and request.expires_at is not None
+        and as_utc(request.expires_at) <= now
+    )
+
+
+def request_response(
+    request: TutorRequest, open_count: int, *, now: datetime | None = None
+) -> TutorRequestResponse:
+    current_time = now or utc_now()
     return TutorRequestResponse(
         id=request.id,
         title=request.title,
@@ -57,6 +74,7 @@ def request_response(request: TutorRequest, open_count: int) -> TutorRequestResp
         openApplicationCount=open_count,
         rejectReason=request.reject_reason,
         expiresAtUtc=as_utc_or_none(request.expires_at),
+        canExtend=can_extend_request(request, current_time),
         submittedAtUtc=as_utc(request.submitted_at),
         reviewedAtUtc=as_utc_or_none(request.reviewed_at),
         createdAtUtc=as_utc(request.created_at),
@@ -89,12 +107,12 @@ class RecruitmentService:
         self,
         repository: RecruitmentRepository,
         subjects: SubjectRepository,
-        audit: AuditLogRepository,
+        audit: AuditLogService | AuditLogRepository,
         notifications: NotificationService,
     ) -> None:
         self.repository = repository
         self.subjects = subjects
-        self.audit = audit
+        self.audit = as_audit_service(audit)
         self.notifications = notifications
 
     def list_students(self, parent_id: UUID) -> list[StudentResponse]:
@@ -133,8 +151,9 @@ class RecruitmentService:
         requests, total = self.repository.list_requests(
             parent_id, status, student_id, page, page_size
         )
+        now = utc_now()
         return TutorRequestPageResponse(
-            items=[request_response(request, count) for request, count in requests],
+            items=[request_response(request, count, now=now) for request, count in requests],
             page=page,
             pageSize=page_size,
             totalCount=total,
@@ -157,6 +176,7 @@ class RecruitmentService:
             user, parent = self.repository.get_parent_contact(request.parent_id)
             return TutorRequestAdminResponse(
                 **detail.model_dump(),
+                reviewedByName=request.reviewer.full_name if request.reviewer is not None else None,
                 parent=RequestParentResponse(
                     id=user.id,
                     fullName=user.full_name,
@@ -207,6 +227,7 @@ class RecruitmentService:
             request.status = TutorRequestStatus.PENDING_REVIEW
             request.submitted_at = now
             request.expires_at = None
+            request.expiry_reminded_at = None
             self._log_request(request, "Resubmit", previous, now)
             pending = self._queue_moderation(request)
         response = request_response(request, self.repository.count_open_applications(request.id))
@@ -250,6 +271,27 @@ class RecruitmentService:
         self.repository.commit()
         self.notifications.dispatch_emails(pending)
         return response
+
+    def extend_request(self, parent_id: UUID, request_id: UUID) -> TutorRequestExtendResponse:
+        request = self._lock_request(parent_id, request_id)
+        if request.status != TutorRequestStatus.RECRUITING:
+            raise ConflictError("Chỉ gia hạn được tin đang tuyển.")
+        now = utc_now()
+        if request.expires_at is None or as_utc(request.expires_at) > now:
+            raise ConflictError("Tin chưa đến hạn gia hạn.")
+
+        # Gia hạn không đổi trạng thái nên không ghi audit_logs (FR-35, BR-22).
+        new_expires_at = now + timedelta(days=REQUEST_EXPIRY_DAYS)
+        request.expires_at = new_expires_at
+        request.expiry_reminded_at = None
+        request.updated_at = now
+        self.repository.commit()
+        return TutorRequestExtendResponse(
+            id=request.id,
+            status=request.status,
+            expiresAtUtc=new_expires_at,
+            canExtend=False,
+        )
 
     def _get_student(self, parent_id: UUID, student_id: UUID) -> Student:
         student = self.repository.get_student(parent_id, student_id)
