@@ -38,6 +38,27 @@ class TeachingMode:
 
 EDUCATION_LEVELS: Final = ("Primary", "LowerSecondary", "UpperSecondary", "Other")
 
+
+class ViolationCategory:
+    FRAUD: Final = "Fraud"
+    NO_SHOW: Final = "NoShow"
+    HARASSMENT: Final = "Harassment"
+    PAYMENT: Final = "Payment"
+    OTHER: Final = "Other"
+
+    ALL: Final = (FRAUD, NO_SHOW, HARASSMENT, PAYMENT, OTHER)
+
+
+class ViolationReportStatus:
+    SUBMITTED: Final = "Submitted"
+    NEED_MORE_EVIDENCE: Final = "NeedMoreEvidence"
+    RESOLVED: Final = "Resolved"
+    DISMISSED: Final = "Dismissed"
+
+    ALL: Final = (SUBMITTED, NEED_MORE_EVIDENCE, RESOLVED, DISMISSED)
+    ACTIVE: Final = (SUBMITTED, NEED_MORE_EVIDENCE)
+
+
 ROLE_TUTOR: Final = "Tutor"
 ROLE_PARENT: Final = "Parent"
 ROLE_ADMIN: Final = "Admin"
