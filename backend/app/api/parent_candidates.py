@@ -8,6 +8,7 @@ from app.api.dependencies import get_audit_log_service, require_roles
 from app.api.notifications import get_notification_service
 from app.core.constants import ROLE_PARENT
 from app.db.session import get_db
+from app.repositories.conversations import ConversationRepository
 from app.repositories.parent_candidates import ParentCandidateRepository
 from app.repositories.recruitment import RecruitmentRepository
 from app.schemas.auth import CurrentUserResponse
@@ -28,7 +29,11 @@ def get_parent_candidate_service(
     notifications: Annotated[NotificationService, Depends(get_notification_service)],
 ) -> ParentCandidateService:
     return ParentCandidateService(
-        ParentCandidateRepository(db), RecruitmentRepository(db), audit, notifications
+        ParentCandidateRepository(db),
+        RecruitmentRepository(db),
+        audit,
+        notifications,
+        ConversationRepository(db),
     )
 
 

@@ -5,6 +5,7 @@ from app.core.constants import NotificationType, TutorProfileStatus
 from app.core.recruitment_status import TutorApplicationStatus, TutorRequestStatus
 from app.db.models import TutorApplication
 from app.repositories.audit_logs import AuditLogRepository
+from app.repositories.conversations import ConversationRepository
 from app.repositories.recruitment import RecruitmentRepository
 from app.repositories.tutor_applications import TutorApplicationRepository
 from app.repositories.tutor_profiles import TutorProfileRepository
@@ -27,7 +28,9 @@ APPLICATION_NOT_FOUND = "Không tìm thấy phiếu ứng tuyển."
 APPLICATION_CANNOT_WITHDRAW = "Chỉ rút được phiếu đang chờ xử lý hoặc đã xem."
 
 
-def _application_item(application: TutorApplication) -> ApplicationItem:
+def _application_item(
+    application: TutorApplication, conversation_id: UUID | None = None
+) -> ApplicationItem:
     return ApplicationItem(
         id=application.id,
         status=application.status,
@@ -39,14 +42,18 @@ def _application_item(application: TutorApplication) -> ApplicationItem:
         trialScheduledAtUtc=as_utc_or_none(application.trial_scheduled_at),
         trialNote=application.trial_note,
         decisionReason=application.decision_reason,
+        conversationId=conversation_id,
         createdAtUtc=as_utc(application.created_at),
         updatedAtUtc=as_utc(application.updated_at),
     )
 
 
-def to_application_detail(application: TutorApplication) -> ApplicationDetail:
+def to_application_detail(
+    application: TutorApplication, conversation_id: UUID | None = None
+) -> ApplicationDetail:
     return ApplicationDetail(
-        **_application_item(application).model_dump(), introduction=application.introduction
+        **_application_item(application, conversation_id).model_dump(),
+        introduction=application.introduction,
     )
 
 
@@ -58,12 +65,14 @@ class TutorApplicationService:
         profiles: TutorProfileRepository,
         audit: AuditLogRepository,
         notifications: NotificationService,
+        conversations: ConversationRepository | None = None,
     ) -> None:
         self.applications = applications
         self.requests = requests
         self.profiles = profiles
         self.audit = audit
         self.notifications = notifications
+        self.conversations = conversations
 
     def apply(self, tutor_id: UUID, body: ApplyRequest) -> ApplicationResult:
         # Cùng thứ tự khóa tin trước như thao tác đóng tin trong FR-05.
@@ -123,8 +132,15 @@ class TutorApplicationService:
 
     def list_mine(self, tutor_id: UUID, query: ApplicationQuery) -> ApplicationPage:
         applications, total = self.applications.list_for_tutor(tutor_id, query)
+        conversation_ids = (
+            self.conversations.get_ids_by_application_ids([item.id for item in applications])
+            if self.conversations is not None
+            else {}
+        )
         return ApplicationPage(
-            items=[_application_item(item) for item in applications],
+            items=[
+                _application_item(item, conversation_ids.get(item.id)) for item in applications
+            ],
             page=query.page,
             pageSize=query.pageSize,
             totalCount=total,
@@ -135,7 +151,14 @@ class TutorApplicationService:
         application = self.applications.get_for_tutor(tutor_id, application_id)
         if application is None:
             raise NotFoundError(APPLICATION_NOT_FOUND)
-        return to_application_detail(application)
+        conversation = (
+            self.conversations.get_by_application_id(application.id)
+            if self.conversations is not None
+            else None
+        )
+        return to_application_detail(
+            application, conversation.id if conversation is not None else None
+        )
 
     def withdraw(self, tutor_id: UUID, application_id: UUID) -> ApplicationResult:
         application = self.applications.get_for_tutor(tutor_id, application_id, for_update=True)

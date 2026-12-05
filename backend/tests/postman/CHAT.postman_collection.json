@@ -1,0 +1,95 @@
+{
+  "info": {
+    "name": "CHAT — Hội thoại và tin nhắn polling (S05-01, FR-14, UC-05)",
+    "description": "Kiểm thử API hội thoại và tin nhắn giữa Gia sư và Phụ huynh. Điền bearer token cho tutorToken, parentToken, otherTutorToken, adminToken và applicationId ở trạng thái Viewed/TrialInvited/Hired.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5015", "type": "string" },
+    { "key": "tutorToken", "value": "", "type": "string" },
+    { "key": "parentToken", "value": "", "type": "string" },
+    { "key": "otherTutorToken", "value": "", "type": "string" },
+    { "key": "adminToken", "value": "", "type": "string" },
+    { "key": "applicationId", "value": "", "type": "string" },
+    { "key": "conversationId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "W — AC-CHAT-01 - Mở hoặc lấy hội thoại theo phiếu (201/200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tutorToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"applicationId\": \"{{applicationId}}\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/conversations", "host": ["{{baseUrl}}"], "path": ["api", "conversations"] }
+      }
+    },
+    {
+      "name": "AC-CHAT-02 - Danh sách hội thoại của tôi (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tutorToken}}" }],
+        "url": { "raw": "{{baseUrl}}/api/conversations/mine?page=1&pageSize=20", "host": ["{{baseUrl}}"], "path": ["api", "conversations", "mine"], "query": [{ "key": "page", "value": "1" }, { "key": "pageSize", "value": "20" }] }
+      }
+    },
+    {
+      "name": "W — AC-CHAT-02 - Gửi tin nhắn văn bản (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tutorToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"content\": \"[TEST] Em xin hẹn dạy thử tối thứ 3 lúc 19h ạ.\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/conversations/{{conversationId}}/messages", "host": ["{{baseUrl}}"], "path": ["api", "conversations", "{{conversationId}}", "messages"] }
+      }
+    },
+    {
+      "name": "AC-CHAT-03 - Gửi tin nhắn chỉ khoảng trắng bị 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tutorToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"content\": \"   \"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/conversations/{{conversationId}}/messages", "host": ["{{baseUrl}}"], "path": ["api", "conversations", "{{conversationId}}", "messages"] }
+      }
+    },
+    {
+      "name": "AC-CHAT-05 - Phân trang limit=101 bị 400",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }],
+        "url": { "raw": "{{baseUrl}}/api/conversations/{{conversationId}}/messages?limit=101", "host": ["{{baseUrl}}"], "path": ["api", "conversations", "{{conversationId}}", "messages"], "query": [{ "key": "limit", "value": "101" }] }
+      }
+    },
+    {
+      "name": "AC-CHAT-06 - Người ngoài xem tin nhắn bị 404",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{otherTutorToken}}" }],
+        "url": { "raw": "{{baseUrl}}/api/conversations/{{conversationId}}/messages", "host": ["{{baseUrl}}"], "path": ["api", "conversations", "{{conversationId}}", "messages"] }
+      }
+    },
+    {
+      "name": "AC-CHAT-06 - Admin gọi danh sách hội thoại bị 403",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": { "raw": "{{baseUrl}}/api/conversations/mine", "host": ["{{baseUrl}}"], "path": ["api", "conversations", "mine"] }
+      }
+    }
+  ]
+}

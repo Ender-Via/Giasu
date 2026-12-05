@@ -67,6 +67,7 @@ class CandidateItem(ApplicationResult):
     tutor: CandidateTutor
     profile: CandidateProfile
     trialScheduledAtUtc: datetime | None
+    conversationId: UUID | None = None
 
 
 class CandidateDetail(ApplicationDetail):

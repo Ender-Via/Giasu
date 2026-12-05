@@ -8,6 +8,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.admin_review import router as admin_review_router
 from app.api.auth import router as auth_router
+from app.api.conversations import router as conversations_router
 from app.api.errors import register_service_error_handlers
 from app.api.notifications import router as notifications_router
 from app.api.parent_candidates import router as parent_candidates_router
@@ -18,6 +19,7 @@ from app.api.tutor_applications import router as tutor_applications_router
 from app.api.tutor_profile_evidences import router as tutor_profile_evidences_router
 from app.api.tutor_profiles import router as tutor_profiles_router
 from app.api.tutor_search import router as tutor_search_router
+from app.api.violation_reports import router as violation_reports_router
 from app.core.config import get_settings
 from app.core.request_limits import RequestBodyLimitMiddleware
 from app.core.validation_errors import collect_validation_messages
@@ -102,6 +104,8 @@ def create_app() -> FastAPI:
     application.include_router(tutor_profiles_router)
     application.include_router(tutor_profile_evidences_router)
     application.include_router(admin_review_router)
+    application.include_router(violation_reports_router)
+    application.include_router(conversations_router)
     return application
 
 

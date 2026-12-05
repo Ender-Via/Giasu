@@ -459,3 +459,140 @@ class StudentVerification(Base):
 
     tutor: Mapped[Tutor] = relationship(foreign_keys=[tutor_id])
     reviewer: Mapped[User | None] = relationship(foreign_keys=[reviewed_by])
+
+
+class ViolationReport(Base):
+    __tablename__ = "violation_reports"
+    __table_args__ = (
+        Index("ix_violation_reports_reporter_created", "reporter_id", "created_at", "id"),
+        Index("ix_violation_reports_reported_user_id", "reported_user_id"),
+        Index("ix_violation_reports_status_created", "status", "created_at", "id"),
+        Index(
+            "ux_violation_reports_active",
+            "reporter_id",
+            "application_id",
+            unique=True,
+            postgresql_where=text("status IN ('Submitted', 'NeedMoreEvidence')"),
+            sqlite_where=text("status IN ('Submitted', 'NeedMoreEvidence')"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    reporter_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_violation_reports_reporter_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    reported_user_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "users.id", name="fk_violation_reports_reported_user_id", ondelete="RESTRICT"
+        ),
+        nullable=False,
+    )
+    application_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "tutor_applications.id",
+            name="fk_violation_reports_application_id",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+    category: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(
+        Text, nullable=False, default="Submitted", server_default="Submitted"
+    )
+    evidence_request: Mapped[str | None] = mapped_column(Text, nullable=True)
+    supplement_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    resolution: Mapped[str | None] = mapped_column(Text, nullable=True)
+    handled_by: Mapped[UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_violation_reports_handled_by", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    reporter: Mapped[User] = relationship(foreign_keys=[reporter_id])
+    reported_user: Mapped[User] = relationship(foreign_keys=[reported_user_id])
+    handler: Mapped[User | None] = relationship(foreign_keys=[handled_by])
+    application: Mapped[TutorApplication] = relationship(foreign_keys=[application_id])
+    evidences: Mapped[list["ViolationEvidence"]] = relationship(
+        back_populates="report",
+        order_by="(ViolationEvidence.created_at, ViolationEvidence.id)",
+    )
+
+
+class ViolationEvidence(Base):
+    __tablename__ = "violation_evidences"
+    __table_args__ = (
+        Index("ix_violation_evidences_report_id", "report_id"),
+        Index("ux_violation_evidences_file_ref", "file_ref", unique=True),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    report_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "violation_reports.id", name="fk_violation_evidences_report_id", ondelete="RESTRICT"
+        ),
+        nullable=False,
+    )
+    file_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    file_name: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    report: Mapped[ViolationReport] = relationship(back_populates="evidences")
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+    __table_args__ = (
+        Index("ux_conversations_application_id", "application_id", unique=True),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    application_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "tutor_applications.id",
+            name="fk_conversations_application_id",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    application: Mapped[TutorApplication] = relationship(foreign_keys=[application_id])
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    __table_args__ = (
+        Index("ix_messages_conversation_sent_at", "conversation_id", "sent_at", "id"),
+        Index("ix_messages_sender_id", "sender_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    conversation_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "conversations.id",
+            name="fk_messages_conversation_id",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+    sender_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_messages_sender_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    conversation: Mapped[Conversation] = relationship(foreign_keys=[conversation_id])
+    sender: Mapped[User] = relationship(foreign_keys=[sender_id])

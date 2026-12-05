@@ -6,6 +6,7 @@ from app.core.constants import NotificationType
 from app.core.recruitment_status import TutorApplicationStatus as ApplicationStatus
 from app.core.recruitment_status import TutorRequestStatus
 from app.db.models import TutorApplication, TutorRequest
+from app.repositories.conversations import ConversationRepository
 from app.repositories.parent_candidates import ParentCandidateRepository
 from app.repositories.recruitment import RecruitmentRepository
 from app.schemas.parent_candidates import (
@@ -60,11 +61,13 @@ class ParentCandidateService:
         requests: RecruitmentRepository,
         audit: AuditLogService,
         notifications: NotificationService,
+        conversations: ConversationRepository | None = None,
     ) -> None:
         self.candidates = candidates
         self.requests = requests
         self.audit = audit
         self.notifications = notifications
+        self.conversations = conversations
 
     def list_candidates(
         self, parent_id: UUID, request_id: UUID, query: ApplicationQuery
@@ -72,6 +75,13 @@ class ParentCandidateService:
         if self.requests.get_request(request_id, parent_id=parent_id) is None:
             raise NotFoundError(REQUEST_NOT_FOUND)
         rows, total = self.candidates.list_for_request(request_id, query)
+        conversation_ids = (
+            self.conversations.get_ids_by_application_ids(
+                [application.id for application, _ in rows]
+            )
+            if self.conversations is not None
+            else {}
+        )
         return CandidatePage(
             items=[
                 CandidateItem(
@@ -82,6 +92,7 @@ class ParentCandidateService:
                     tutor=_tutor_summary(application),
                     profile=_profile_summary(application, count),
                     trialScheduledAtUtc=as_utc_or_none(application.trial_scheduled_at),
+                    conversationId=conversation_ids.get(application.id),
                 )
                 for application, count in rows
             ],
@@ -99,8 +110,15 @@ class ParentCandidateService:
         tutor: CandidateTutor | CandidateTutorContact = _tutor_summary(application)
         if application.status == ApplicationStatus.HIRED:
             tutor = CandidateTutorContact(**tutor.model_dump(), phone=application.tutor.phone)
+        conversation = (
+            self.conversations.get_by_application_id(application.id)
+            if self.conversations is not None
+            else None
+        )
         response = CandidateDetail(
-            **to_application_detail(application).model_dump(),
+            **to_application_detail(
+                application, conversation.id if conversation is not None else None
+            ).model_dump(),
             tutor=tutor,
             profile=CandidateProfileDetail(
                 **_profile_summary(application, evidence_count).model_dump(),

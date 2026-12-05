@@ -10,6 +10,7 @@ from app.api.parent_candidates import ParentCandidates
 from app.core.constants import ROLE_PARENT, ROLE_TUTOR
 from app.db.session import get_db
 from app.repositories.audit_logs import AuditLogRepository
+from app.repositories.conversations import ConversationRepository
 from app.repositories.recruitment import RecruitmentRepository
 from app.repositories.tutor_applications import TutorApplicationRepository
 from app.repositories.tutor_profiles import TutorProfileRepository
@@ -41,6 +42,7 @@ def get_tutor_application_service(
         TutorProfileRepository(db),
         AuditLogRepository(db),
         notifications,
+        ConversationRepository(db),
     )
 
 
