@@ -12,6 +12,7 @@ from app.db.models import Student, Subject, TutorRequest
 from app.repositories.audit_logs import AuditLogRepository
 from app.repositories.recruitment import RecruitmentRepository
 from app.repositories.subjects import SubjectRepository
+from app.repositories.violation_reports import ViolationReportRepository
 from app.schemas.auth import CurrentUserResponse
 from app.schemas.recruitment import (
     FIELD_MESSAGES,
@@ -27,6 +28,7 @@ from app.schemas.recruitment import (
 from app.services.audit_logs import AuditLogService, as_audit_service
 from app.services.errors import ConflictError, InvalidInputError, NotFoundError
 from app.services.notifications import NotificationService, PendingEmail
+from app.services.sanctions import ensure_feature_not_locked
 
 STUDENT_NOT_FOUND = "Không tìm thấy học sinh."
 REQUEST_NOT_FOUND = "Không tìm thấy tin."
@@ -109,11 +111,13 @@ class RecruitmentService:
         subjects: SubjectRepository,
         audit: AuditLogService | AuditLogRepository,
         notifications: NotificationService,
+        sanctions: ViolationReportRepository | None = None,
     ) -> None:
         self.repository = repository
         self.subjects = subjects
         self.audit = as_audit_service(audit)
         self.notifications = notifications
+        self.sanctions = sanctions
 
     def list_students(self, parent_id: UUID) -> list[StudentResponse]:
         return [student_response(student) for student in self.repository.list_students(parent_id)]
@@ -189,6 +193,7 @@ class RecruitmentService:
     def create_request(
         self, parent_id: UUID, body: TutorRequestUpsertRequest
     ) -> TutorRequestResponse:
+        ensure_feature_not_locked(self.sanctions, parent_id)
         student = self._get_student(parent_id, body.studentId)
         subject = self._get_subject(body.subjectId)
         now = utc_now()

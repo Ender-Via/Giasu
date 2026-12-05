@@ -9,6 +9,7 @@ from app.repositories.conversations import ConversationRepository
 from app.repositories.recruitment import RecruitmentRepository
 from app.repositories.tutor_applications import TutorApplicationRepository
 from app.repositories.tutor_profiles import TutorProfileRepository
+from app.repositories.violation_reports import ViolationReportRepository
 from app.schemas.tutor_applications import (
     ApplicationDetail,
     ApplicationItem,
@@ -20,6 +21,7 @@ from app.schemas.tutor_applications import (
 from app.services.errors import ConflictError, NotFoundError
 from app.services.notifications import NotificationService
 from app.services.recruitment import REQUEST_NOT_FOUND
+from app.services.sanctions import ensure_feature_not_locked
 from app.services.tutor_profile_rules import profile_not_found
 from app.services.tutor_request_mapping import summarize_request
 
@@ -66,6 +68,7 @@ class TutorApplicationService:
         audit: AuditLogRepository,
         notifications: NotificationService,
         conversations: ConversationRepository | None = None,
+        sanctions: ViolationReportRepository | None = None,
     ) -> None:
         self.applications = applications
         self.requests = requests
@@ -73,8 +76,10 @@ class TutorApplicationService:
         self.audit = audit
         self.notifications = notifications
         self.conversations = conversations
+        self.sanctions = sanctions
 
     def apply(self, tutor_id: UUID, body: ApplyRequest) -> ApplicationResult:
+        ensure_feature_not_locked(self.sanctions, tutor_id)
         # Cùng thứ tự khóa tin trước như thao tác đóng tin trong FR-05.
         request = self.requests.get_request(body.requestId, for_update=True)
         if request is None or request.status in (
