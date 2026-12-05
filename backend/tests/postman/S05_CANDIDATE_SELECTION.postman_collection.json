@@ -1,0 +1,430 @@
+{
+  "info": {
+    "name": "CANDIDATES — Phụ huynh tuyển chọn gia sư (S05-03)",
+    "description": "Chạy trên dữ liệu kiểm thử. Điền token của chủ tin, gia sư và một phụ huynh khác, ID của một tin Recruiting, ID phiếu Pending (pendingId và rejectId là hai phiếu khác nhau) và ID phiếu TrialInvited (hireId) vào bộ biến. tutorToken là của chủ phiếu pendingId. Bộ ca cập nhật trạng thái các phiếu, nên chuẩn bị lại dữ liệu trước mỗi lần chạy.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{parentToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5015",
+      "type": "string"
+    },
+    {
+      "key": "parentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tutorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "requestId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pendingId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "rejectId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "hireId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otherParentToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "AC-APPLY-17 — Gia sư không được nhận ứng viên",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tutor-applications/{{hireId}}/hire",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tutorToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-APPLY-17 — Phụ huynh khác không thấy phiếu",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tutor-applications/{{pendingId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{otherParentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"Thông báo phạm vi\", () => pm.expect(pm.response.json().message).to.eql(\"Không tìm thấy phiếu ứng tuyển.\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-APPLY-10 — Danh sách ứng viên theo tin",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tutor-requests/{{requestId}}/applications?page=1&pageSize=20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Danh sách có phiếu cần kiểm tra\", () => pm.expect(pm.response.json().data.items.map(item => item.id)).to.include(pm.variables.get(\"pendingId\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-APPLY-11 — Mở chi tiết phiếu đang chờ",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tutor-applications/{{pendingId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trạng thái Viewed\", () => pm.expect(pm.response.json().data.status).to.eql(\"Viewed\"));",
+              "pm.test(\"Ẩn số điện thoại gia sư\", () => pm.expect(pm.response.json().data.tutor).to.not.have.property(\"phone\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-APPLY-12 — Từ chối với lý do quá dài",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tutor-applications/{{rejectId}}/reject",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"{{oversizedReason}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"oversizedReason\", \"a\".repeat(501));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-APPLY-12 — Từ chối ứng viên",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tutor-applications/{{rejectId}}/reject",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Lịch dạy không phù hợp.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trạng thái Rejected\", () => pm.expect(pm.response.json().data.status).to.eql(\"Rejected\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-APPLY-13 — Từ chối lịch dạy thử đã qua",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tutor-applications/{{pendingId}}/invite-trial",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"trialScheduledAtUtc\": \"2020-01-01T00:00:00Z\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-APPLY-13 — Mời dạy thử",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tutor-applications/{{pendingId}}/invite-trial",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"trialScheduledAtUtc\": \"{{trialUtc}}\",\n  \"trialNote\": \"Mang đề Toán lớp 11.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"trialUtc\", new Date(Date.now() + 86400000).toISOString());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trạng thái TrialInvited\", () => pm.expect(pm.response.json().data.status).to.eql(\"TrialInvited\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-APPLY-13 — Gia sư đọc lịch dạy thử",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tutor-applications/{{pendingId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tutorToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trạng thái TrialInvited\", () => pm.expect(pm.response.json().data.status).to.eql(\"TrialInvited\"));",
+              "pm.test(\"Gia sư đọc được ghi chú\", () => pm.expect(pm.response.json().data.trialNote).to.eql(\"Mang đề Toán lớp 11.\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-APPLY-14 — Không nhận sau dạy thử",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tutor-applications/{{pendingId}}/not-hire",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Cách giảng chưa phù hợp với học sinh.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trạng thái NotHired\", () => pm.expect(pm.response.json().data.status).to.eql(\"NotHired\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-APPLY-15 — Nhận gia sư chính thức",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tutor-applications/{{hireId}}/hire"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trạng thái Hired\", () => pm.expect(pm.response.json().data.status).to.eql(\"Hired\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-APPLY-15 — Xem liên hệ gia sư đã nhận",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tutor-applications/{{hireId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trạng thái Hired\", () => pm.expect(pm.response.json().data.status).to.eql(\"Hired\"));",
+              "pm.test(\"Hiện số điện thoại gia sư đã nhận\", () => pm.expect(pm.response.json().data.tutor).to.have.property(\"phone\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-APPLY-16 — Tin đã tuyển không nhận được lần nữa",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tutor-applications/{{hireId}}/hire"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

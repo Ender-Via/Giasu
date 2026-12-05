@@ -116,6 +116,9 @@ bảng này.
 | SCR-PAR-04 có ứng viên | Gia sư ứng tuyển (SCR-TUT-05) | Rỗng theo SCR-PAR-04 |
 | SCR-COM-03 có hội thoại | Phụ huynh mở hồ sơ ứng viên, phiếu sang `Viewed` (SCR-PAR-05) | Rỗng theo SCR-COM-03; nút "Nhắn tin" chỉ có từ `Viewed` |
 | SCR-COM-04 gửi báo cáo | Một phiếu ứng tuyển mà người dùng là một bên | `EmptyState` theo SCR-COM-04 |
+| SCR-TUT-07, SCR-PAR-06 lộ trình | Có phiếu `Hired` (SCR-PAR-05), gia sư tạo lộ trình | Gia sư: nút tạo từ phiếu `Hired` hoặc rỗng; Phụ huynh: rỗng |
+| SCR-TUT-08, SCR-PAR-07 tab buổi học / tiến độ | Lộ trình được phụ huynh đồng ý (`Active`, SCR-PAR-07) | Thao tác ghi nhận, đổi lịch, nhập điểm, tạo báo cáo bị khóa khi chưa `Active` |
+| SCR-ADM-05 xử lý vi phạm | Người dùng gửi báo cáo vi phạm (SCR-COM-04) | Rỗng: "Chưa có báo cáo vi phạm nào ở trạng thái này." |
 
 ---
 
@@ -131,22 +134,22 @@ bảng này.
 | SCR-TUT-04 | Tìm tin tuyển | `/tutor/jobs` | FR-07, FR-08, FR-34 | S05 | SV2 | **đã viết** | UI-03 |
 | SCR-TUT-05 | Chi tiết tin | `/tutor/jobs/[id]` | FR-07, FR-08, FR-09, FR-34 | S05 | SV2 | **đã viết** | UI-19 |
 | SCR-TUT-06 | Ứng tuyển của tôi | `/tutor/applications` | FR-09, FR-10, FR-12 | S05 | SV2 | **đã viết** | UI-04 |
-| SCR-TUT-07 | Lộ trình và buổi học | `/tutor/roadmaps` | FR-15–FR-18 | S07 | SV2 | chưa viết (S05) | UI-08 |
-| SCR-TUT-08 | Chi tiết lộ trình | `/tutor/roadmaps/[id]` | FR-15–FR-23 | S07–S09 | SV2 | chưa viết (S05) | UI-08, UI-09, UI-10 |
+| SCR-TUT-07 | Lộ trình và buổi học | `/tutor/roadmaps` | FR-15–FR-18 | S07 | SV2 | **đã viết** | UI-08 |
+| SCR-TUT-08 | Chi tiết lộ trình | `/tutor/roadmaps/[id]` | FR-15–FR-23 | S07–S09 | SV2 | **đã viết** | UI-08, UI-09, UI-10 |
 | SCR-TUT-09 | Học phí | `/tutor/tuition` | FR-24, FR-26 | S10 | SV2 | chưa viết (S07) | UI-11 |
 | SCR-PAR-01 | Học sinh của tôi | `/parent/students` | FR-05 | S04 | SV4 | **đã viết** | UI-05 |
 | SCR-PAR-02 | Tin tìm gia sư | `/parent/jobs` | FR-05, FR-35 | S04 (vùng gia hạn: S05) | SV4 | **đã viết** | UI-05 |
 | SCR-PAR-03 | Đăng / sửa tin | `/parent/jobs/new`, `/parent/jobs/[id]/edit` | FR-05 | S04 | SV4 | **đã viết** | UI-05 |
 | SCR-PAR-04 | Ứng viên của tin | `/parent/jobs/[id]` | FR-11, FR-13 | S06 | SV4 | **đã viết** | UI-06 |
 | SCR-PAR-05 | Hồ sơ ứng viên | `/parent/candidates/[applicationId]` | FR-11–FR-13, FR-28 | S06 | SV4 | **đã viết** (điểm uy tín FR-28: S07) | UI-20 |
-| SCR-PAR-06 | Lộ trình và buổi học | `/parent/roadmaps` | FR-15–FR-19 | S07 | SV4 | chưa viết (S05) | UI-08 |
-| SCR-PAR-07 | Chi tiết lộ trình | `/parent/roadmaps/[id]` | FR-15–FR-23 | S07–S10 | SV4 | chưa viết (S05) | UI-09, UI-10 |
+| SCR-PAR-06 | Lộ trình và buổi học | `/parent/roadmaps` | FR-15–FR-19 | S07 | SV4 | **đã viết** | UI-08 |
+| SCR-PAR-07 | Chi tiết lộ trình | `/parent/roadmaps/[id]` | FR-15–FR-23 | S07–S10 | SV4 | **đã viết** | UI-09, UI-10 |
 | SCR-PAR-08 | Học phí | `/parent/payments` | FR-24, FR-25 | S09 | SV4 | chưa viết (S07) | UI-11 |
 | SCR-ADM-01 | Tổng quan | `/admin/dashboard` | FR-33 | S11 | SV4 | chưa viết (S08) | UI-18 |
 | SCR-ADM-02 | Duyệt hồ sơ gia sư | `/admin/tutor-profiles` | FR-04 | S04 | SV4 | **đã viết** | UI-15 |
 | SCR-ADM-03 | Xác thực sinh viên | `/admin/student-verifications` | FR-02 | S03 | SV4 | **đã viết** | UI-15 |
 | SCR-ADM-04 | Duyệt tin | `/admin/jobs` | FR-06 | S04 | SV4 | **đã viết** | UI-16 |
-| SCR-ADM-05 | Báo cáo vi phạm | `/admin/violations` | FR-29–FR-31 | S07, S11 | SV4 | chưa viết (S05) | UI-17 |
+| SCR-ADM-05 | Báo cáo vi phạm | `/admin/violations` | FR-29–FR-31 | S07, S11 | SV4 | **đã viết** (cờ cảnh báo FR-29: S07) | UI-17 |
 | SCR-COM-01 | Thông báo | `/<vai-trò>/notifications` | FR-32 | S03 | SV2 | **đã viết** | UI-14 |
 | SCR-COM-02 | Cài đặt email | `/<vai-trò>/notifications/settings` | FR-32 | S03 | SV2 | **đã viết** | UI-14 |
 | SCR-COM-03 | Tin nhắn | `/tutor/chat`, `/parent/chat` | FR-14 | S06 | SV2 | **đã viết** | UI-07 |
@@ -218,8 +221,9 @@ bại → dải `role="alert"` cùng chỗ, **không tự ẩn**.
 - Đang gửi thì khóa nút gửi. Chỉ đóng hộp thoại hay xóa form khi gửi thành công.
 - Thao tác không hoàn tác được luôn qua `ConfirmDialog` nêu đối tượng và hậu quả: gửi duyệt hồ
   sơ, lưu thay đổi hồ sơ đã duyệt, gỡ minh chứng, gửi xác thực, duyệt/từ chối (Admin), rút phiếu,
-  mời dạy thử, nhận/không nhận gia sư, đóng tin, xác nhận/khiếu nại buổi học, ghi nhận thanh toán,
-  gửi báo cáo vi phạm, áp chế tài.
+  mời dạy thử, nhận/không nhận gia sư, đóng tin, gửi/đồng ý/yêu cầu sửa/kết thúc lộ trình, xác
+  nhận/khiếu nại/hủy buổi học, chấp nhận/từ chối hoặc gửi lần hai đổi lịch, ghi nhận thanh toán,
+  gửi báo cáo vi phạm, yêu cầu bổ sung/bác bỏ/áp chế tài.
 - Ngoại lệ bấm một lần là ghi: đổi trạng thái nhận dạy, đặt hồ sơ mặc định, lưu tin, đánh dấu
   thông báo đã đọc — đều đổi lại được ngay.
 - Rời trang khi form có thay đổi chưa lưu → hỏi "Bạn có thay đổi chưa lưu. Rời trang?" (sự kiện
@@ -239,6 +243,11 @@ Giá trị liệt kê lưu tiếng Anh, hiển thị tiếng Việt; bảng nhã
 | Xác thực | `Unverified` → Chưa xác thực · `Pending` → Chờ xác thực · `Verified` → Đã xác thực · `Rejected` → Bị từ chối |
 | Cấp học | `Primary` → Tiểu học · `LowerSecondary` → THCS · `UpperSecondary` → THPT · `Other` → Khác |
 | Hình thức dạy | `Offline` → Tại nhà · `Online` → Trực tuyến · `Both` → Cả hai |
+| Lộ trình | `Draft` → Nháp · `PendingParent` → Chờ phụ huynh duyệt · `Active` → Đang học · `Ended` → Đã kết thúc |
+| Buổi học | `Scheduled` → Đã lên lịch · `PendingConfirm` → Chờ phụ huynh xác nhận · `Completed` → Đã hoàn thành · `Disputed` → Đang khiếu nại · `Cancelled` → Đã hủy |
+| Đổi lịch | `Pending` → Chờ phản hồi · `Accepted` → Đã chấp nhận · `Rejected` → Đã từ chối |
+| Báo cáo vi phạm | `Submitted` → Đã gửi · `NeedMoreEvidence` → Cần bổ sung · `Resolved` → Đã xử lý · `Dismissed` → Bác bỏ |
+| Chế tài | `None` → Chỉ ghi nhận · `Warning` → Cảnh cáo · `FeatureLock` → Khóa tính năng · `PermanentBan` → Khóa vĩnh viễn |
 
 **Ngày giờ.** Trường kết thúc bằng `Utc` hiển thị theo giờ Việt Nam dạng `dd/MM/yyyy HH:mm`.
 Trường chỉ có ngày hiển thị `dd/MM/yyyy`, không đổi múi giờ. Thông báo trong 24 giờ hiện tương
@@ -771,9 +780,205 @@ SCR-TUT-04. Tab không có phiếu: "Không có phiếu nào ở trạng thái n
    thì `POST /api/conversations` `{ applicationId }` rồi sang. Phiếu đã kết thúc chỉ hiện "Xem tin
    nhắn" khi có `conversationId`. 409 → hiện message, làm mới.
 4. Đổi trạng thái lọc → về trang 1.
-5. Phiếu `Hired` có nút "Tạo lộ trình" sang SCR-TUT-07 khi màn hình đó có (S07); trước đó ẩn.
+5. Phiếu `Hired` có nút "Tạo lộ trình" sang `/tutor/roadmaps?applicationId=<id>` (SCR-TUT-07, làm ở S07; trước đó ẩn).
 
 **Quy tắc liên quan** — BR-08, BR-09; §2.4 business-rules; D21, D26.
+
+---
+
+### SCR-TUT-07 — Lộ trình và buổi học
+
+- **Mục đích:** Gia sư theo dõi danh sách lộ trình học của mình và lập lộ trình nháp mới cho
+  các phiếu đã được nhận dạy chính thức (`Hired`).
+- **Route:** `/tutor/roadmaps` (nhận `?applicationId=<id>` để mở sẵn hộp thoại tạo lộ trình cho
+  phiếu đó) · **Vai trò:** Gia sư
+- **Yêu cầu:** FR-15, FR-16, FR-17 · UC-06 · AC-ROADMAP-01 … AC-ROADMAP-03, AC-ROADMAP-06
+- **API:** `GET /api/learning-roadmaps/mine?status=&page=&pageSize=`,
+  `GET /api/tutor-applications/mine?status=Hired&pageSize=50`, `POST /api/learning-roadmaps` (đã có
+  trên `develop`)
+
+**Bố cục**
+
+```text
+Lộ trình và buổi học                                  [1] ( + Tạo lộ trình )
+Quản lý lộ trình đã lập, buổi học và tiến độ cho từng học sinh đã nhận dạy.
+
+[2] ⓘ Bạn có 1 phiếu đã nhận dạy chưa lập lộ trình: Toán · THPT (Lớp 11). ( Lập ngay → )
+[3] ( Tất cả ) ( Nháp ) ( Chờ phụ huynh duyệt ) ( Đang học ) ( Đã kết thúc )
+
+[4] ┌──────────────────────────────────────────────────────────────────────┐
+    │ ● Đang học                               Cập nhật 05/12/2026 19:00 │
+    │ Toán · Học sinh Nguyễn Minh An (Lớp 11)                              │
+    │ Phụ huynh: Trần Thị B · Bắt đầu 08/12/2026 · 200.000 ₫/buổi         │
+    │                                                     ( Xem chi tiết ) │
+    └──────────────────────────────────────────────────────────────────────┘
+[5] < 1 2 >
+
+[6] Hộp thoại "Tạo lộ trình học" (Modal size="xl")
+    Phiếu nhận dạy     [ Toán · Học sinh Nguyễn Minh An (Lớp 11) ▾ ]
+    Mục tiêu           [                                          ] 0/1000
+    Lịch học (1–7)     Thứ [ Thứ Ba ▾ ] Từ [ 19:00 ] Đến [ 20:30 ]  ( Gỡ )
+                       ( + Thêm khung lịch )
+    Ghi chú lịch       [                                          ] 0/500
+    Học phí mỗi buổi   [ 200000 ] ₫/buổi   Ngày bắt đầu [ 2026-12-08 ] Kết thúc [ ]
+    Kế hoạch theo tuần (1–52)
+      Tuần [ 1 ] · Số buổi [ 2 ] · Nội dung [                      ] ( Gỡ )
+      ( + Thêm tuần )
+                                                ( Hủy )  ( Lưu lộ trình nháp )
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Nút tạo lộ trình | Mở [6]. Khóa nếu không có phiếu `Hired` nào có `roadmapId = null`, kèm gợi ý | `GET /api/tutor-applications/mine?status=Hired&pageSize=50` |
+| 2 | Dải nhắc | Chỉ hiện khi có ít nhất 1 phiếu `Hired` có `roadmapId = null`; bấm "Lập ngay" mở [6] chọn sẵn phiếu đầu tiên | như trên |
+| 3 | Tab trạng thái | `Tất cả` (mặc định), `Draft` (Nháp), `PendingParent` (Chờ phụ huynh duyệt), `Active` (Đang học), `Ended` (Đã kết thúc); `aria-pressed` | — |
+| 4 | Danh sách | Mới cập nhật trước (`updatedAtUtc` giảm dần). Thẻ: nhãn trạng thái (§4.4), `updatedAtUtc`; `subjectName`, `studentName`, `studentGradeLevel`; `counterpart.fullName`, `startDate`, `feePerSession` (`/buổi`); nút "Xem chi tiết" sang SCR-TUT-08 (khi `Active`, thêm nút "Buổi học" sang `?tab=sessions` ở S08-04) | `GET /api/learning-roadmaps/mine` |
+| 5 | Phân trang | Server, 20/trang | — |
+| 6 | Hộp thoại tạo lộ trình | Chọn phiếu `Hired` chưa có lộ trình (tự chọn nếu có `?applicationId=`); đủ trường FR-16 (`goal`, `scheduleSlots`, `scheduleNote`, `feePerSession`, `startDate`, `endDate`) và FR-17 (`planItems`) | `POST /api/learning-roadmaps` |
+
+**Trạng thái** — chưa có lộ trình và chưa có phiếu `Hired`: `EmptyState` "Bạn chưa có lộ trình học
+nào. Khi phụ huynh nhận bạn dạy chính thức, bạn có thể lập lộ trình tại đây." kèm nút sang
+SCR-TUT-06. Đã có phiếu `Hired` nhưng chưa tạo lộ trình: "Chưa có lộ trình nào. Bấm 'Tạo lộ trình'
+để bắt đầu.". Tab lọc không có lộ trình: "Không có lộ trình nào ở trạng thái này.".
+
+**Hành vi**
+
+1. **Câu thông báo phía client ở [6]** (khớp validator `learning_roadmaps.py` — FR-16, FR-17):
+   - "Vui lòng chọn phiếu nhận dạy"
+   - "Mục tiêu từ 10 đến 1000 ký tự"
+   - "Cần ít nhất một khung lịch học", "Giờ kết thúc phải sau giờ bắt đầu", "Các khung lịch cùng ngày không được chồng nhau"
+   - "Ghi chú lịch không quá 500 ký tự"
+   - "Học phí từ 50.000 đến 2.000.000 đồng, bội số của 1.000"
+   - "Vui lòng chọn ngày bắt đầu", "Ngày kết thúc phải từ ngày bắt đầu trở đi"
+   - "Cần ít nhất một mục kế hoạch tuần", "Số tuần từ 1 đến 52 và không được trùng", "Số buổi mỗi tuần từ 1 đến 7", "Nội dung tuần từ 1 đến 1000 ký tự"
+2. **Lưu tạo lộ trình:** `POST /api/learning-roadmaps` → 201 → đóng [6], làm mới
+   `["learning-roadmaps"]` và `["tutor-applications"]`, chuyển sang `/tutor/roadmaps/<id mới>`
+   (SCR-TUT-08) để gia sư kiểm tra lại rồi gửi duyệt. 400 → liệt kê `errors` trong khung lỗi
+   phía trên form. 409 (phiếu vừa có lộ trình hoặc không `Hired`) → hiện message, làm mới danh sách.
+3. Đổi tab → về trang 1. Có thay đổi chưa lưu trong [6] mà bấm Hủy/đóng → hỏi (§4.3).
+4. Trên điện thoại: các ô lịch học và kế hoạch tuần xếp dọc từng thẻ nhỏ, nút chính cao ≥ 44 px
+   (`min-h-11`).
+
+**Quy tắc liên quan** — BR-11, BR-12; §2.5 business-rules; D24, D34.
+
+---
+
+### SCR-TUT-08 — Chi tiết lộ trình
+
+- **Mục đích:** Gia sư chỉnh sửa và gửi duyệt lộ trình nháp, đánh dấu hoàn thành kế hoạch tuần,
+  lên lịch/ghi nhận/đổi lịch buổi học, nhập điểm kiểm tra và tạo báo cáo tiến độ.
+- **Route:** `/tutor/roadmaps/[id]` (nhận `?tab=plan|sessions|progress`, mặc định `plan`) ·
+  **Vai trò:** Gia sư
+- **Yêu cầu:** FR-15–FR-23 · UC-06, UC-07, UC-08 · AC-ROADMAP-03 … AC-ROADMAP-09,
+  AC-SESSION-01 … AC-SESSION-03, AC-SESSION-06 … AC-SESSION-08, AC-PROGRESS-01 … AC-PROGRESS-05
+- **API:**
+  - `S07-04` (đã có): `GET /api/learning-roadmaps/{id}`, `PUT /api/learning-roadmaps/{id}`,
+    `POST /api/learning-roadmaps/{id}/submit`,
+    `PUT /api/learning-roadmaps/{id}/plan-items/{itemId}/completion`
+  - `S09-02`: `POST /api/learning-roadmaps/{id}/end` (chờ S09-02; trước đó ẩn nút kết thúc)
+  - `S08-04` (chờ S07-03): `GET /api/learning-roadmaps/{id}/sessions`,
+    `POST /api/learning-roadmaps/{id}/sessions/generate`,
+    `POST /api/learning-roadmaps/{id}/sessions/schedule`,
+    `POST /api/learning-roadmaps/{id}/sessions`, `POST /api/class-sessions/{id}/record`,
+    `POST /api/class-sessions/{id}/cancel`, `POST /api/class-sessions/{id}/reschedule-requests`,
+    `POST /api/reschedule-requests/{id}/accept`, `POST /api/reschedule-requests/{id}/reject`
+  - `S09-04` (chờ S07-01, S08-01): `GET /api/learning-roadmaps/{id}/assessments`,
+    `POST /api/learning-roadmaps/{id}/assessments`, `PUT /api/assessments/{id}`,
+    `GET /api/learning-roadmaps/{id}/progress-reports`,
+    `POST /api/learning-roadmaps/{id}/progress-reports`
+
+**Bố cục**
+
+```text
+← Lộ trình và buổi học
+[1] Toán · Học sinh Nguyễn Minh An (Lớp 11)                            ● Đang học
+    Phụ huynh: Trần Thị B · 📞 0987 654 321 · Tại nhà: 12 Lê Lợi, P. Bến Thành, TP. HCM
+    200.000 ₫/buổi · Bắt đầu 08/12/2026                [ ( Gửi duyệt ) | ( Kết thúc lộ trình ) ]
+[2] ⚠ Góp ý của phụ huynh: Xin đổi lịch sang thứ Bảy. (chỉ hiện khi Draft có parentFeedback)
+
+[3] ( Lộ trình & Kế hoạch )  ( Buổi học & Đổi lịch )  ( Điểm số & Tiến độ )
+
+[4] Tab "Lộ trình & Kế hoạch" (S07-04)
+    - Khi Draft: form sửa thông tin FR-16 & danh sách planItems FR-17 + nút ( Lưu thay đổi )
+    - Khi PendingParent/Active/Ended: chỉ đọc thông tin + danh sách kế hoạch tuần
+      [☑] Tuần 1 (2 buổi): Ôn tập nền tảng ...         [☐] Tuần 2 (2 buổi): ...
+
+[5] Tab "Buổi học & Đổi lịch" (S08-04)
+    Lọc: [ Tất cả ▾ ]  ( Sinh thêm 4 tuần lịch ) ( + Lên lịch buổi ) ( + Ghi nhận buổi học )
+    - Bảng (xl) / thẻ (< xl): Thời gian · Trạng thái · Nội dung dạy · Tiếp thu · Đổi lịch · Nút
+
+[6] Tab "Điểm số & Tiến độ" (S09-04)
+    - Dải trạng thái tiến độ (FR-23): Đúng tiến độ / ⚠ Cảnh báo lệch tiến độ (Tuần ...)
+    - Biểu đồ điểm kiểm tra (so với mục tiêu) + bảng bài kiểm tra + nút ( + Nhập điểm )
+    - Danh sách báo cáo tiến độ tuần/tùy chọn + nút ( + Tạo báo cáo tiến độ )
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Đầu trang, liên hệ | Tên môn, học sinh + lớp, nhãn trạng thái lộ trình; `relation` (tên, SĐT phụ huynh, địa chỉ dạy, hình thức, số buổi/tuần, yêu cầu gốc); `feePerSession`, `startDate`, `endDate`, `endedAtUtc`; nút hành động theo trạng thái | `GET /api/learning-roadmaps/{id}` |
+| 2 | Dải góp ý | Chỉ hiện khi `parentFeedback` khác rỗng (`Draft` bị trả về sửa) | như trên |
+| 3 | Thanh tab | Ba tab (`plan`, `sessions`, `progress`), ghi vào query `?tab=` | — |
+| 4 | Tab Lộ trình & Kế hoạch | Nội dung FR-16; danh sách `planItems` theo `weekNumber` tăng dần. Khi `Active`, mỗi mục có checkbox `isDone` | `PUT /api/learning-roadmaps/{id}`, `PUT .../plan-items/{itemId}/completion` |
+| 5 | Tab Buổi học & Đổi lịch | Lọc theo 5 trạng thái buổi; danh sách buổi sắp mới nhất trước; hộp thoại ghi nhận buổi, lên lịch buổi, đề nghị đổi lịch | `GET/POST .../sessions`, `POST .../record`, `POST .../cancel`, `POST .../reschedule-requests`, `accept`/`reject` |
+| 6 | Tab Điểm số & Tiến độ | Dải `scheduleStatus` (FR-23); biểu đồ cột bằng HTML/Tailwind thuần (so `score` và `targetScore`, không cài thư viện ngoài — D03); bảng bài kiểm tra (`formatScore`); danh sách báo cáo tiến độ (`formatPercent`, `formatScore`) | `GET/POST .../assessments`, `PUT /api/assessments/{id}`, `GET/POST .../progress-reports` |
+
+**Trạng thái** — 404: `EmptyState` "Không tìm thấy lộ trình." kèm nút về SCR-TUT-07. Chưa `Active`:
+ở tab [5] hiện dải "Lộ trình cần được phụ huynh đồng ý trước khi lên lịch hoặc ghi nhận buổi
+học."; ở tab [6] khóa các nút nhập điểm và tạo báo cáo. Rỗng tab [5]: "Chưa có buổi học nào.".
+Rỗng bài kiểm tra: "Chưa có bài kiểm tra nào. Nhập điểm để theo dõi biểu đồ tiến bộ.". Rỗng báo
+cáo: "Chưa có báo cáo tiến độ nào. Hệ thống sẽ tự tổng hợp vào Chủ nhật hằng tuần.".
+
+**Hành vi**
+
+1. **Sửa & gửi lộ trình (`Draft` — S07-04):**
+   - Bấm Lưu → `PUT /api/learning-roadmaps/{id}` (validation như SCR-TUT-07). Có thay đổi chưa
+     lưu mà bấm Gửi duyệt → nhắc lưu trước hoặc lưu xong mới gửi.
+   - Bấm "Gửi phụ huynh duyệt": kiểm client `startDate >= hôm nay` (giờ VN qua
+     `getTodayVietnamDateString()`; sai → báo ngay "Ngày bắt đầu phải từ hôm nay trở đi"), rồi
+     `ConfirmDialog` "Gửi lộ trình học cho phụ huynh duyệt? Trong lúc chờ duyệt bạn không sửa được
+     nội dung." → `POST .../submit`. Thành công → làm mới `["learning-roadmaps"]`, dải "Đã gửi lộ
+     trình cho phụ huynh.".
+2. **Đánh dấu kế hoạch tuần (`Active` — S07-04):** bấm checkbox một tuần → gọi ngay
+   `PUT .../plan-items/{itemId}/completion` `{ isDone }`, không hỏi lại; khóa ô trong lúc gửi; lỗi
+   → hoàn lại trạng thái ô cũ, hiện message.
+3. **Kết thúc lộ trình (`Active` — S09-02):** `ConfirmDialog` (variant `warning`) "Kết thúc lộ
+   trình học của Nguyễn Minh An? Các buổi học đã lên lịch sắp tới sẽ bị hủy và không thể ghi nhận
+   thêm buổi mới." → `POST .../end`. Thành công → làm mới lộ trình và buổi học.
+4. **Buổi học & Đổi lịch (S08-04):**
+   - **Ghi nhận buổi (`Scheduled` có `canRecord = true`, hoặc "+ Ghi nhận buổi học"):** mở hộp
+     thoại nhập `taughtContent` (5–2000 ký tự), `homework` (≤ 1000 ký tự), `understandingLevel` (ô
+     chọn 1–5 bắt đầu rỗng), `tutorNote` (≤ 1000 ký tự); nếu tạo trực tiếp cần thêm ngày và giờ
+     bắt đầu/kết thúc (phải `≤ hiện tại`, `endTime > startTime`). Thành công → dải "Đã ghi nhận
+     buổi học và gửi phụ huynh xác nhận.", làm mới `["class-sessions", id]`.
+   - **Lên lịch / Sinh thêm lịch:** bấm "Sinh thêm 4 tuần lịch" → `POST .../sessions/generate` →
+     hiện số buổi mới tạo. Bấm "+ Lên lịch buổi" → chọn ngày giờ tương lai → `POST .../sessions/schedule`.
+   - **Đề nghị đổi lịch (FR-20):** chỉ bật ở buổi `Scheduled` trước giờ học ≥ 2 giờ và chưa có đề
+     nghị `Pending`.
+     - Nếu `myRescheduleCount === 0`: hộp thoại nhập giờ bắt đầu mới, giờ kết thúc mới và `reason`
+       (1–500 ký tự) → `POST /api/class-sessions/{sessionId}/reschedule-requests` → 201, thông báo
+       phụ huynh.
+     - Nếu `myRescheduleCount === 1`: hiển thị cảnh báo rõ "Bạn đã dùng 1 lượt đổi lịch cho buổi
+       này. Đề nghị lần thứ hai sẽ chuyển buổi học sang Đã hủy để hai bên tự sắp xếp lại." và yêu
+       cầu xác nhận qua `ConfirmDialog` (variant `danger`) trước khi gọi API.
+   - **Phản hồi đề nghị đổi lịch từ phụ huynh (`canRespond = true`):** `ConfirmDialog` "Chấp
+     nhận đổi buổi học sang <giờ mới>?" → `POST .../accept` hoặc "Từ chối đề nghị đổi lịch, giữ
+     nguyên giờ cũ?" → `POST .../reject`.
+   - **Hủy buổi đang khiếu nại (`canCancel = true`):** `ConfirmDialog` (variant `danger`) "Hủy
+     buổi học đang khiếu nại này? Buổi đã hủy sẽ không tính vào học phí." → `POST .../cancel`.
+5. **Điểm kiểm tra & Báo cáo tiến độ (S09-04):**
+   - **Nhập / sửa điểm (FR-21):** hộp thoại gồm `title` (2–150 ký tự), `testDate` (`yyyy-MM-dd`,
+     từ `startDate` đến hôm nay giờ VN), `score` (0–10, tối đa 2 chữ số thập phân), `targetScore`
+     (tùy chọn, 0–10), `note` (≤ 500 ký tự) → `POST .../assessments` hoặc `PUT /api/assessments/{aid}`.
+   - **Tạo báo cáo tiến độ (FR-22):** hộp thoại chọn `periodStart`, `periodEnd` (`startDate <=
+     periodStart <= periodEnd <= hôm nay`) và `tutorComment` (≤ 1000 ký tự) → `POST
+     .../progress-reports`. Không có nút xuất PDF (D17).
+6. *(Khối Đánh giá FR-27 bổ sung ở S10-06 sau khi có Docs S07-08 và BE S09-01.)*
+
+**Quy tắc liên quan** — BR-11 – BR-16; §2.5, §2.6 business-rules; D15, D17, D22, D27, D34, D35.
 
 ---
 
@@ -1117,6 +1322,153 @@ hoặc của người khác (404): `EmptyState` "Không tìm thấy tin." kèm n
 
 ---
 
+### SCR-PAR-06 — Lộ trình và buổi học
+
+- **Mục đích:** Phụ huynh xem danh sách lộ trình học của các con/học sinh, nhận biết lộ trình
+  đang chờ mình duyệt và đi tới màn hình theo dõi buổi học, tiến độ.
+- **Route:** `/parent/roadmaps` · **Vai trò:** Phụ huynh
+- **Yêu cầu:** FR-15, FR-16, FR-17 · UC-06 · AC-ROADMAP-03 … AC-ROADMAP-05
+- **API:** `GET /api/learning-roadmaps/mine?status=&page=&pageSize=` (đã có trên `develop`)
+
+**Bố cục**
+
+```text
+Lộ trình và buổi học
+Xem lộ trình gia sư đề xuất, theo dõi buổi học và tiến độ của từng học sinh.
+
+[1] ⚠ Có 1 lộ trình đang chờ bạn xem và duyệt.
+[2] ( Tất cả ) ( Chờ duyệt ) ( Đang học ) ( Nháp ) ( Đã kết thúc )
+
+[3] ┌──────────────────────────────────────────────────────────────────────┐
+    │ ● Chờ phụ huynh duyệt                     Cập nhật 05/12/2026 19:00 │
+    │ Toán · Học sinh Nguyễn Minh An (Lớp 11)                              │
+    │ Gia sư: Nguyễn Văn A · Bắt đầu 08/12/2026 · 200.000 ₫/buổi          │
+    │                                              ( Xem và duyệt lộ trình )│
+    ├──────────────────────────────────────────────────────────────────────┤
+    │ ● Đang học                                                           │
+    │ Tiếng Anh · Học sinh Nguyễn Minh Châu (Lớp 6)                        │
+    │ Gia sư: Lê Thị C · Bắt đầu 01/12/2026 · 180.000 ₫/buổi              │
+    │                                                     ( Xem chi tiết ) │
+    └──────────────────────────────────────────────────────────────────────┘
+[4] < 1 2 >
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Dải nhắc | Tông `warning`; hiện khi có lộ trình ở `PendingParent` trên danh sách đang xem (hoặc từ query kiểm đếm); bấm lọc nhanh tab `PendingParent` | `GET /api/learning-roadmaps/mine` |
+| 2 | Tab trạng thái | `Tất cả` (mặc định), `PendingParent` (Chờ duyệt), `Active` (Đang học), `Draft` (Nháp), `Ended` (Đã kết thúc); `aria-pressed` | — |
+| 3 | Danh sách | Mới cập nhật trước. Thẻ: nhãn trạng thái §2.5, `updatedAtUtc`; `subjectName`, `studentName`, `studentGradeLevel`; `counterpart.fullName`, `startDate`, `feePerSession`; nút sang SCR-PAR-07 (khi `Active`, thêm nút "Buổi học" sang `?tab=sessions` ở S08-05) | `GET /api/learning-roadmaps/mine` |
+| 4 | Phân trang | Server, 20/trang | — |
+
+**Trạng thái** — chưa có lộ trình nào: `EmptyState` "Chưa có lộ trình học nào. Sau khi bạn nhận
+gia sư chính thức, gia sư sẽ tạo lộ trình gửi bạn duyệt tại đây." kèm nút sang SCR-PAR-02. Tab
+không có lộ trình: "Không có lộ trình nào ở trạng thái này.".
+
+**Hành vi**
+
+1. Đổi tab → về trang 1.
+2. Cả thẻ bấm được trên điện thoại, sang `/parent/roadmaps/[id]` (SCR-PAR-07).
+
+**Quy tắc liên quan** — BR-11, BR-SCOPE-03; §2.5 business-rules; D24, D34.
+
+---
+
+### SCR-PAR-07 — Chi tiết lộ trình
+
+- **Mục đích:** Phụ huynh xem và duyệt hoặc yêu cầu sửa lộ trình do gia sư gửi; xác nhận hoặc
+  khiếu nại buổi học; đề nghị/phản hồi đổi lịch; theo dõi điểm số và báo cáo tiến độ.
+- **Route:** `/parent/roadmaps/[id]` (nhận `?tab=plan|sessions|progress`, mặc định `plan`) ·
+  **Vai trò:** Phụ huynh
+- **Yêu cầu:** FR-15–FR-23 · UC-06, UC-07, UC-08 · AC-ROADMAP-03 … AC-ROADMAP-05,
+  AC-ROADMAP-09, AC-SESSION-04, AC-SESSION-06 … AC-SESSION-08, AC-PROGRESS-03
+- **API:**
+  - `S07-05` (đã có): `GET /api/learning-roadmaps/{id}`, `POST /api/learning-roadmaps/{id}/approve`,
+    `POST /api/learning-roadmaps/{id}/request-changes`
+  - `S09-02`: `POST /api/learning-roadmaps/{id}/end` (chờ S09-02; trước đó ẩn nút kết thúc)
+  - `S08-05` (chờ S07-03): `GET /api/learning-roadmaps/{id}/sessions`,
+    `POST /api/class-sessions/{id}/confirm`, `POST /api/class-sessions/{id}/dispute`,
+    `POST /api/class-sessions/{id}/reschedule-requests`, `POST /api/reschedule-requests/{id}/accept`,
+    `POST /api/reschedule-requests/{id}/reject`
+  - `S10-07` (chờ S07-01, S08-01): `GET /api/learning-roadmaps/{id}/assessments`,
+    `GET /api/learning-roadmaps/{id}/progress-reports`
+
+**Bố cục**
+
+```text
+← Lộ trình và buổi học
+[1] Toán · Học sinh Nguyễn Minh An (Lớp 11)                 ● Chờ phụ huynh duyệt
+    Gia sư: Nguyễn Văn A · 📞 0912 345 678 · 200.000 ₫/buổi · Bắt đầu 08/12/2026
+[2] ⚠ Lộ trình đang chờ bạn duyệt.  [ ( Yêu cầu sửa )  ( Đồng ý lộ trình ) ]
+    (khi Active có nút ( Kết thúc lộ trình ))
+
+[3] ( Lộ trình & Kế hoạch )  ( Buổi học & Xác nhận )  ( Điểm số & Tiến độ )
+
+[4] Tab "Lộ trình & Kế hoạch" (S07-05)
+    - Chỉ đọc: mục tiêu, lịch học từng thứ + giờ, ghi chú lịch, học phí, ngày bắt đầu/kết thúc
+    - Kế hoạch theo tuần: từng tuần kèm trạng thái [✓ Đã dạy xong | ○ Chưa hoàn thành]
+
+[5] Tab "Buổi học & Xác nhận" (S08-05)
+    - Dải giải thích (D27): Xác nhận hoặc khiếu nại trong 48 giờ; quá 48 giờ hệ thống tự xác nhận.
+    - Lọc trạng thái: [ Tất cả ▾ ]
+    - Bảng (xl) / thẻ (< xl): Thời gian · Trạng thái · Nội dung đã dạy · Bài tập · Tiếp thu ·
+      Đổi lịch · Nút ( Xác nhận ) ( Khiếu nại ) ( Đề nghị đổi lịch ) ( Chấp nhận / Từ chối )
+
+[6] Tab "Điểm số & Tiến độ" (S10-07)
+    - Dải cảnh báo lệch tiến độ (FR-23, chỉ đọc)
+    - Biểu đồ tiến bộ điểm số + danh sách bài kiểm tra (chỉ đọc)
+    - Danh sách báo cáo tiến độ tuần/tùy chọn (chỉ đọc)
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Đầu trang | Tên môn, học sinh + lớp, nhãn trạng thái lộ trình; `relation.counterpart.fullName`, `phone`, hình thức, khu vực; `feePerSession`, `startDate`, `endDate`, `endedAtUtc` | `GET /api/learning-roadmaps/{id}` |
+| 2 | Dải duyệt / kết thúc | Khi `PendingParent`: nút "Yêu cầu sửa" và "Đồng ý lộ trình". Khi `Active`: nút "Kết thúc lộ trình" (chờ S09-02) | `POST .../approve`, `request-changes`, `end` |
+| 3 | Thanh tab | Ba tab (`plan`, `sessions`, `progress`), ghi vào query `?tab=` | — |
+| 4 | Tab Lộ trình & Kế hoạch | Chỉ đọc toàn bộ nội dung FR-16 và danh sách `planItems` FR-17 | — |
+| 5 | Tab Buổi học & Xác nhận | Danh sách buổi mới nhất trước; nút thao tác phụ huynh theo trạng thái buổi và `canConfirm`, `canDispute`, `rescheduleRequests` | `GET .../sessions`, `POST .../confirm`, `dispute`, `reschedule-requests`, `accept`/`reject` |
+| 6 | Tab Điểm số & Tiến độ | Chỉ đọc `scheduleStatus`, biểu đồ + danh sách `assessments`, danh sách `progressReports` | `GET .../assessments`, `GET .../progress-reports` |
+
+**Trạng thái** — 404: `EmptyState` "Không tìm thấy lộ trình." kèm nút về SCR-PAR-06. Lộ trình còn
+`Draft`: dải "Gia sư đang soạn lộ trình, bạn sẽ nhận thông báo khi gia sư gửi duyệt."; tab [5],
+[6] rỗng. Chưa có buổi học: "Chưa có buổi học nào được ghi nhận.". Chưa có điểm / báo cáo: "Gia
+sư chưa nhập bài kiểm tra nào." / "Chưa có báo cáo tiến độ nào.".
+
+**Hành vi**
+
+1. **Duyệt / yêu cầu sửa lộ trình (`PendingParent` — S07-05):**
+   - **Đồng ý:** `ConfirmDialog` (variant `primary`) "Đồng ý lộ trình học môn Toán với gia sư
+     Nguyễn Văn A? Lộ trình sẽ bắt đầu hoạt động và lên lịch buổi học." → `POST .../approve`.
+     Thành công → dải "Đã duyệt lộ trình. Hai bên có thể bắt đầu theo dõi buổi học.", làm mới
+     `["learning-roadmaps"]`.
+   - **Yêu cầu sửa:** hộp thoại nhập `feedback` bắt buộc 1–1000 ký tự, có bộ đếm (câu client:
+     "Góp ý từ 1 đến 1000 ký tự") → `POST .../request-changes`. Thành công → dải "Đã gửi yêu cầu
+     chỉnh sửa cho gia sư.". 409 (gia sư hoặc tab khác vừa đổi trạng thái) → hiện message, làm mới.
+2. **Kết thúc lộ trình (`Active` — S09-02):** như SCR-TUT-08 hành vi 3.
+3. **Xác nhận / khiếu nại buổi học (S08-05):**
+   - **Xác nhận (`canConfirm = true`):** `ConfirmDialog` (variant `primary`) "Xác nhận buổi học
+     ngày <dd/MM/yyyy HH:mm> đã diễn ra? Buổi đã hoàn thành sẽ được tính vào kỳ học phí tháng." →
+     `POST /api/class-sessions/{sessionId}/confirm`. Thành công → dải "Đã xác nhận buổi học.", làm
+     mới `["class-sessions", id]`.
+   - **Khiếu nại (`canDispute = true`):** hộp thoại nhập lý do `reason` bắt buộc 1–500 ký tự (câu
+     client: "Lý do khiếu nại từ 1 đến 500 ký tự") → `POST /api/class-sessions/{sessionId}/dispute`.
+     Thành công → dải "Đã gửi khiếu nại buổi học. Hãy trao đổi thêm với gia sư qua Tin nhắn.", làm
+     mới buổi học.
+4. **Đổi lịch & phản hồi đổi lịch (S08-05):** giống SCR-TUT-08 hành vi 4 (gồm cảnh báo khi
+   `myRescheduleCount === 1` rằng gửi lần hai sẽ chuyển buổi sang `Cancelled`, và các nút Chấp
+   nhận / Từ chối cho đề nghị `Pending` do gia sư gửi).
+5. **Điểm số & Tiến độ (S10-07):** chỉ đọc; sử dụng cùng biểu đồ cột thuần HTML/Tailwind và hàm
+   `formatScore`, `formatPercent`.
+6. *(Khối Đánh giá FR-27 bổ sung ở S10-06 sau khi có Docs S07-08 và BE S09-01.)*
+
+**Quy tắc liên quan** — BR-11, BR-15, BR-16; §2.5, §2.6 business-rules; D15, D17, D22, D27, D34,
+D35.
+
+---
+
 ## 8. Quản trị viên
 
 ### SCR-ADM-02 — Duyệt hồ sơ gia sư
@@ -1302,9 +1654,102 @@ xác thực." / "Chưa có yêu cầu nào bị từ chối."
 
 ---
 
+### SCR-ADM-05 — Báo cáo vi phạm
+
+- **Mục đích:** Quản trị viên tra cứu báo cáo vi phạm kèm minh chứng, lịch sử vi phạm và tin nhắn
+  hội thoại liên quan để yêu cầu bổ sung, bác bỏ hoặc kết luận và áp chế tài theo bậc D23 (và xem
+  cờ cảnh báo uy tín FR-29 khi bổ sung ở S11-07).
+- **Route:** `/admin/violations` · **Vai trò:** Admin
+- **Yêu cầu:** FR-30, FR-31 (FR-29 bổ sung ở S11-07) · UC-10 · AC-VIOLATION-06 … AC-VIOLATION-10
+- **API:** `GET /api/violation-reports?status=&category=&page=&pageSize=`,
+  `GET /api/violation-reports/{id}`,
+  `GET /api/violation-reports/{id}/messages?before=&beforeId=&limit=`,
+  `POST /api/violation-reports/{id}/request-evidence`, `POST /api/violation-reports/{id}/dismiss`,
+  `POST /api/violation-reports/{id}/resolve` (đã có trên `develop`, S06-01)
+
+**Bố cục**
+
+```text
+Báo cáo vi phạm
+[1] ( Báo cáo vi phạm )  ( Cờ cảnh báo uy tín — S11-07 )
+
+[2] Bậc chế tài D23: Lần 1 Ghi nhận · Lần 2 Cảnh cáo · Từ lần 3 Khóa tính năng 30–90 ngày ·
+    Nghiêm trọng: Khóa vĩnh viễn
+
+[3] ( Đã gửi 4 ) ( Cần bổ sung ) ( Đã xử lý ) ( Bác bỏ )   Loại: [ Tất cả ▾ ]  ( Làm mới )
+[4] ┌──────────────────┬─────────────┬──────────────┬─────────────────┬────────────┬─────────┐
+    │ Loại vi phạm     │ Người báo   │ Bị báo cáo   │ Gửi lúc         │ Trạng thái │         │
+    ├──────────────────┼─────────────┼──────────────┼─────────────────┼────────────┼─────────┤
+    │ Không đến buổi   │ Trần Thị B  │ Nguyễn Văn A │ 05/12/2026 09:00│ ● Đã gửi   │ ( Xem ) │
+    └──────────────────┴─────────────┴──────────────┴─────────────────┴────────────┴─────────┘
+[5] < 1 2 >
+
+[6] Hộp thoại "Chi tiết báo cáo vi phạm" (Modal size="xl")
+    ● Đã gửi · Không đến buổi học · Gửi 05/12/2026 09:00
+    Người báo cáo: Trần Thị B (Phụ huynh) · b@example.com · 0987654321
+    Bị báo cáo:    Nguyễn Văn A (Gia sư)  · a@example.com · 0912345678
+    Phiếu ứng tuyển: Toán · Tìm gia sư Toán 11 · Trạng thái: Mời dạy thử
+    Mô tả: ...
+    Minh chứng (2): [ảnh] anh-chup.jpg  |  bien-ban.pdf ( Mở tệp PDF )
+    [6a] Lịch sử người bị báo cáo: 1 vi phạm Đã xử lý trong 6 tháng gần nhất
+         - Các báo cáo khác · Các chế tài đã áp (nếu có)
+    [6b] Tin nhắn hội thoại của phiếu: ( Xem tin cũ hơn ) ...
+    [6c] Xử lý (chỉ hiện khi status = Submitted):
+         ( Yêu cầu bổ sung )  ( Bác bỏ )  ( Kết luận vi phạm & chế tài )
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Nhóm chính | "Báo cáo vi phạm" (S07-06) và "Cờ cảnh báo uy tín" (ẩn hoặc hiện giữ chỗ chờ S11-07 sau Docs S07-08 và BE S09-01) | — |
+| 2 | Thẻ nhắc bậc D23 | Ba/bốn mức chế tài cố định theo D23, BR-21 | — |
+| 3 | Tab trạng thái & lọc | 4 tab bắt buộc (API không có `All`): `Submitted` (mặc định, kèm `totalCount`), `NeedMoreEvidence`, `Resolved`, `Dismissed`; `aria-pressed`. Ô lọc `category`: "Tất cả" + 5 loại BR-20 | — |
+| 4 | Bảng / thẻ | `Submitted` cũ nhất trước; tab khác mới cập nhật trước. Hiện: loại (`category`), `reporterName`, `reportedUserName`, `createdAtUtc` (tab đã xử lý thêm `resolvedAtUtc`), nhãn `status`, nút "Xem" | `GET /api/violation-reports` |
+| 5 | Phân trang | Server, 20/trang | — |
+| 6 | Hộp thoại chi tiết | `reporter`, `reportedUser` (họ tên, vai trò, email, SĐT), `application`, `description` (`whitespace-pre-wrap`), `evidences[].url` (ảnh hiện thẳng, PDF mở tab mới), `evidenceRequest`, `supplementNote`, `resolution`, `handledByName`, `history` (`resolvedCountLast6Months`, `otherReports`, `sanctions`), `suggestedSanction`, danh sách tin nhắn hội thoại kèm nút "Xem tin cũ hơn" (`hasMore`) | `GET /api/violation-reports/{id}`, `GET /api/violation-reports/{id}/messages` |
+
+**Trạng thái** — rỗng theo tab: "Chưa có báo cáo vi phạm nào đang chờ xử lý." / "Chưa có báo cáo
+nào đang chờ bổ sung." / "Chưa có báo cáo nào đã xử lý." / "Chưa có báo cáo nào bị bác bỏ.". Chi
+tiết lỗi tải → `ErrorAlert` trong hộp thoại, nút "Thử lại". Hội thoại của phiếu chưa tồn tại hoặc
+chưa có tin nhắn → "Chưa có tin nhắn nào trong hội thoại của phiếu ứng tuyển này.".
+
+**Hành vi**
+
+1. Đổi tab trạng thái hoặc `category` → về trang 1. Khi gọi `GET /api/violation-reports`, luôn
+   truyền `status` cụ thể (không gửi rỗng hay `All`).
+2. **Xem tin cũ hơn trong [6b]:** giữ nguyên `before` + `beforeId` theo tin cũ nhất đang có để nối
+   tiếp tin nhắn lên phía trên (`GET .../messages?before=...&beforeId=...&limit=50`).
+3. **Yêu cầu bổ sung (`status === "Submitted"`):** mở ô nhập `message` bắt buộc 1–500 ký tự, có bộ
+   đếm (câu client: "Lời nhắn yêu cầu bổ sung từ 1 đến 500 ký tự") → `ConfirmDialog` "Gửi yêu cầu
+   bổ sung minh chứng cho người báo cáo?" → `POST .../request-evidence`.
+4. **Bác bỏ (`status === "Submitted"`):** mở ô nhập `reason` bắt buộc 1–500 ký tự (câu client: "Lý
+   do bác bỏ từ 1 đến 500 ký tự") → `ConfirmDialog` "Bác bỏ báo cáo vi phạm này? Chỉ người báo
+   cáo nhận thông báo kết quả." → `POST .../dismiss`.
+5. **Kết luận vi phạm & áp chế tài (`status === "Submitted"`):**
+   - Ô `resolution` bắt buộc 1–500 ký tự (câu client: "Kết luận xử lý từ 1 đến 500 ký tự").
+   - Ô chọn `sanctionType` mặc định chọn `suggestedSanction`, chỉ cho chọn giữa `suggestedSanction`
+     (ghi rõ "Theo bậc D23 — vi phạm lần thứ `resolvedCountLast6Months + 1` trong 6 tháng") và
+     `PermanentBan` ("Khóa vĩnh viễn — vi phạm nghiêm trọng").
+   - Khi chọn `FeatureLock`: hiện thêm ô số nguyên `lockDays` bắt buộc từ 30 đến 90 ngày (câu
+     client: "Số ngày khóa tính năng từ 30 đến 90 ngày"). Khi chọn loại khác thì không gửi
+     `lockDays`.
+   - Bấm "Xác nhận kết luận" → `ConfirmDialog` (variant `danger` nếu áp `FeatureLock` hoặc
+     `PermanentBan`) nêu rõ tên người bị xử lý và hiệu lực chế tài (riêng `PermanentBan` nhấn mạnh
+     tài khoản sẽ bị khóa đăng nhập vĩnh viễn) → `POST .../resolve`.
+6. Thành công cả ba thao tác → đóng hộp thoại, dải thành công, làm mới `["violation-reports"]` và
+   `["notifications"]`. 409 (Admin khác vừa xử lý) → hiện message, đóng hộp thoại, làm mới.
+7. Ảnh minh chứng tải lỗi → gọi lại `GET /api/violation-reports/{id}` để lấy URL ký mới (§4.5).
+
+**Quy tắc liên quan** — BR-10, BR-21, BR-22, BR-SCOPE-04, BR-SCOPE-06; §2.8 business-rules; D16,
+D23.
+
+---
+
 ### Màn hình Admin chưa viết
 
-SCR-ADM-01, SCR-ADM-05 — xem bảng §3.
+SCR-ADM-01 — xem bảng §3. (Phần cờ cảnh báo uy tín FR-29 của SCR-ADM-05 bổ sung ở S11-07 sau khi
+viết FR-29 ở S07-08.)
 
 ---
 

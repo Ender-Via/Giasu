@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -6,7 +6,9 @@ from sqlalchemy import (
     ARRAY,
     JSON,
     Boolean,
+    CheckConstraint,
     Computed,
+    Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -19,8 +21,10 @@ from sqlalchemy import (
     Uuid,
     text,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
+from app.core.wards import normalize_ward
 from app.db.base import Base
 
 TextArray = ARRAY(Text).with_variant(JSON(), "sqlite")
@@ -137,6 +141,14 @@ class TutorRequest(Base):
         Index("ix_tutor_requests_student_id", "student_id"),
         Index("ix_tutor_requests_subject_id", "subject_id"),
         Index("ix_tutor_requests_status_submitted", "status", "submitted_at"),
+        Index("ix_tutor_requests_status_reviewed", "status", "reviewed_at", "id"),
+        Index(
+            "ix_tutor_requests_recruiting_expiry_remind",
+            "expires_at",
+            "id",
+            postgresql_where=text("status = 'Recruiting' AND expiry_reminded_at IS NULL"),
+            sqlite_where=text("status = 'Recruiting' AND expiry_reminded_at IS NULL"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
@@ -152,6 +164,7 @@ class TutorRequest(Base):
     teaching_mode: Mapped[str] = mapped_column(Text)
     province: Mapped[str | None] = mapped_column(Text)
     ward: Mapped[str | None] = mapped_column(Text)
+    ward_key: Mapped[str | None] = mapped_column(Text)
     address: Mapped[str | None] = mapped_column(Text)
     sessions_per_week: Mapped[int] = mapped_column(SmallInteger)
     min_fee: Mapped[int] = mapped_column(Integer)
@@ -160,6 +173,7 @@ class TutorRequest(Base):
     status: Mapped[str] = mapped_column(Text, server_default="PendingReview")
     reject_reason: Mapped[str | None] = mapped_column(Text)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expiry_reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     reviewed_by: Mapped[UUID | None] = mapped_column(
         ForeignKey("users.id", name="fk_tutor_requests_reviewed_by", ondelete="RESTRICT")
@@ -173,12 +187,46 @@ class TutorRequest(Base):
     parent: Mapped[Parent] = relationship(foreign_keys=[parent_id], overlaps="student")
     reviewer: Mapped[User | None] = relationship(foreign_keys=[reviewed_by])
 
+    @validates("ward")
+    def set_ward_key(self, key: str, value: str | None) -> str | None:
+        self.ward_key = normalize_ward(value)
+        return value
+
+
+class SavedTutorRequest(Base):
+    __tablename__ = "saved_tutor_requests"
+    __table_args__ = (
+        Index("ix_saved_tutor_requests_tutor_saved", "tutor_id", "saved_at", "request_id"),
+        Index("ix_saved_tutor_requests_request_id", "request_id"),
+    )
+
+    tutor_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tutors.user_id", name="fk_saved_tutor_requests_tutor_id", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    request_id: Mapped[UUID] = mapped_column(
+        ForeignKey(
+            "tutor_requests.id", name="fk_saved_tutor_requests_request_id", ondelete="RESTRICT"
+        ),
+        primary_key=True,
+    )
+    saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    request: Mapped[TutorRequest] = relationship()
+
 
 class TutorApplication(Base):
     __tablename__ = "tutor_applications"
     __table_args__ = (
         Index("ix_tutor_applications_request_status", "request_id", "status"),
         Index("ix_tutor_applications_tutor_status", "tutor_id", "status"),
+        Index(
+            "ux_tutor_applications_request_hired",
+            "request_id",
+            unique=True,
+            postgresql_where=text("status = 'Hired'"),
+            sqlite_where=text("status = 'Hired'"),
+        ),
         Index(
             "ux_tutor_applications_open",
             "request_id",
@@ -207,8 +255,114 @@ class TutorApplication(Base):
     status: Mapped[str] = mapped_column(Text, server_default="Pending")
     trial_scheduled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     trial_note: Mapped[str | None] = mapped_column(Text)
+    decision_reason: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    request: Mapped[TutorRequest] = relationship()
+    profile: Mapped["TutorProfile"] = relationship()
+    tutor: Mapped[Tutor] = relationship()
+
+
+class LearningRoadmap(Base):
+    __tablename__ = "learning_roadmaps"
+    __table_args__ = (
+        UniqueConstraint("application_id", name="uq_learning_roadmaps_application_id"),
+        Index("ix_learning_roadmaps_tutor_updated", "tutor_id", "updated_at", "id"),
+        Index("ix_learning_roadmaps_parent_updated", "parent_id", "updated_at", "id"),
+        CheckConstraint(
+            "status IN ('Draft', 'PendingParent', 'Active', 'Ended')",
+            name="ck_learning_roadmaps_status",
+        ),
+        CheckConstraint("length(trim(goal)) BETWEEN 10 AND 1000", name="ck_learning_roadmaps_goal"),
+        CheckConstraint(
+            "fee_per_session BETWEEN 50000 AND 2000000 AND fee_per_session % 1000 = 0",
+            name="ck_learning_roadmaps_fee",
+        ),
+        CheckConstraint(
+            "end_date IS NULL OR end_date >= start_date", name="ck_learning_roadmaps_dates"
+        ),
+        CheckConstraint(
+            "schedule_note IS NULL OR length(trim(schedule_note)) BETWEEN 1 AND 500",
+            name="ck_learning_roadmaps_schedule_note",
+        ),
+        CheckConstraint(
+            "parent_feedback IS NULL OR length(trim(parent_feedback)) BETWEEN 1 AND 1000",
+            name="ck_learning_roadmaps_parent_feedback",
+        ),
+        CheckConstraint(
+            "CASE WHEN jsonb_typeof(schedule_slots) = 'array' "
+            "THEN jsonb_array_length(schedule_slots) BETWEEN 1 AND 7 ELSE false END",
+            name="ck_learning_roadmaps_schedule_slots",
+        ).ddl_if(dialect="postgresql"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    application_id: Mapped[UUID] = mapped_column(
+        ForeignKey(
+            "tutor_applications.id", name="fk_learning_roadmaps_application_id", ondelete="RESTRICT"
+        )
+    )
+    tutor_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tutors.user_id", name="fk_learning_roadmaps_tutor_id", ondelete="RESTRICT")
+    )
+    parent_id: Mapped[UUID] = mapped_column(
+        ForeignKey("parents.user_id", name="fk_learning_roadmaps_parent_id", ondelete="RESTRICT")
+    )
+    student_id: Mapped[UUID] = mapped_column(
+        ForeignKey("students.id", name="fk_learning_roadmaps_student_id", ondelete="RESTRICT")
+    )
+    subject_id: Mapped[int] = mapped_column(
+        SmallInteger,
+        ForeignKey("subjects.id", name="fk_learning_roadmaps_subject_id", ondelete="RESTRICT"),
+    )
+    goal: Mapped[str] = mapped_column(Text)
+    schedule_slots: Mapped[list[dict[str, str | int]]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql")
+    )
+    schedule_note: Mapped[str | None] = mapped_column(Text)
+    fee_per_session: Mapped[int] = mapped_column(Integer)
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(Text, server_default="Draft")
+    parent_feedback: Mapped[str | None] = mapped_column(Text)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    application: Mapped[TutorApplication] = relationship()
+    tutor: Mapped[Tutor] = relationship()
+    parent: Mapped[Parent] = relationship()
+    student: Mapped[Student] = relationship()
+    subject: Mapped[Subject] = relationship()
+    plan_items: Mapped[list["RoadmapPlanItem"]] = relationship(
+        order_by="RoadmapPlanItem.week_number"
+    )
+
+
+class RoadmapPlanItem(Base):
+    __tablename__ = "roadmap_plan_items"
+    __table_args__ = (
+        UniqueConstraint("roadmap_id", "week_number", name="uq_roadmap_plan_items_roadmap_week"),
+        CheckConstraint("week_number BETWEEN 1 AND 52", name="ck_roadmap_plan_items_week"),
+        CheckConstraint("planned_sessions BETWEEN 1 AND 7", name="ck_roadmap_plan_items_sessions"),
+        CheckConstraint(
+            "length(trim(planned_content)) BETWEEN 1 AND 1000",
+            name="ck_roadmap_plan_items_content",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    roadmap_id: Mapped[UUID] = mapped_column(
+        ForeignKey(
+            "learning_roadmaps.id", name="fk_roadmap_plan_items_roadmap_id", ondelete="RESTRICT"
+        )
+    )
+    week_number: Mapped[int] = mapped_column(SmallInteger)
+    planned_content: Mapped[str] = mapped_column(Text)
+    planned_sessions: Mapped[int] = mapped_column(SmallInteger)
+    is_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
 
 
 class AuditLog(Base):
@@ -409,3 +563,184 @@ class StudentVerification(Base):
 
     tutor: Mapped[Tutor] = relationship(foreign_keys=[tutor_id])
     reviewer: Mapped[User | None] = relationship(foreign_keys=[reviewed_by])
+
+
+class ViolationReport(Base):
+    __tablename__ = "violation_reports"
+    __table_args__ = (
+        Index("ix_violation_reports_reporter_created", "reporter_id", "created_at", "id"),
+        Index("ix_violation_reports_reported_user_id", "reported_user_id"),
+        Index("ix_violation_reports_status_created", "status", "created_at", "id"),
+        Index("ix_violation_reports_status_updated", "status", "updated_at", "id"),
+        Index(
+            "ix_violation_reports_reported_status_resolved",
+            "reported_user_id",
+            "status",
+            "resolved_at",
+        ),
+        Index(
+            "ux_violation_reports_active",
+            "reporter_id",
+            "application_id",
+            unique=True,
+            postgresql_where=text("status IN ('Submitted', 'NeedMoreEvidence')"),
+            sqlite_where=text("status IN ('Submitted', 'NeedMoreEvidence')"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    reporter_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_violation_reports_reporter_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    reported_user_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "users.id", name="fk_violation_reports_reported_user_id", ondelete="RESTRICT"
+        ),
+        nullable=False,
+    )
+    application_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "tutor_applications.id",
+            name="fk_violation_reports_application_id",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+    category: Mapped[str] = mapped_column(Text, nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(
+        Text, nullable=False, default="Submitted", server_default="Submitted"
+    )
+    evidence_request: Mapped[str | None] = mapped_column(Text, nullable=True)
+    supplement_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    resolution: Mapped[str | None] = mapped_column(Text, nullable=True)
+    handled_by: Mapped[UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_violation_reports_handled_by", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    reporter: Mapped[User] = relationship(foreign_keys=[reporter_id])
+    reported_user: Mapped[User] = relationship(foreign_keys=[reported_user_id])
+    handler: Mapped[User | None] = relationship(foreign_keys=[handled_by])
+    application: Mapped[TutorApplication] = relationship(foreign_keys=[application_id])
+    evidences: Mapped[list["ViolationEvidence"]] = relationship(
+        back_populates="report",
+        order_by="(ViolationEvidence.created_at, ViolationEvidence.id)",
+    )
+
+
+class ViolationEvidence(Base):
+    __tablename__ = "violation_evidences"
+    __table_args__ = (
+        Index("ix_violation_evidences_report_id", "report_id"),
+        Index("ux_violation_evidences_file_ref", "file_ref", unique=True),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    report_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "violation_reports.id", name="fk_violation_evidences_report_id", ondelete="RESTRICT"
+        ),
+        nullable=False,
+    )
+    file_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    file_name: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    report: Mapped[ViolationReport] = relationship(back_populates="evidences")
+
+
+class AccountSanction(Base):
+    __tablename__ = "account_sanctions"
+    __table_args__ = (
+        Index("ix_account_sanctions_user_created", "user_id", "created_at", "id"),
+        Index("ix_account_sanctions_user_type_locked_until", "user_id", "type", "locked_until"),
+        Index("ux_account_sanctions_report_id", "report_id", unique=True),
+        Index("ix_account_sanctions_created_by", "created_by"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_account_sanctions_user_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    report_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "violation_reports.id", name="fk_account_sanctions_report_id", ondelete="RESTRICT"
+        ),
+        nullable=False,
+    )
+    type: Mapped[str] = mapped_column(Text, nullable=False)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    created_by: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_account_sanctions_created_by", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+    report: Mapped[ViolationReport] = relationship(foreign_keys=[report_id])
+    creator: Mapped[User] = relationship(foreign_keys=[created_by])
+
+
+class Conversation(Base):
+    __tablename__ = "conversations"
+    __table_args__ = (
+        Index("ux_conversations_application_id", "application_id", unique=True),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    application_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "tutor_applications.id",
+            name="fk_conversations_application_id",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    application: Mapped[TutorApplication] = relationship(foreign_keys=[application_id])
+
+
+class Message(Base):
+    __tablename__ = "messages"
+    __table_args__ = (
+        Index("ix_messages_conversation_sent_at", "conversation_id", "sent_at", "id"),
+        Index("ix_messages_sender_id", "sender_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    conversation_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "conversations.id",
+            name="fk_messages_conversation_id",
+            ondelete="RESTRICT",
+        ),
+        nullable=False,
+    )
+    sender_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_messages_sender_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    conversation: Mapped[Conversation] = relationship(foreign_keys=[conversation_id])
+    sender: Mapped[User] = relationship(foreign_keys=[sender_id])

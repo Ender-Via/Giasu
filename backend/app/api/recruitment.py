@@ -6,17 +6,20 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_audit_log_service, require_roles
 from app.api.notifications import get_notification_service
+from app.api.tutor_search import SearchService
 from app.core.constants import ROLE_ADMIN, ROLE_PARENT, ROLE_TUTOR
 from app.core.recruitment_status import TutorRequestStatusName
 from app.db.session import get_db
 from app.repositories.recruitment import RecruitmentRepository
 from app.repositories.subjects import SubjectRepository
+from app.repositories.violation_reports import ViolationReportRepository
 from app.schemas.auth import CurrentUserResponse
 from app.schemas.common import ApiResponse
 from app.schemas.recruitment import (
     StudentResponse,
     StudentUpsertRequest,
     TutorRequestAdminResponse,
+    TutorRequestExtendResponse,
     TutorRequestPageResponse,
     TutorRequestPublicResponse,
     TutorRequestResponse,
@@ -40,7 +43,11 @@ def get_recruitment_service(
     audit: Annotated[AuditLogService, Depends(get_audit_log_service)],
 ) -> RecruitmentService:
     return RecruitmentService(
-        RecruitmentRepository(db), SubjectRepository(db), audit, notifications
+        RecruitmentRepository(db),
+        SubjectRepository(db),
+        audit,
+        notifications,
+        ViolationReportRepository(db),
     )
 
 
@@ -80,7 +87,11 @@ def list_requests(
 
 
 @router.get("/tutor-requests/{id}", tags=["Tutor Requests"])
-def get_request(id: UUID, user: RequestViewer, service: Service) -> ApiResponse[RequestDetail]:
+def get_request(
+    id: UUID, user: RequestViewer, service: Service, search: SearchService
+) -> ApiResponse[RequestDetail]:
+    if user.role == ROLE_TUTOR:
+        return ApiResponse[RequestDetail].ok(search.get_detail(user.userId, id))
     return ApiResponse[RequestDetail].ok(service.get_request(user, id))
 
 
@@ -103,3 +114,10 @@ def close_request(
     id: UUID, user: ParentUser, service: Service
 ) -> ApiResponse[TutorRequestResponse]:
     return ApiResponse[TutorRequestResponse].ok(service.close_request(user.userId, id))
+
+
+@router.post("/tutor-requests/{id}/extend", tags=["Tutor Requests"])
+def extend_request(
+    id: UUID, user: ParentUser, service: Service
+) -> ApiResponse[TutorRequestExtendResponse]:
+    return ApiResponse[TutorRequestExtendResponse].ok(service.extend_request(user.userId, id))
