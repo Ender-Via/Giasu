@@ -7,7 +7,7 @@ Yêu cầu chức năng theo module. Mã `FR-01`–`FR-36` **giữ nguyên** nh�
 đủ để code.
 
 **Viết dần theo sprint.** Mỗi module được viết chi tiết trước sprint backend của nó một sprint
-(thẻ `[Docs]` trong file kế hoạch). Module chưa viết chi tiết nằm ở §13: chỉ có mô tả từ biểu mẫu,
+(thẻ `[Docs]` trong file kế hoạch). Module chưa viết chi tiết nằm ở §17: chỉ có mô tả từ biểu mẫu,
 **chưa được code** cho tới khi có bản chi tiết.
 
 Khuôn mỗi FR:
@@ -641,21 +641,30 @@ Một **quan hệ dạy-học** là một phiếu `Hired` (BR-11). Mỗi quan h�
   - Xem: Gia sư và Phụ huynh của quan hệ; người khác → 404 "Không tìm thấy lộ trình.". Admin không
     có API lộ trình (BR-SCOPE-04).
   - Lộ trình `Active` không sửa nội dung (FR-16) trong MVP; chỉ đánh dấu kế hoạch tuần (FR-17).
-    Kết thúc lộ trình (`Active → Ended`) viết cùng module SESSION (S05).
+  - **Kết thúc lộ trình (`Active → Ended`):** Gia sư hoặc Phụ huynh của quan hệ gọi
+    `POST /api/learning-roadmaps/{id}/end`. Chỉ thực hiện khi lộ trình ở `Active` → khác thì 409
+    "Chỉ kết thúc được lộ trình đang học.". Trong cùng transaction: cập nhật có điều kiện
+    `Active → Ended`, đặt `ended_at = now`, `updated_at = now`; các buổi học của lộ trình còn ở
+    `Scheduled` tự chuyển sang `Cancelled` (các buổi `PendingConfirm`, `Disputed` giữ nguyên để
+    xử lý dứt điểm và tính học phí tháng cuối); ghi `audit_logs` cho lộ trình (và từng buổi tự
+    hủy nếu có); gửi thông báo `Roadmap` cho bên còn lại. Lộ trình `Ended` chỉ đọc (không ghi nhận
+    buổi học, đổi lịch, đánh dấu tuần, nhập điểm hay tạo báo cáo tiến độ mới; kỳ học phí của các
+    buổi `Completed` và đánh giá FR-27 vẫn thực hiện bình thường).
   - Thông báo: gửi → phụ huynh, link `/parent/roadmaps/{id}`; đồng ý, yêu cầu sửa → gia sư, link
-    `/tutor/roadmaps/{id}`.
+    `/tutor/roadmaps/{id}`; kết thúc → bên còn lại, link `/<vai-trò-bên-kia>/roadmaps/{id}`.
 - **API dự kiến:**
   - `GET /api/learning-roadmaps/mine?status=&page=&pageSize=` (Gia sư, Phụ huynh; mới cập nhật
     trước; mỗi dòng `id`, `status`, `applicationId`, `studentName`, `studentGradeLevel`,
     `subjectName`, `counterpart { fullName }`, `startDate`, `feePerSession`, `updatedAtUtc`).
-  - `GET /api/learning-roadmaps/{id}` (đủ trường FR-16, `planItems`, `parentFeedback`, khối
-    `relation` ở FR-16).
+  - `GET /api/learning-roadmaps/{id}` (đủ trường FR-16, `planItems`, `parentFeedback`, `endedAtUtc`,
+    khối `relation` ở FR-16).
   - `POST /api/learning-roadmaps` `{ applicationId, …trường FR-16, planItems }` → 201 ·
     `PUT /api/learning-roadmaps/{id}` · `POST .../{id}/submit` · `POST .../{id}/approve` ·
-    `POST .../{id}/request-changes` `{ feedback }`.
+    `POST .../{id}/request-changes` `{ feedback }` · `POST .../{id}/end` (S09-02) →
+    `{ id, status, endedAtUtc }`.
   - `GET /api/tutor-applications/mine` thêm `roadmapId` (hoặc `null`) cho phiếu `Hired`.
-- **Nghiệm thu:** AC-ROADMAP-01 … AC-ROADMAP-05, AC-ROADMAP-08 · **Màn hình:** SCR-TUT-07,
-  SCR-TUT-08, SCR-PAR-06, SCR-PAR-07 (viết ở S05).
+- **Nghiệm thu:** AC-ROADMAP-01 … AC-ROADMAP-05, AC-ROADMAP-08, AC-ROADMAP-09 · **Màn hình:**
+  SCR-TUT-07, SCR-TUT-08, SCR-PAR-06, SCR-PAR-07.
 
 ### FR-16 — Nội dung lộ trình
 - **Tác nhân:** Gia sư (nhập), Phụ huynh (xem) · **Ưu tiên:** Cao
@@ -790,26 +799,434 @@ Một **quan hệ dạy-học** là một phiếu `Hired` (BR-11). Mỗi quan h�
     nhất trước; tab khác mới cập nhật trước).
   - `GET /api/violation-reports/{id}` (Admin: thêm `reporter`, `reportedUser`, `application`,
     `history { resolvedCountLast6Months, otherReports, sanctions }`, `suggestedSanction`).
-  - `GET /api/violation-reports/{id}/messages?before=&limit=` (tin nhắn của hội thoại gắn với
-    phiếu, cùng khuôn FR-14, có thêm `senderName`).
+  - `GET /api/violation-reports/{id}/messages?before=&beforeId=&limit=` (tin nhắn của hội thoại gắn
+    với phiếu, cùng khuôn FR-14, có thêm `senderName`).
   - `POST /api/violation-reports/{id}/request-evidence` `{ message }` ·
     `POST .../{id}/dismiss` `{ reason }` ·
     `POST .../{id}/resolve` `{ resolution, sanctionType, lockDays? }` (`sanctionType`: `None`,
     `Warning`, `FeatureLock`, `PermanentBan`).
-- **Nghiệm thu:** AC-VIOLATION-06 … AC-VIOLATION-10 · **Màn hình:** SCR-ADM-05 (viết ở S05).
+- **Nghiệm thu:** AC-VIOLATION-06 … AC-VIOLATION-10 · **Màn hình:** SCR-ADM-05.
 
 ---
 
-## 13. Module chưa viết chi tiết
+## 13. Module SESSION — Buổi học, xác nhận và đổi lịch
+
+Mọi buổi học gắn với một lộ trình `LearningRoadmap` (D18: `ClassSession` / `class_sessions`,
+`RescheduleRequest` / `reschedule_requests`). Mọi chuyển trạng thái buổi học và phản hồi đổi lịch
+là cập nhật có điều kiện (`api-conventions.md` §2.1) và ghi `audit_logs` khi có người dùng thao tác.
+
+### FR-18 — Ghi nhận buổi học
+- **Tác nhân:** Gia sư · **Ưu tiên:** Cao
+- **Mô tả:** Hệ thống lên lịch các buổi học theo lộ trình `Active`, nhắc trước 24 giờ, và gia sư
+  ghi nhận nội dung đã dạy, bài tập về nhà, mức độ tiếp thu và nhận xét sau mỗi buổi học.
+- **Luồng chính:**
+  1. **Lên lịch buổi học (`Scheduled`):**
+     - Khi phụ huynh đồng ý lộ trình (`PendingParent → Active` ở FR-15, bổ sung ở S07-03), hệ
+       thống tự sinh các buổi `Scheduled` cho **4 tuần đầu tiên** (28 ngày từ `max(startDate, hôm nay)`
+       theo giờ Việt Nam, không vượt `endDate` nếu có) dựa theo `scheduleSlots` của lộ trình; có
+       thể gọi thêm `POST /api/learning-roadmaps/{id}/sessions/generate` để sinh nối 4 tuần tiếp
+       theo mà không tạo trùng khung giờ đã có.
+     - Ngoài ra, gia sư có thể chủ động lên lịch một buổi sắp tới (buổi bù / lịch bổ sung) qua
+       `POST /api/learning-roadmaps/{id}/sessions/schedule`.
+     - Trước giờ học **24 giờ**, tác vụ định kỳ nhắc lịch học gửi thông báo `Session` cho cả hai
+       bên (§16).
+  2. **Ghi nhận buổi học (`Scheduled → PendingConfirm`, hoặc ghi nhận trực tiếp):**
+     - Sau khi buổi `Scheduled` đã kết thúc (`scheduledEndAtUtc ≤ now`), gia sư ghi nhận nội dung
+       đã dạy, bài tập về nhà, mức tiếp thu (1–5) và nhận xét → `Scheduled → PendingConfirm`, đặt
+       `recorded_at = now`.
+     - Với buổi học đã dạy nhưng chưa được lên lịch trước, gia sư ghi nhận trực tiếp qua
+       `POST /api/learning-roadmaps/{id}/sessions` → tạo buổi mới ở `PendingConfirm`, `recorded_at
+       = now`.
+  3. Phụ huynh nhận thông báo `Session` (link `/parent/roadmaps/{roadmapId}?tab=sessions`) để xác
+     nhận buổi học (FR-19).
+- **Quy tắc:** BR-13, BR-14; §2.6 business-rules; D15, D18.
+- **Phân quyền & phạm vi:**
+  - Xem danh sách buổi học (`GET /api/learning-roadmaps/{id}/sessions`): Gia sư và Phụ huynh của
+    lộ trình (Admin → 403; người ngoài → 404 "Không tìm thấy lộ trình.").
+  - Lên lịch / sinh lịch / ghi nhận buổi học: chỉ Gia sư của lộ trình (Phụ huynh, Admin → 403;
+    ngoài phạm vi → 404 "Không tìm thấy lộ trình." / "Không tìm thấy buổi học.").
+  - Lộ trình không ở `Active` → 409 "Chỉ thao tác buổi học cho lộ trình đang học." (BR-13).
+  - Lên lịch buổi sắp tới (`POST .../sessions/schedule`): `scheduledStartAtUtc > now`,
+    `scheduledEndAtUtc > scheduledStartAtUtc`, ngày theo giờ Việt Nam `≥ roadmap.startDate` (và
+    `≤ roadmap.endDate` nếu có) → sai thì 400. Trùng khung giờ với một buổi không `Cancelled` đã
+    có của lộ trình → 409 "Khung giờ này trùng với một buổi học khác của lộ trình.".
+  - Ghi nhận trực tiếp (`POST .../sessions`): `scheduledEndAtUtc > scheduledStartAtUtc`, ngày bắt
+    đầu theo giờ Việt Nam `≥ roadmap.startDate`, `scheduledEndAtUtc ≤ now` (sai → 400 "Không thể
+    ghi nhận buổi học ở tương lai.", BR-14). Trùng khung giờ với buổi không `Cancelled` → 409.
+  - Ghi nhận buổi đã lên lịch (`POST /api/class-sessions/{id}/record`): buổi phải ở `Scheduled` →
+    khác thì 409 "Chỉ ghi nhận được buổi học ở trạng thái Đã lên lịch."; nếu buổi chưa kết thúc
+    (`scheduledEndAtUtc > now`) → 409 "Buổi học chưa kết thúc, chưa thể ghi nhận.".
+  - Dữ liệu nội dung buổi học (sai → 400, `errors` từng trường):
+    - `taughtContent`: bắt buộc, 5–2000 ký tự sau khi bỏ khoảng trắng hai đầu.
+    - `homework`: không bắt buộc, ≤ 1000 ký tự sau khi bỏ khoảng trắng hai đầu.
+    - `understandingLevel`: bắt buộc, số nguyên 1–5 (1 = Rất yếu … 5 = Rất tốt; BR-14).
+    - `tutorNote`: không bắt buộc, ≤ 1000 ký tự sau khi bỏ khoảng trắng hai đầu.
+  - `status`, `recorded_at`, `confirmed_at`, `reminder_sent_at` do server đặt (CC-04). Không có xóa
+    buổi học (CC-05).
+- **API dự kiến:**
+  - `GET /api/learning-roadmaps/{id}/sessions?status=&page=&pageSize=` → `{ items, page, pageSize,
+    totalCount }` (sắp `scheduledStartAtUtc` giảm dần; mỗi dòng `id`, `roadmapId`,
+    `scheduledStartAtUtc`, `scheduledEndAtUtc`, `status`, `taughtContent`, `homework`,
+    `understandingLevel`, `tutorNote`, `recordedAtUtc`, `confirmedAtUtc`, `disputeReason`,
+    `canRecord`, `canConfirm`, `canDispute`, `canCancel`, `myRescheduleCount`,
+    `rescheduleRequests[]`).
+  - `POST /api/learning-roadmaps/{id}/sessions/generate` → 200 `{ createdCount }` ·
+    `POST /api/learning-roadmaps/{id}/sessions/schedule` `{ scheduledStartAtUtc,
+    scheduledEndAtUtc }` → 201 · `POST /api/learning-roadmaps/{id}/sessions` `{
+    scheduledStartAtUtc, scheduledEndAtUtc, taughtContent, homework?, understandingLevel, tutorNote? }`
+    → 201 · `POST /api/class-sessions/{id}/record` `{ taughtContent, homework?, understandingLevel,
+    tutorNote? }` → 200.
+- **Nghiệm thu:** AC-SESSION-01 … AC-SESSION-03, AC-SESSION-09, AC-SESSION-10 · **Màn hình:**
+  SCR-TUT-07, SCR-TUT-08, SCR-PAR-06, SCR-PAR-07.
+
+### FR-19 — Xác nhận và khiếu nại buổi học
+- **Tác nhân:** Phụ huynh (xác nhận, khiếu nại), Hệ thống (tự xác nhận sau 48 giờ), Gia sư (hủy buổi
+  đang khiếu nại) · **Ưu tiên:** Cao
+- **Mô tả:** Phụ huynh xác nhận buổi học đã diễn ra để làm căn cứ tính học phí hoặc khiếu nại khi
+  chưa khớp thực tế; quá 48 giờ hệ thống tự xác nhận.
+- **Luồng chính:**
+  1. Buổi học ở `PendingConfirm`: phụ huynh chọn **Xác nhận hoàn thành** → `PendingConfirm →
+     Completed`, đặt `confirmed_at = now`, gửi `Session` cho gia sư. Chỉ buổi `Completed` mới
+     được tính vào kỳ học phí (D27, NFR-03).
+  2. Hoặc phụ huynh chọn **Khiếu nại** kèm lý do → `PendingConfirm → Disputed`, gửi `Session` cho
+     gia sư để hai bên trao đổi qua chat (FR-14).
+  3. Giải quyết buổi `Disputed`: hai bên thống nhất được thì phụ huynh xác nhận lại
+     (`Disputed → Completed`); nếu buổi đó không hợp lệ / không diễn ra, gia sư hủy buổi
+     (`Disputed → Cancelled`), hai bên có thể gửi báo cáo vi phạm (FR-30) nếu còn tranh chấp.
+  4. Nếu sau **48 giờ** kể từ lúc ghi nhận (và không sớm hơn 48 giờ sau `scheduledEndAtUtc`, D27)
+     mà buổi vẫn ở `PendingConfirm`, tác vụ định kỳ tự chuyển `PendingConfirm → Completed` (§16).
+- **Quy tắc:** §2.6 business-rules; BR-SCOPE-02, BR-SCOPE-03; D15, D27; NFR-03.
+- **Phân quyền & phạm vi:**
+  - Xác nhận (`confirm`), khiếu nại (`dispute`): chỉ Phụ huynh của lộ trình (Gia sư, Admin → 403;
+    người ngoài → 404 "Không tìm thấy buổi học.").
+  - Xác nhận: buổi phải ở `PendingConfirm` hoặc `Disputed` → khác thì 409 "Chỉ xác nhận được buổi
+    học đang chờ xác nhận hoặc đang khiếu nại.". Khi xác nhận lại từ `Disputed`, xóa
+    `dispute_reason`.
+  - Khiếu nại: buổi phải ở `PendingConfirm` → khác thì 409 "Chỉ khiếu nại được buổi học đang chờ
+    xác nhận.". `reason` bắt buộc, 1–500 ký tự sau khi bỏ khoảng trắng hai đầu (sai → 400).
+  - Hủy buổi khiếu nại (`cancel`): chỉ Gia sư của lộ trình, chỉ khi buổi ở `Disputed` → khác thì
+    409 "Chỉ hủy được buổi học đang khiếu nại.". Không hủy được buổi đã `Completed`.
+  - `confirmed_at` do server đặt (CC-04); ghi `audit_logs` cho mọi chuyển trạng thái do người dùng
+    thực hiện.
+  - Thông báo `Session`: xác nhận, khiếu nại → gửi Gia sư (link `/tutor/roadmaps/{roadmapId}?tab=sessions`);
+    hủy buổi khiếu nại → gửi Phụ huynh (link `/parent/roadmaps/{roadmapId}?tab=sessions`).
+- **API dự kiến:**
+  - `POST /api/class-sessions/{id}/confirm` → 200 `{ id, status, confirmedAtUtc }` ·
+    `POST /api/class-sessions/{id}/dispute` `{ reason }` → 200 `{ id, status, disputeReason }` ·
+    `POST /api/class-sessions/{id}/cancel` → 200 `{ id, status }`.
+- **Nghiệm thu:** AC-SESSION-04 … AC-SESSION-06, AC-SESSION-10 · **Màn hình:** SCR-TUT-08,
+  SCR-PAR-06, SCR-PAR-07.
+
+### FR-20 — Đổi lịch buổi học
+- **Tác nhân:** Gia sư, Phụ huynh · **Ưu tiên:** Cao
+- **Mô tả:** Trước giờ học ít nhất 2 giờ, mỗi bên được đề nghị đổi lịch tối đa 1 lần cho một buổi;
+  bên còn lại chấp nhận hoặc từ chối; nếu một bên cần đổi lần thứ hai thì buổi học bị hủy.
+- **Luồng chính:**
+  1. Trên buổi `Scheduled` của lộ trình `Active`, một bên gửi đề nghị đổi lịch gồm giờ bắt đầu mới,
+     giờ kết thúc mới và lý do → tạo `RescheduleRequest` ở `Pending`, gửi `Session` cho bên còn lại.
+  2. Bên còn lại phản hồi:
+     - **Chấp nhận:** đề nghị `Pending → Accepted`, cập nhật `scheduled_start_at`,
+       `scheduled_end_at` của buổi theo giờ mới, xóa `reminder_sent_at = null` để nhắc lại trước
+       24 giờ theo lịch mới; gửi `Session` cho người đề nghị.
+     - **Từ chối:** đề nghị `Pending → Rejected`, giữ nguyên giờ học cũ; gửi `Session` cho người
+       đề nghị.
+  3. **Đổi lần thứ hai (D22):** bên đã từng gửi 1 đề nghị (đã `Accepted` hoặc `Rejected`) nếu tiếp
+     tục gửi đề nghị đổi lịch cho chính buổi đó (khi vẫn còn ≥ 2 giờ trước giờ học), hệ thống không
+     tạo `RescheduleRequest` thứ hai mà chuyển thẳng buổi học `Scheduled → Cancelled` và báo cho bên
+     còn lại để hai bên tự sắp xếp lại.
+- **Quy tắc:** BR-15; §2.6 business-rules; D22; NFR-03.
+- **Phân quyền & phạm vi:**
+  - Gửi đề nghị và phản hồi: chỉ Gia sư hoặc Phụ huynh của lộ trình (Admin → 403; ngoài phạm vi →
+    404 "Không tìm thấy buổi học." / "Không tìm thấy đề nghị đổi lịch.").
+  - Kiểm tra khi gửi đề nghị (`POST /api/class-sessions/{id}/reschedule-requests`), theo thứ tự:
+    1. Validation body (400): `proposedStartAtUtc > now`, `proposedEndAtUtc > proposedStartAtUtc`,
+       ngày đề xuất theo giờ Việt Nam `≥ roadmap.startDate` (và `≤ roadmap.endDate` nếu có),
+       `reason` bắt buộc 1–500 ký tự sau khi bỏ khoảng trắng hai đầu.
+    2. Lộ trình phải `Active` và buổi phải `Scheduled` → khác thì 409 "Chỉ đổi lịch được buổi học
+       Đã lên lịch của lộ trình đang học.".
+    3. Buổi không được đang có đề nghị `Pending` nào → có thì 409 "Buổi học đang có đề nghị đổi
+       lịch chờ phản hồi.".
+    4. Phải gửi trước `scheduledStartAtUtc` ít nhất 2 giờ (`scheduledStartAtUtc - now < 2 giờ` →
+       409 "Chỉ đề nghị đổi lịch trước giờ học ít nhất 2 giờ.", BR-15).
+    5. Khung giờ đề xuất không trùng buổi không `Cancelled` khác của lộ trình (trừ chính buổi này)
+       → trùng thì 409 "Khung giờ đề xuất trùng với một buổi học khác của lộ trình.".
+    6. Trong transaction khóa dòng `class_sessions` (`SELECT … FOR UPDATE`): chưa có đề nghị của
+       người gọi → tạo `RescheduleRequest` `Pending` (201); đã có 1 đề nghị trước đó → chuyển buổi
+       `Scheduled → Cancelled`, ghi `audit_logs`, gửi thông báo `Session` cho bên còn lại (200).
+  - Phản hồi đề nghị (`accept` / `reject`):
+    - Người tự gửi đề nghị **không** được tự phản hồi → 403 "Chỉ bên còn lại mới có quyền phản hồi
+      đề nghị đổi lịch.".
+    - Đề nghị phải `Pending` và buổi vẫn `Scheduled` → khác thì 409 "Đề nghị đổi lịch đã được xử
+      lý trước đó.". Khi `accept`, kiểm tra lại khung giờ đề xuất còn ở tương lai và không trùng
+      buổi khác → trùng thì 409.
+    - Cập nhật có điều kiện + ghi `audit_logs`; thông báo `Session` cho người đề nghị.
+- **API dự kiến:**
+  - `POST /api/class-sessions/{id}/reschedule-requests` `{ proposedStartAtUtc, proposedEndAtUtc,
+    reason }` → 201 `{ outcome: "Pending", sessionStatus: "Scheduled", request }` hoặc 200 `{
+    outcome: "SessionCancelled", sessionStatus: "Cancelled", request: null }`.
+  - `POST /api/reschedule-requests/{id}/accept` → 200 `{ id, status: "Accepted", sessionStatus,
+    scheduledStartAtUtc, scheduledEndAtUtc }` ·
+    `POST /api/reschedule-requests/{id}/reject` → 200 `{ id, status: "Rejected", sessionStatus }`.
+- **Nghiệm thu:** AC-SESSION-07, AC-SESSION-08, AC-SESSION-10 · **Màn hình:** SCR-TUT-08,
+  SCR-PAR-07.
+
+---
+
+## 14. Module PROGRESS — Kiểm tra, báo cáo tiến độ và cảnh báo
+
+### FR-21 — Bài kiểm tra và nhập điểm
+- **Tác nhân:** Gia sư (tạo, sửa, xem), Phụ huynh (xem) · **Ưu tiên:** Cao
+- **Mô tả:** Gia sư tạo bản ghi bài kiểm tra ngắn và nhập điểm theo thang 0–10 để hai bên theo dõi
+  tiến bộ điểm số của học sinh so với mục tiêu.
+- **Luồng chính:**
+  1. Trên chi tiết lộ trình `Active`, gia sư nhập tên bài kiểm tra, ngày kiểm tra, điểm đạt được,
+     điểm mục tiêu (tùy chọn) và nhận xét → hệ thống lưu `Assessment`.
+  2. Gia sư có thể chỉnh sửa bài kiểm tra đã nhập khi lộ trình còn `Active`.
+  3. Gia sư và phụ huynh xem danh sách bài kiểm tra sắp theo ngày kiểm tra tăng dần kèm biểu đồ
+     so sánh điểm thực tế với điểm mục tiêu trên màn hình chi tiết lộ trình.
+- **Quy tắc:** BR-16; D18; CC-05.
+- **Phân quyền & phạm vi:**
+  - Xem danh sách (`GET /api/learning-roadmaps/{id}/assessments`): Gia sư và Phụ huynh của lộ
+    trình (Admin → 403; ngoài phạm vi → 404 "Không tìm thấy lộ trình.").
+  - Tạo (`POST`), sửa (`PUT`): chỉ Gia sư của lộ trình (Phụ huynh, Admin → 403; ngoài phạm vi →
+    404 "Không tìm thấy lộ trình." / "Không tìm thấy bài kiểm tra.").
+  - Lộ trình phải `Active` khi tạo hoặc sửa → khác thì 409 "Chỉ nhập điểm kiểm tra cho lộ trình
+    đang học.".
+  - Validation (sai → 400, `errors` từng trường):
+    - `title`: bắt buộc, 2–150 ký tự sau khi bỏ khoảng trắng hai đầu.
+    - `testDate`: bắt buộc `yyyy-MM-dd`, từ `roadmap.startDate` đến `hôm nay` theo giờ Việt Nam
+      (không nhập bài kiểm tra ở tương lai hoặc trước ngày bắt đầu lộ trình).
+    - `score`: bắt buộc, số `0 ≤ score ≤ 10`, tối đa **2 chữ số thập phân** (BR-16).
+    - `targetScore`: không bắt buộc; có thì `0 ≤ targetScore ≤ 10`, tối đa 2 chữ số thập phân.
+    - `note`: không bắt buộc, ≤ 500 ký tự sau khi bỏ khoảng trắng hai đầu.
+  - Không có thao tác xóa bài kiểm tra (CC-05).
+- **API dự kiến:**
+  - `GET /api/learning-roadmaps/{id}/assessments` → `{ items: [{ id, roadmapId, title, testDate,
+    score, targetScore, note, createdAtUtc, updatedAtUtc }], summary: { count, averageScore,
+    latestScore, latestTargetScore } }` (sắp `testDate` tăng dần, rồi `createdAtUtc` tăng dần).
+  - `POST /api/learning-roadmaps/{id}/assessments` `{ title, testDate, score, targetScore?, note? }`
+    → 201 · `PUT /api/assessments/{id}` `{ title, testDate, score, targetScore?, note? }` → 200.
+- **Nghiệm thu:** AC-PROGRESS-01 … AC-PROGRESS-03 · **Màn hình:** SCR-TUT-08, SCR-PAR-07.
+
+### FR-22 — Tổng hợp báo cáo tiến độ
+- **Tác nhân:** Hệ thống (tự động hằng tuần), Gia sư (tạo thêm theo khoảng ngày), Phụ huynh (xem)
+  · **Ưu tiên:** Trung bình
+- **Mô tả:** Hệ thống tự tổng hợp báo cáo tiến độ vào Chủ nhật hằng tuần cho mỗi lộ trình đang học;
+  gia sư có thể tạo thêm báo cáo theo khoảng ngày tùy chọn và kèm nhận xét gửi phụ huynh.
+- **Luồng chính:**
+  1. **Tự động hằng tuần (D15, D35):** vào Chủ nhật hằng tuần, worker tổng hợp báo cáo cho tuần
+     từ Thứ Hai (`period_start`) đến Chủ nhật (`period_end`) của mọi lộ trình `Active` có
+     `start_date ≤ period_end`, lưu `ProgressReport` (`is_auto = true`) và gửi thông báo
+     `Progress` cho phụ huynh.
+  2. **Gia sư tạo theo khoảng ngày tùy chọn:** gia sư chọn `periodStart`, `periodEnd` và nhập nhận
+     xét (tùy chọn) → server tự tính toàn bộ số liệu, lưu `ProgressReport` (`is_auto = false`) và
+     gửi thông báo `Progress` cho phụ huynh.
+  3. Gia sư và phụ huynh xem lịch sử báo cáo tiến độ của lộ trình. Không có xuất PDF trong MVP
+     (D17).
+- **Quy tắc:** D15, D17 (bỏ xuất PDF SSD-43), D18, D35; CC-04; NFR-03.
+- **Công thức server tự tính cho `[periodStart, periodEnd]` (CC-04, không nhận từ client):**
+  - `sessionsCompleted`: số buổi `ClassSession` của lộ trình ở trạng thái `Completed` có ngày bắt
+    đầu (`scheduled_start_at` theo giờ Việt Nam) thuộc `[periodStart, periodEnd]`.
+  - `planCompletionPercent`: `(số mục RoadmapPlanItem có is_done = true / tổng số mục
+    RoadmapPlanItem của lộ trình) × 100`, làm tròn 1 chữ số thập phân.
+  - `averageScore`: trung bình `score` của các `Assessment` thuộc lộ trình có `test_date` thuộc
+    `[periodStart, periodEnd]` (làm tròn 2 chữ số thập phân); không có bài kiểm tra nào trong
+    khoảng ngày thì `null`.
+  - `isBehindSchedule`: `true` nếu lộ trình đang bị lệch tiến độ theo điều kiện FR-23 tại thời
+    điểm tổng hợp, ngược lại `false`.
+- **Phân quyền & phạm vi:**
+  - Xem (`GET /api/learning-roadmaps/{id}/progress-reports`): Gia sư và Phụ huynh của lộ trình
+    (Admin → 403; ngoài phạm vi → 404 "Không tìm thấy lộ trình.").
+  - Tạo tay (`POST`): chỉ Gia sư của lộ trình (Phụ huynh, Admin → 403); lộ trình phải `Active` →
+    khác thì 409 "Chỉ tạo báo cáo tiến độ cho lộ trình đang học.".
+  - Validation (400): `periodStart` và `periodEnd` dạng `yyyy-MM-dd`, `roadmap.startDate ≤
+    periodStart ≤ periodEnd ≤ hôm nay` (giờ Việt Nam); `tutorComment` không bắt buộc, ≤ 1000 ký
+    tự sau khi bỏ khoảng trắng hai đầu.
+  - Báo cáo tuần tự động: chống tạo trùng bằng unique index `(roadmap_id, period_start,
+    period_end) WHERE is_auto` (NFR-03).
+  - Thông báo `Progress`: gửi cho Phụ huynh với link `/parent/roadmaps/{roadmapId}?tab=progress`.
+- **API dự kiến:**
+  - `GET /api/learning-roadmaps/{id}/progress-reports?page=&pageSize=` → `{ items: [{ id,
+    roadmapId, periodStart, periodEnd, sessionsCompleted, planCompletionPercent, averageScore,
+    isBehindSchedule, tutorComment, isAuto, generatedAtUtc }], page, pageSize, totalCount,
+    scheduleStatus: { isBehindSchedule, overdueWeeks, lagWeeks } }` (sắp `periodEnd` giảm dần,
+    rồi `generatedAtUtc` giảm dần).
+  - `POST /api/learning-roadmaps/{id}/progress-reports` `{ periodStart, periodEnd, tutorComment? }`
+    → 201.
+- **Nghiệm thu:** AC-PROGRESS-04 … AC-PROGRESS-06 · **Màn hình:** SCR-TUT-08, SCR-PAR-07.
+
+### FR-23 — Cảnh báo lệch tiến độ
+- **Tác nhân:** Hệ thống (worker định kỳ) · **Ưu tiên:** Trung bình
+- **Mô tả:** Hệ thống phát hiện các mục kế hoạch tuần đã quá hạn từ 2 tuần trở lên nhưng chưa được
+  đánh dấu hoàn thành và gửi cảnh báo cho cả gia sư và phụ huynh.
+- **Điều kiện lệch tiến độ (D35):**
+  - Với lộ trình `Active`, tuần thứ `k` (`week_number`) kết thúc vào ngày `start_date + k × 7 − 1`.
+  - Mục `RoadmapPlanItem` có `is_done = false` được coi là **lệch ≥ 2 tuần** khi ngày hiện tại
+    theo giờ Việt Nam `today_vn ≥ start_date + (k × 7 + 14)` (tức đã trôi qua trọn 14 ngày sau
+    khi tuần thứ `k` kết thúc).
+  - `lagWeeks`: số tuần chậm lớn nhất trong các mục chưa hoàn thành (`floor((today_vn −
+    week_end) / 7)`), `0` nếu chưa mục nào quá ≥ 2 tuần.
+- **Luồng chính:**
+  1. Tác vụ định kỳ (§16) quét các lộ trình `Active` có mục `RoadmapPlanItem` thỏa `is_done = false`,
+     `behind_alerted_at IS NULL` và điều kiện quá ≥ 2 tuần ở trên.
+  2. Với mỗi lộ trình có ít nhất một mục mới vượt ngưỡng: đặt `behind_alerted_at = now` cho các mục
+     quá hạn đó và gửi **một** thông báo `Progress` cho Gia sư (link
+     `/tutor/roadmaps/{roadmapId}?tab=progress`) và **một** thông báo `Progress` cho Phụ huynh
+     (link `/parent/roadmaps/{roadmapId}?tab=progress`), nêu rõ các tuần đang chậm.
+  3. Trên giao diện chi tiết lộ trình, trường `scheduleStatus` trong API báo cáo tiến độ tính trực
+     tiếp từ `planItems` để hiển thị dải cảnh báo ngay cả trước khi tác vụ tuần chạy.
+- **Quy tắc:** D15, D35; §4 business-rules.
+- **Phân quyền & phạm vi:** Chỉ do hệ thống quét và tính (không có API kích hoạt cảnh báo riêng từ
+  client); mỗi mục kế hoạch quá hạn chỉ kích hoạt cảnh báo một lần (`behind_alerted_at`).
+- **API dự kiến:** Trường `scheduleStatus { isBehindSchedule, overdueWeeks, lagWeeks }` trong
+  `GET /api/learning-roadmaps/{id}/progress-reports` và `isBehindSchedule` trên từng báo cáo.
+- **Nghiệm thu:** AC-PROGRESS-07 · **Màn hình:** SCR-TUT-08, SCR-PAR-07.
+
+---
+
+## 15. Module TUITION — Học phí và thanh toán
+
+Học phí áp dụng mô hình **trả sau theo tháng** (D28). Không có cổng thanh toán trực tuyến trong MVP
+(D14) và phần hoàn học phí trả trước không áp dụng (CR D28).
+
+### FR-24 — Tổng hợp kỳ học phí theo tháng
+- **Tác nhân:** Hệ thống (tự động ngày 1 hằng tháng), Phụ huynh & Gia sư (xem) · **Ưu tiên:** Cao
+- **Mô tả:** Vào ngày 1 hằng tháng, hệ thống tổng hợp các buổi học đã hoàn thành của tháng trước
+  cho từng lộ trình để tạo một kỳ học phí với hạn thanh toán là ngày 7.
+- **Luồng chính:**
+  1. Từ ngày 1 của tháng mới (theo giờ Việt Nam), tác vụ định kỳ tổng hợp cho tháng liền trước
+     (`period_month` = ngày 1 của tháng trước, ví dụ ngày 01/12/2026 tổng hợp kỳ `2026-11-01`).
+  2. Với mỗi lộ trình (`Active` hoặc `Ended`) chưa có kỳ học phí cho `period_month`: đếm
+     `session_count` = số buổi `ClassSession` thuộc lộ trình có `status = 'Completed'` và
+     `scheduled_start_at` (theo giờ Việt Nam) nằm trong tháng đó.
+  3. Nếu `session_count ≥ 1`: tạo `TuitionInvoice` với `amount = session_count ×
+     roadmap.fee_per_session`, `due_date` = ngày 7 của tháng hiện tại (`2026-12-07`), `status =
+     'Unpaid'`; gửi thông báo `Tuition` cho Phụ huynh (`/parent/payments`) và Gia sư
+     (`/tutor/tuition`). Nếu `session_count = 0` thì không tạo kỳ.
+  4. Phụ huynh và gia sư xem danh sách và chi tiết từng kỳ học phí kèm danh sách buổi `Completed`
+     được tính công trong kỳ.
+- **Quy tắc:** BR-17; §2.7 business-rules; D15, D27, D28; NFR-03.
+- **Phân quyền & phạm vi:**
+  - Xem danh sách (`GET /api/tuition-invoices/mine`), chi tiết (`GET /api/tuition-invoices/{id}`):
+    chỉ Phụ huynh và Gia sư của lộ trình (Admin → 403, Admin chỉ xem số liệu tổng hợp ở FR-33;
+    kỳ của người khác → 404 "Không tìm thấy kỳ học phí.").
+  - Không có API client tự tạo hay sửa số tiền kỳ học phí (CC-04).
+  - Ràng buộc `unique (roadmap_id, period_month)` bảo đảm chạy lại tác vụ không tạo kỳ trùng
+    (NFR-03).
+- **API dự kiến:**
+  - `GET /api/tuition-invoices/mine?status=&roadmapId=&page=&pageSize=` → `{ items: [{ id,
+    roadmapId, periodMonth, sessionCount, feePerSession, amount, dueDate, status, studentName,
+    subjectName, counterpart: { fullName }, payment: { id, amount, method, transactionCode,
+    paidAtUtc, confirmedByTutorAtUtc } | null, createdAtUtc }], page, pageSize, totalCount }` (sắp
+    `periodMonth` giảm dần, `createdAtUtc` giảm dần; lọc `status` thuộc `Unpaid`, `Overdue`, `Paid`,
+    sai → 400).
+  - `GET /api/tuition-invoices/{id}` → trả thông tin như trên kèm `completedSessions: [{ id,
+    scheduledStartAtUtc, scheduledEndAtUtc, taughtContent, confirmedAtUtc }]`.
+- **Nghiệm thu:** AC-TUITION-01, AC-TUITION-02, AC-TUITION-07 · **Màn hình:** SCR-TUT-09,
+  SCR-PAR-08 (viết ở S07).
+
+### FR-25 — Ghi nhận và xác nhận thanh toán học phí
+- **Tác nhân:** Phụ huynh (ghi nhận thanh toán), Gia sư (xác nhận đã nhận tiền) · **Ưu tiên:** Cao
+- **Mô tả:** Phụ huynh ghi nhận đã thanh toán kỳ học phí bằng tiền mặt hoặc chuyển khoản kèm mã
+  giao dịch; gia sư đối chiếu và xác nhận đã nhận tiền.
+- **Luồng chính:**
+  1. Phụ huynh chọn một kỳ học phí `Unpaid` hoặc `Overdue`, chọn phương thức thanh toán (`Cash`
+     hoặc `BankTransfer` kèm mã giao dịch) rồi gửi → server kiểm khóa dòng kỳ học phí, tạo bản ghi
+     `Payment` (`amount = invoice.amount`, `paid_at = now`), chuyển kỳ sang `Paid`, ghi
+     `audit_logs`, gửi thông báo `Tuition` cho gia sư (`/tutor/tuition`).
+  2. Gia sư kiểm tra thực tế và bấm **Xác nhận đã nhận tiền** → đặt `confirmed_by_tutor_at =
+     now`, ghi `audit_logs`, gửi thông báo `Tuition` cho phụ huynh (`/parent/payments`).
+  3. Nếu phụ huynh ghi nhận sai hoặc chưa chuyển tiền thật, gia sư không xác nhận và trao đổi qua
+     chat (FR-14) hoặc gửi báo cáo vi phạm loại `Payment` (FR-30).
+- **Quy tắc:** BR-18, BR-22; §2.7 business-rules; D14; CC-04, CC-05; NFR-03.
+- **Phân quyền & phạm vi:**
+  - Ghi nhận thanh toán (`POST /api/tuition-invoices/{id}/payments`): chỉ Phụ huynh của lộ trình
+    (Gia sư, Admin → 403; ngoài phạm vi → 404 "Không tìm thấy kỳ học phí.").
+    - Validation (400): `method` phải là `Cash` hoặc `BankTransfer`; nếu `BankTransfer` thì
+      `transactionCode` bắt buộc 1–100 ký tự sau khi bỏ khoảng trắng hai đầu; nếu `Cash` thì
+      `transactionCode` không bắt buộc (≤ 100 ký tự). Server bỏ qua mọi `amount` hoặc `paidAt`
+      client gửi (CC-04).
+    - Kỳ đã `Paid` (hoặc đã có `Payment`) → 409 "Kỳ học phí này đã được ghi nhận thanh toán."
+      (BR-18). Khóa dòng `tuition_invoices` (`SELECT … FOR UPDATE`) + `unique (invoice_id)` để hai
+      request đồng thời chỉ một request thành công 201, request kia 409 (NFR-03).
+  - Xác nhận đã nhận (`POST /api/tuition-invoices/{id}/confirm-payment`): chỉ Gia sư của lộ trình
+    (Phụ huynh, Admin → 403; ngoài phạm vi → 404 "Không tìm thấy kỳ học phí.").
+    - Kỳ chưa có giao dịch thanh toán → 409 "Kỳ học phí chưa có ghi nhận thanh toán từ phụ huynh.".
+    - Giao dịch đã xác nhận trước đó (`confirmed_by_tutor_at` không rỗng) → 409 "Giao dịch này đã
+      được xác nhận nhận tiền trước đó.".
+  - Không ai được sửa hay xóa bản ghi `Payment` đã tạo (`user-roles.md` §3, CC-05).
+- **API dự kiến:**
+  - `POST /api/tuition-invoices/{id}/payments` `{ method, transactionCode? }` → 201 `{ id,
+    invoiceId, amount, method, transactionCode, paidAtUtc, confirmedByTutorAtUtc: null }`.
+  - `POST /api/tuition-invoices/{id}/confirm-payment` → 200 `{ id, invoiceId,
+    confirmedByTutorAtUtc }`.
+- **Nghiệm thu:** AC-TUITION-03 … AC-TUITION-05, AC-TUITION-07 · **Màn hình:** SCR-TUT-09,
+  SCR-PAR-08 (viết ở S07).
+
+### FR-26 — Nhắc học phí quá hạn (CR bỏ hoàn học phí trả trước)
+- **Tác nhân:** Hệ thống (worker định kỳ) · **Ưu tiên:** Cao
+- **Mô tả:** Quá ngày hạn thanh toán (ngày 7 tháng sau) mà kỳ học phí vẫn chưa thanh toán thì hệ
+  thống chuyển kỳ sang `Overdue` và gửi thông báo nhắc cho hai bên; không có hoàn học phí trả
+  trước vì nền tảng dùng mô hình trả sau (D28).
+- **Luồng chính:**
+  1. Tác vụ định kỳ (§16) kiểm tra các kỳ học phí ở trạng thái `Unpaid` có `due_date < today_vn`
+     (tức từ 00:00 ngày 8 tháng sau trở đi theo giờ Việt Nam).
+  2. Cập nhật có điều kiện `Unpaid → Overdue` và gửi thông báo `Tuition` cho cả Phụ huynh
+     (`/parent/payments`) và Gia sư (`/tutor/tuition`).
+  3. Phụ huynh vẫn ghi nhận thanh toán được cho kỳ `Overdue` (`Overdue → Paid`, FR-25).
+- **Quy tắc:** §2.7 business-rules; D15, D28 (CR không hoàn học phí).
+- **Phân quyền & phạm vi:** Chỉ hệ thống chuyển `Unpaid → Overdue`; mỗi kỳ quá hạn chỉ chuyển
+  trạng thái và gửi nhắc một lần.
+- **API dự kiến:** Không có API riêng; nằm trong worker định kỳ (§16) và hiển thị qua trường
+  `status = "Overdue"` của FR-24.
+- **Nghiệm thu:** AC-TUITION-06 · **Màn hình:** SCR-TUT-09, SCR-PAR-08 (viết ở S07).
+
+---
+
+## 16. Tác vụ định kỳ (D15)
+
+Các tác vụ nền chạy trong tiến trình worker Python riêng (`backend/app/worker/`), tách khỏi các
+worker HTTP của FastAPI để không chạy lặp trên nhiều web worker (D15).
+
+### 16.1 Cơ chế thực thi và chống lặp
+- **Chế độ chạy:** `python -m app.worker` (vòng lặp kiểm tra mỗi 60 giây các `PeriodicJob` đến
+  chu kỳ) hoặc `python -m app.worker --once` (chạy một lượt toàn bộ các job đã đăng ký rồi thoát,
+  phù hợp scheduler ngoài gọi mỗi giờ).
+- **Cô lập lỗi:** mỗi job mở một database session riêng; một job gặp lỗi sẽ `rollback` và ghi log,
+  không làm gián đoạn các job còn lại trong cùng lượt chạy.
+- **Chống chạy trùng và idempotency (NFR-03):** vì scheduler hoặc `--once` có thể gọi lại bất kỳ
+  lúc nào, mọi job **không** dựa vào bộ đếm thời gian trong bộ nhớ để tránh gửi lặp mà phải dùng
+  khóa dòng (`SELECT … FOR UPDATE SKIP LOCKED`), cập nhật có điều kiện, dấu mốc thời gian hoặc
+  ràng buộc `UNIQUE` trong database. Mọi mốc ngày (Chủ nhật, ngày 1, ngày 8) tính theo múi giờ
+  `Asia/Ho_Chi_Minh`.
+- **Thông báo và nhật ký:** tác vụ nền hệ thống không có `users.id` người thao tác nên không ghi
+  `audit_logs` (vốn bắt buộc `actor_id` FK `users.id`), mà ghi dấu vết trực tiếp qua cột mốc thời
+  gian/trạng thái trên bảng nghiệp vụ và gọi `NotificationService` (kèm `IEmailSender` theo D13).
+
+### 16.2 Danh mục tác vụ định kỳ
+
+| Mã tác vụ (`PeriodicJob.name`) | Nguồn | Chu kỳ kiểm | Điều kiện chọn bản ghi | Hành động & chống lặp | Trạng thái |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| `request-expiry-reminder` | FR-35, D33 | Mỗi giờ (3600s) | `tutor_requests.status = 'Recruiting'`, `expires_at ≤ now`, `expiry_reminded_at IS NULL` | Đặt `expiry_reminded_at = now`; gửi `RequestExpiry` cho phụ huynh (`/parent/jobs?status=Recruiting`) | Đã có (S04-01/02) |
+| `session-upcoming-reminder` | FR-18, D15 | Mỗi giờ (3600s) | `class_sessions.status = 'Scheduled'`, lộ trình `Active`, `now < scheduled_start_at ≤ now + 24h`, `reminder_sent_at IS NULL` | Đặt `reminder_sent_at = now`; gửi `Session` cho Gia sư và Phụ huynh. Chấp nhận đổi lịch (FR-20) xóa `reminder_sent_at = null` để nhắc lại theo giờ mới | S08-02 |
+| `session-auto-confirm` | FR-19, D27 | Mỗi giờ (3600s) | `class_sessions.status = 'PendingConfirm'`, `GREATEST(scheduled_end_at, recorded_at) + 48h ≤ now` | Cập nhật có điều kiện `PendingConfirm → Completed`, đặt `confirmed_at = now`; gửi `Session` cho hai bên | S08-02 |
+| `weekly-progress-report` | FR-22, D35 | Mỗi giờ (3600s) | Lộ trình `Active`, `start_date ≤ period_end` với tuần `[Thứ Hai, Chủ nhật]` gần nhất đã đóng (từ 20:00 Chủ nhật giờ VN trở đi), chưa có báo cáo `is_auto = true` cho `(roadmap_id, period_start, period_end)` | Tổng hợp và chèn `progress_reports` (`is_auto = true`), gửi `Progress` cho phụ huynh. Chống trùng bằng `ux_progress_reports_auto_period` | S08-01 |
+| `progress-behind-alert` | FR-23, D35 | Mỗi giờ (3600s) | Lộ trình `Active`, có `RoadmapPlanItem` với `is_done = false`, `behind_alerted_at IS NULL` và `today_vn ≥ start_date + (week_number × 7 + 14) ngày` | Đặt `behind_alerted_at = now` cho các mục quá hạn của lộ trình; gửi một thông báo `Progress` cho Gia sư và một cho Phụ huynh | S08-01 |
+| `tuition-monthly-invoice` | FR-24, BR-17 | Mỗi giờ (3600s) | Từ ngày 1 hằng tháng (giờ VN): lộ trình có `session_count ≥ 1` buổi `Completed` với `scheduled_start_at` (giờ VN) thuộc tháng liền trước và chưa có dòng `tuition_invoices` cho `(roadmap_id, period_month)` | Tạo `tuition_invoices` (`Unpaid`, `due_date` = ngày 7 tháng hiện tại, `amount = session_count × fee_per_session`); gửi `Tuition` cho hai bên. Chống trùng bằng `unique (roadmap_id, period_month)` | S08-03 |
+| `tuition-overdue-reminder` | FR-26, D28 | Mỗi giờ (3600s) | `tuition_invoices.status = 'Unpaid'` và `due_date < today_vn` (từ ngày 8 tháng sau giờ VN) | Cập nhật có điều kiện `Unpaid → Overdue`; gửi `Tuition` cho Phụ huynh và Gia sư. Chỉ nhắc một lần vì trạng thái đã rời `Unpaid` | S08-02 |
+| `reputation-score-recalculation` | FR-28, D30 | Mỗi 24 giờ (86400s) | Gia sư (và phụ huynh nếu áp dụng) có hoạt động đánh giá/buổi học/vi phạm | Tính lại `reputation_score` theo công thức D30 (chi tiết FR-28 viết ở S07-08) | S09-01 |
+
+- **Nghiệm thu:** AC-REQUEST-11, AC-SESSION-05, AC-SESSION-09, AC-PROGRESS-06, AC-PROGRESS-07,
+  AC-TUITION-01, AC-TUITION-06, AC-WORKER-01, AC-WORKER-02.
+
+---
+
+## 17. Module chưa viết chi tiết
 
 Mô tả lấy từ biểu mẫu P2_05 cùng các quyết định đã chốt. Cột "Viết ở" là sprint của thẻ `[Docs]`
 viết bản chi tiết; chưa có bản chi tiết thì **chưa code**.
 
 | FR | Module | Mô tả ngắn | Quyết định đã chốt | Viết ở |
 | :-- | :-- | :-- | :-- | :-- |
-| FR-18 – FR-20 | SESSION | Ghi nhận buổi, xác nhận/khiếu nại, đổi lịch | D22, D27, BR-13..15 | S05 |
-| FR-21 | PROGRESS | Bài kiểm tra, nhập điểm | BR-16 | S05 |
-| FR-22, FR-23 | PROGRESS | Báo cáo tiến độ tuần, cảnh báo lệch | D35 | S06 |
-| FR-24 – FR-26 | TUITION | Kỳ học phí, ghi nhận thanh toán, quá hạn | D14, D28, BR-17, BR-18 | S06 |
 | FR-27 – FR-29 | REVIEW | Đánh giá, điểm uy tín, gắn cờ | D29–D31, BR-19 | S07 |
 | FR-33 | DASH | Thống kê quản trị | — | S07 |

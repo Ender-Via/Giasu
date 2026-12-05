@@ -18,7 +18,7 @@ Quy ước:
   quyết), vì đó là cách chứng minh kiểm soát có thật.
 - Dòng **Truy vết** ghi theo thứ tự `FR | BR/D | UC | NFR`.
 
-AC của module chưa viết chi tiết (`functional-requirements.md` §13) được thêm cùng thẻ `[Docs]` viết
+AC của module chưa viết chi tiết (`functional-requirements.md` §17) được thêm cùng thẻ `[Docs]` viết
 module đó.
 
 ---
@@ -591,6 +591,12 @@ module đó.
 - **Thì:** Lần đầu 400, L vẫn `Draft`; lần sau 200, `PendingParent`.
 - **Truy vết:** FR-15 | BR-12 | UC-06 | NFR-06
 
+### AC-ROADMAP-09 — Kết thúc lộ trình
+- **Cho trước:** Lộ trình L1 `Active` có 2 buổi `Scheduled` và 1 buổi `PendingConfirm`; lộ trình L2 `Draft`; người ngoài R.
+- **Khi:** Phụ huynh của L1 kết thúc L1; gia sư thử ghi nhận buổi học mới vào L1 và đánh dấu tuần; phụ huynh gọi kết thúc L1 lần nữa; gia sư kết thúc L2; R kết thúc L1.
+- **Thì:** Lần đầu 200, L1 `Ended` có `endedAtUtc`, 2 buổi `Scheduled` chuyển `Cancelled`, buổi `PendingConfirm` giữ nguyên; gia sư nhận thông báo `Roadmap`; `audit_logs` có dòng `Active → Ended`. Ghi nhận buổi, đánh dấu tuần và kết thúc lần hai đều 409; L2 409 "Chỉ kết thúc được lộ trình đang học."; R 404 "Không tìm thấy lộ trình.".
+- **Truy vết:** FR-15 | §2.5 business-rules, BR-13, BR-22, BR-SCOPE-05 | UC-06 | NFR-02, NFR-03
+
 ---
 
 ## 11. VIOLATION — Báo cáo vi phạm và chế tài
@@ -654,3 +660,175 @@ module đó.
 - **Khi:** Gia sư gọi `GET /api/violation-reports`; Phụ huynh gọi `POST .../{R}/dismiss`; hai Admin cùng lúc, một người bác bỏ R, người kia kết luận R.
 - **Thì:** Gia sư, Phụ huynh: 403. Hai Admin: đúng một request 200, request kia 409; `audit_logs` chỉ một dòng chuyển trạng thái cho R.
 - **Truy vết:** FR-31 | BR-SCOPE-04, BR-SCOPE-05, BR-22 | UC-10 | NFR-02, NFR-03
+
+---
+
+## 12. SESSION — Buổi học, xác nhận và đổi lịch
+
+### AC-SESSION-01 — Sinh lịch tự động và lên lịch buổi học
+- **Cho trước:** Lộ trình L `PendingParent` có lịch Thứ Ba và Thứ Sáu 19:00–20:30, `startDate` = ngày mai; buổi bù ngày Chủ nhật 15:00–16:30 chưa trùng.
+- **Khi:** Phụ huynh đồng ý L; gia sư gọi `POST .../sessions/generate` ngay sau đó; gia sư lên lịch buổi bù qua `POST .../sessions/schedule`; rồi lên lịch lại đúng khung Thứ Ba 19:00–20:30 đã có.
+- **Thì:** Khi đồng ý L, hệ thống tạo sẵn các buổi `Scheduled` cho 4 tuần đầu theo giờ Việt Nam quy đổi UTC; `generate` không tạo trùng khung giờ đã có; buổi bù trả 201 `Scheduled`; khung trùng trả 409 "Khung giờ này trùng với một buổi học khác của lộ trình.".
+- **Truy vết:** FR-18 | BR-13 | UC-07 | NFR-03
+
+### AC-SESSION-02 — Gia sư ghi nhận buổi học
+- **Cho trước:** Lộ trình L `Active` có buổi S1 `Scheduled` đã kết thúc cách đây 1 giờ; một buổi ngoài lịch S2 đã dạy hôm qua 19:00–20:30.
+- **Khi:** Gia sư ghi nhận S1 (`POST /api/class-sessions/{S1}/record`) và ghi nhận trực tiếp S2 (`POST /api/learning-roadmaps/{L}/sessions`) với nội dung dạy, bài tập, mức tiếp thu 4, nhận xét; body có thêm `status: "Completed"`.
+- **Thì:** S1 trả 200, S2 trả 201; cả hai ở `PendingConfirm` (server bỏ qua `status` client gửi), có `recordedAtUtc`, `confirmedAtUtc = null`; `audit_logs` ghi cho S1 và S2; phụ huynh nhận thông báo `Session`.
+- **Truy vết:** FR-18 | BR-13, BR-14, CC-04, §2.6 business-rules | UC-07 | NFR-04
+
+### AC-SESSION-03 — Chặn ghi nhận buổi ở tương lai hoặc dữ liệu sai
+- **Cho trước:** Lộ trình L1 `Active` có buổi S1 `Scheduled` diễn ra vào ngày mai; lộ trình L2 `Draft`.
+- **Khi:** Gia sư gọi (a) `POST /api/class-sessions/{S1}/record`; (b) `POST .../sessions` với giờ học ngày mai; (c) `POST .../sessions` với `scheduledEndAtUtc <= scheduledStartAtUtc`; (d) mức tiếp thu `6`; (e) `taughtContent` 4 ký tự; (f) ghi nhận buổi vào L2.
+- **Thì:** (a) 409 "Buổi học chưa kết thúc, chưa thể ghi nhận."; (b), (c), (d), (e) 400 với `errors` chỉ đúng trường sai; (f) 409 "Chỉ thao tác buổi học cho lộ trình đang học.". Không tạo hay đổi buổi nào.
+- **Truy vết:** FR-18 | BR-13, BR-14 | UC-07 | NFR-06
+
+### AC-SESSION-04 — Phụ huynh xác nhận buổi học
+- **Cho trước:** Buổi S `PendingConfirm`.
+- **Khi:** Phụ huynh gọi `POST /api/class-sessions/{S}/confirm`; rồi gọi xác nhận S lần nữa.
+- **Thì:** Lần đầu 200, S `Completed` có `confirmedAtUtc`, `audit_logs` có dòng `PendingConfirm → Completed`, gia sư nhận thông báo `Session`. Lần hai 409 "Chỉ xác nhận được buổi học đang chờ xác nhận hoặc đang khiếu nại.".
+- **Truy vết:** FR-19 | D27, §2.6 business-rules | UC-07 | NFR-03, NFR-04
+
+### AC-SESSION-05 — Tự xác nhận buổi học sau 48 giờ
+- **Cho trước:** Buổi S1 `PendingConfirm` có `scheduled_end_at` và `recorded_at` cách đây 49 giờ; buổi S2 `PendingConfirm` mới ghi nhận cách đây 47 giờ (dù `scheduled_end_at` đã qua 5 ngày); buổi S3 `Disputed` cách đây 60 giờ.
+- **Khi:** Tác vụ định kỳ chạy hai lần liên tiếp.
+- **Thì:** Chỉ S1 chuyển `Completed` (có `confirmedAtUtc`), hai bên nhận **một** thông báo `Session`; S2 vẫn `PendingConfirm` (còn trong 48 giờ kể từ lúc ghi nhận); S3 vẫn `Disputed`. Chạy lần hai không đổi gì và không gửi thêm thông báo.
+- **Truy vết:** FR-19 | D15, D27 | UC-07 | NFR-03
+
+### AC-SESSION-06 — Phụ huynh khiếu nại và hai bên giải quyết
+- **Cho trước:** Hai buổi S1, S2 đều `PendingConfirm`.
+- **Khi:** Phụ huynh khiếu nại S1 (a) không có lý do; (b) với lý do "Buổi học chỉ diễn ra 45 phút thay vì 90 phút."; sau đó (c) phụ huynh xác nhận lại S1; (d) phụ huynh khiếu nại S2 rồi gia sư hủy S2.
+- **Thì:** (a) 400; (b) 200, S1 `Disputed` kèm `disputeReason`, gia sư nhận `Session`; (c) 200, S1 `Completed`, xóa `disputeReason`; (d) S2 lần lượt `Disputed` rồi `Cancelled` (phụ huynh nhận `Session`, S2 không tính học phí).
+- **Truy vết:** FR-19 | §2.6 business-rules, D27 | UC-07 | NFR-06
+
+### AC-SESSION-07 — Đề nghị đổi lịch và phản hồi
+- **Cho trước:** Buổi S `Scheduled` diễn ra sau 26 giờ nữa (chưa gửi nhắc lịch 24h), hoặc đã được gửi nhắc lịch (`reminder_sent_at` không rỗng).
+- **Khi:** Gia sư gửi đề nghị đổi S sang ngày hôm sau 19:00–20:30 với lý do "Trùng lịch thi ở trường."; phụ huynh mở danh sách thấy `canRespond = true` rồi chấp nhận; sau đó phụ huynh thử phản hồi lần nữa.
+- **Thì:** Gửi đề nghị 201 `Pending`, phụ huynh nhận `Session`; chấp nhận 200 `Accepted`, giờ học của S đổi sang giờ mới, `reminder_sent_at` được xóa về `null`, `audit_logs` có dòng ghi nhận, gia sư nhận `Session`; phản hồi lần hai 409 "Đề nghị đổi lịch đã được xử lý trước đó.".
+- **Truy vết:** FR-20 | BR-15, D22 | UC-07 | NFR-04
+
+### AC-SESSION-08 — Giới hạn mỗi bên 1 lần, mốc trước 2 giờ và hủy buổi lần thứ hai
+- **Cho trước:** Buổi S1 `Scheduled` còn 3 giờ tới giờ học, gia sư đã từng gửi 1 đề nghị và bị phụ huynh từ chối; buổi S2 `Scheduled` còn 1 giờ 59 phút tới giờ học; buổi S3 `Scheduled` còn 5 giờ và đang có 1 đề nghị `Pending` của gia sư.
+- **Khi:** (a) Phụ huynh gửi đề nghị đổi lịch cho S1 (lượt đầu của phụ huynh); (b) gia sư gửi đề nghị đổi lịch lần thứ hai cho S1; (c) phụ huynh gửi đề nghị cho S2; (d) phụ huynh gửi đề nghị cho S3 khi đề nghị của gia sư đang `Pending`; (e) gia sư tự chấp nhận đề nghị đang `Pending` của chính mình ở S3.
+- **Thì:** (a) 201 `Pending`; sau khi đề nghị đó được xử lý xong, (b) trả 200 `sessionStatus = Cancelled`, không tạo thêm `reschedule_requests`, phụ huynh nhận thông báo `Session`; (c) 409 "Chỉ đề nghị đổi lịch trước giờ học ít nhất 2 giờ."; (d) 409 "Buổi học đang có đề nghị đổi lịch chờ phản hồi."; (e) 403.
+- **Truy vết:** FR-20 | BR-15, D22, §2.6 business-rules | UC-07 | NFR-03
+
+### AC-SESSION-09 — Nhắc lịch học trước 24 giờ đúng một lần
+- **Cho trước:** Lộ trình `Active` có S1 `Scheduled` bắt đầu sau 10 giờ nữa (`reminder_sent_at = null`); S2 `Scheduled` bắt đầu sau 30 giờ nữa; S3 `Cancelled` bắt đầu sau 5 giờ nữa.
+- **Khi:** Tác vụ định kỳ chạy hai lần liên tiếp.
+- **Thì:** Chỉ gia sư và phụ huynh của S1 mỗi người nhận **một** thông báo `Session`; S1 có `reminder_sent_at`; S2, S3 không có thông báo. Chạy lần hai không gửi thêm thông báo.
+- **Truy vết:** FR-18 | D15, §4 business-rules | UC-07 | NFR-03
+
+### AC-SESSION-10 — Phân quyền và phạm vi buổi học
+- **Cho trước:** Lộ trình L và buổi S thuộc gia sư A và phụ huynh P; gia sư B; phụ huynh Q; một Admin.
+- **Khi:** B ghi nhận S, hủy S; Q xác nhận S, khiếu nại S; P gọi `POST .../sessions`; A gọi `POST .../confirm`; Admin gọi `GET /api/learning-roadmaps/{L}/sessions`.
+- **Thì:** B và Q đều nhận 404; P gọi tạo buổi và A gọi xác nhận đều 403; Admin nhận 403. Không bản ghi nào đổi.
+- **Truy vết:** FR-18, FR-19, FR-20 | BR-SCOPE-02, BR-SCOPE-03, BR-SCOPE-04, BR-SCOPE-05 | UC-07 | NFR-02
+
+---
+
+## 13. PROGRESS — Kiểm tra, báo cáo tiến độ và cảnh báo
+
+### AC-PROGRESS-01 — Nhập và sửa điểm bài kiểm tra
+- **Cho trước:** Lộ trình L `Active` có `startDate` = `01/12/2026`, hôm nay là `05/12/2026`.
+- **Khi:** Gia sư tạo bài kiểm tra "Kiểm tra 45 phút Đại số", `testDate = 2026-12-04`, `score = 7.75`, `targetScore = 8.5`; sau đó sửa `score = 8.25`.
+- **Thì:** Tạo 201, sửa 200; lưu đúng 2 chữ số thập phân; `GET /api/learning-roadmaps/{L}/assessments` trả bài đó với `summary.averageScore = 8.25`.
+- **Truy vết:** FR-21 | BR-16 | UC-08
+
+### AC-PROGRESS-02 — Điểm hoặc ngày kiểm tra sai dữ liệu
+- **Cho trước:** Lộ trình L1 `Active` (`startDate = 2026-12-01`), hôm nay `2026-12-05`; lộ trình L2 `PendingParent`.
+- **Khi:** Gia sư tạo bài kiểm tra trên L1 với (a) `score = -0.1`; (b) `score = 10.1`; (c) `score = 8.125` (3 chữ số thập phân); (d) `testDate = 2026-12-06` (tương lai); (e) `testDate = 2026-11-30` (trước `startDate`); (f) `title` 1 ký tự; và (g) tạo trên L2.
+- **Thì:** (a)–(f) đều 400 với `errors` chỉ đúng trường sai; (g) 409 "Chỉ nhập điểm kiểm tra cho lộ trình đang học.". Không tạo bản ghi nào.
+- **Truy vết:** FR-21 | BR-16 | UC-08 | NFR-06
+
+### AC-PROGRESS-03 — Xem danh sách điểm và phân quyền bài kiểm tra
+- **Cho trước:** Lộ trình L của gia sư A và phụ huynh P có 2 bài kiểm tra ngày `01/12` và `05/12`; gia sư B; một Admin.
+- **Khi:** P xem danh sách điểm của L; P gọi `POST .../assessments`; B xem và sửa bài kiểm tra của L; Admin xem danh sách điểm của L.
+- **Thì:** P xem được 200 đủ 2 bài theo thứ tự `01/12` trước `05/12`; P tạo mới: 403; B: 404; Admin: 403.
+- **Truy vết:** FR-21 | BR-SCOPE-02, BR-SCOPE-03, BR-SCOPE-04, BR-SCOPE-05 | UC-08 | NFR-02
+
+### AC-PROGRESS-04 — Gia sư tạo báo cáo tiến độ theo khoảng ngày
+- **Cho trước:** Lộ trình L `Active` (`startDate = 2026-11-16`, hôm nay `2026-12-05`) có 4 mục kế hoạch tuần (3 mục `isDone = true`), 3 buổi `Completed` và 1 buổi `Disputed` trong khoảng `2026-11-23..2026-12-05`, cùng 2 bài kiểm tra điểm `7.5` và `8.5` trong khoảng đó; một khoảng khác `2026-11-16..2026-11-22` không có bài kiểm tra.
+- **Khi:** Gia sư tạo báo cáo cho `2026-11-23..2026-12-05` kèm `sessionsCompleted: 99`, `averageScore: 10`; rồi tạo thêm báo cáo cho `2026-11-16..2026-11-22`.
+- **Thì:** Lần đầu 201: server tự tính `sessionsCompleted = 3` (không tính `Disputed`, bỏ qua số client gửi), `planCompletionPercent = 75.0`, `averageScore = 8.0`, `isAuto = false`; phụ huynh nhận `Progress` (link `/parent/roadmaps/{L}?tab=progress`). Lần sau 201 với `averageScore = null`.
+- **Truy vết:** FR-22 | D35, CC-04 | UC-08
+
+### AC-PROGRESS-05 — Báo cáo tiến độ sai dữ liệu hoặc sai quyền
+- **Cho trước:** Lộ trình L1 `Active` (`startDate = 2026-12-01`), hôm nay `2026-12-05`; lộ trình L2 `Ended`; phụ huynh P của L1; gia sư B ngoài lộ trình.
+- **Khi:** Gia sư của L1 tạo báo cáo với (a) `periodStart > periodEnd`; (b) `periodEnd = 2026-12-06` (tương lai); (c) `periodStart = 2026-11-30`; (d) trên L2; P tạo báo cáo trên L1; B xem báo cáo của L1.
+- **Thì:** (a)–(c) 400; (d) 409 "Chỉ tạo báo cáo tiến độ cho lộ trình đang học."; P: 403; B: 404.
+- **Truy vết:** FR-22 | D35, BR-SCOPE-02, BR-SCOPE-05 | UC-08 | NFR-02, NFR-06
+
+### AC-PROGRESS-06 — Tự động tổng hợp báo cáo tiến độ Chủ nhật hằng tuần
+- **Cho trước:** Lộ trình L1 `Active` (`startDate = 2026-11-23`), lộ trình L2 `Draft`; thời điểm chạy là Chủ nhật `06/12/2026 20:30` giờ Việt Nam.
+- **Khi:** Tác vụ định kỳ chạy hai lần liên tiếp.
+- **Thì:** Tạo đúng **một** báo cáo `isAuto = true` cho L1 kỳ `2026-11-30..2026-12-06`, phụ huynh L1 nhận **một** thông báo `Progress`; L2 không có báo cáo. Chạy lần hai không tạo bản ghi thứ hai.
+- **Truy vết:** FR-22 | D15, D35 | UC-08 | NFR-03
+
+### AC-PROGRESS-07 — Cảnh báo lệch tiến độ ≥ 2 tuần đúng một lần
+- **Cho trước:** Lộ trình L `Active` (`startDate = 2026-11-02`, hôm nay `2026-12-05`): Tuần 1 (`02/11..08/11`, đã kết thúc 27 ngày) có `isDone = false`; Tuần 2 (`09/11..15/11`, đã kết thúc 20 ngày) có `isDone = true`; Tuần 3 (`16/11..22/11`, mới kết thúc 13 ngày) có `isDone = false`.
+- **Khi:** Tác vụ định kỳ chạy hai lần liên tiếp; sau đó kiểm tra `scheduleStatus` trong `GET .../progress-reports`.
+- **Thì:** Chỉ Tuần 1 bị đánh dấu quá ≥ 2 tuần (`overdueWeeks = [1]`, `lagWeeks = 3`), Tuần 1 được đặt `behind_alerted_at`; Gia sư và Phụ huynh mỗi người nhận **một** thông báo `Progress` cho lộ trình L. Tuần 3 chưa đủ 14 ngày sau khi kết thúc nên chưa cảnh báo. Chạy lần hai không gửi thêm thông báo.
+- **Truy vết:** FR-23 | D15, D35 | UC-08 | NFR-03
+
+---
+
+## 14. TUITION — Học phí và thanh toán
+
+### AC-TUITION-01 — Tự động tổng hợp kỳ học phí ngày 1 hằng tháng
+- **Cho trước:** Ngày hiện tại là `01/12/2026` (giờ Việt Nam). Lộ trình L1 (`Active`, `feePerSession = 200000`) trong tháng `11/2026` có 5 buổi `Completed`, 1 buổi `PendingConfirm`, 1 buổi `Cancelled`, và 1 buổi `Completed` lúc `2026-12-01 19:00` giờ VN; lộ trình L2 (`Ended`) có 2 buổi `Completed` trong tháng `11/2026`; lộ trình L3 (`Active`) có 0 buổi `Completed` trong tháng `11/2026`.
+- **Khi:** Tác vụ định kỳ tổng hợp kỳ học phí chạy.
+- **Thì:** Tạo 1 kỳ cho L1 (`periodMonth = 2026-11-01`, `sessionCount = 5`, `amount = 1000000`, `dueDate = 2026-12-07`, `status = Unpaid`) và 1 kỳ cho L2 (`sessionCount = 2`); không tạo kỳ cho L3. Phụ huynh và Gia sư của L1, L2 mỗi người nhận một thông báo `Tuition`.
+- **Truy vết:** FR-24 | BR-17, D15, D27, D28 | UC-16
+
+### AC-TUITION-02 — Không tạo trùng kỳ học phí và xem chi tiết kỳ
+- **Cho trước:** Kỳ học phí I của lộ trình L tháng `11/2026` đã tồn tại.
+- **Khi:** Tác vụ định kỳ chạy lại một lần nữa trong tháng `12/2026`; phụ huynh và gia sư của L xem `GET /api/tuition-invoices/mine` và `GET /api/tuition-invoices/{I}`.
+- **Thì:** Không tạo thêm kỳ học phí nào cho L tháng `11/2026`; cả hai bên xem được kỳ I kèm đúng 5 buổi `Completed` trong `completedSessions`.
+- **Truy vết:** FR-24 | BR-17, BR-SCOPE-02, BR-SCOPE-03 | UC-16 | NFR-03
+
+### AC-TUITION-03 — Phụ huynh ghi nhận thanh toán thành công
+- **Cho trước:** Hai kỳ học phí của phụ huynh: I1 (`Unpaid`, `amount = 1000000`) và I2 (`Overdue`, `amount = 600000`).
+- **Khi:** Phụ huynh ghi nhận thanh toán I1 bằng `BankTransfer`, `transactionCode = "VCB123456"`, body có thêm `amount: 1000`; ghi nhận I2 bằng `Cash` không có `transactionCode`.
+- **Thì:** Cả hai 201; `payments.amount` lấy đúng từ kỳ (bỏ qua `1000` client gửi), `confirmedByTutorAtUtc = null`; I1 và I2 đều chuyển `Paid`; `audit_logs` ghi cho cả hai kỳ; gia sư của mỗi kỳ nhận thông báo `Tuition`.
+- **Truy vết:** FR-25 | D14, BR-22, CC-04, §2.7 business-rules | UC-16 | NFR-04
+
+### AC-TUITION-04 — Dữ liệu thanh toán sai và ghi nhận lặp / đồng thời
+- **Cho trước:** Kỳ I1 `Unpaid`; kỳ I2 `Paid` đã có giao dịch.
+- **Khi:** Phụ huynh gửi thanh toán cho I1 với (a) `method = "CreditCard"`; (b) `method = "BankTransfer"` thiếu `transactionCode`; (c) gửi ghi nhận thanh toán cho I2; (d) gửi đồng thời hai request thanh toán hợp lệ cho I1.
+- **Thì:** (a), (b) 400; (c) 409 "Kỳ học phí này đã được ghi nhận thanh toán."; (d) đúng một request 201, request kia 409, chỉ có **một** bản ghi `payments` cho I1.
+- **Truy vết:** FR-25 | BR-18, D14 | UC-16 | NFR-03, NFR-06
+
+### AC-TUITION-05 — Gia sư xác nhận đã nhận tiền thanh toán
+- **Cho trước:** Kỳ I1 `Paid` đã có bản ghi `payments` với `confirmedByTutorAtUtc = null`; kỳ I2 `Unpaid` chưa có `payments`.
+- **Khi:** Gia sư gọi `POST /api/tuition-invoices/{I1}/confirm-payment` hai lần; gọi trên I2.
+- **Thì:** Lần đầu I1 200 có `confirmedByTutorAtUtc`, phụ huynh nhận `Tuition`, `audit_logs` ghi nhận; lần hai I1 409 "Giao dịch này đã được xác nhận nhận tiền trước đó."; I2 409 "Kỳ học phí chưa có ghi nhận thanh toán từ phụ huynh.".
+- **Truy vết:** FR-25 | D14, BR-22 | UC-16 | NFR-03, NFR-04
+
+### AC-TUITION-06 — Nhắc học phí quá hạn đúng một lần
+- **Cho trước:** Hôm nay là `08/12/2026` (giờ Việt Nam); kỳ I1 `Unpaid` (`due_date = 2026-12-07`); kỳ I2 `Paid` (`due_date = 2026-12-07`); kỳ I3 `Unpaid` (`due_date = 2027-01-07`).
+- **Khi:** Tác vụ định kỳ chạy hai lần liên tiếp.
+- **Thì:** Chỉ I1 chuyển `Overdue`; Phụ huynh và Gia sư của I1 mỗi người nhận **một** thông báo `Tuition`; I2, I3 không đổi và không có thông báo. Chạy lần hai không gửi thêm thông báo.
+- **Truy vết:** FR-26 | D15, D28, §2.7 business-rules | UC-16 | NFR-03
+
+### AC-TUITION-07 — Phân quyền và phạm vi học phí
+- **Cho trước:** Kỳ học phí I thuộc gia sư A và phụ huynh P; gia sư B; phụ huynh Q; một Admin.
+- **Khi:** P gọi `confirm-payment` I; A gọi `payments` I; Admin gọi `GET /api/tuition-invoices/mine` và `GET /api/tuition-invoices/{I}`; B và Q gọi `GET /api/tuition-invoices/{I}`.
+- **Thì:** P, A, Admin đều 403; B và Q đều 404 "Không tìm thấy kỳ học phí.". Không có bản ghi nào đổi.
+- **Truy vết:** FR-24, FR-25 | BR-SCOPE-02, BR-SCOPE-03, BR-SCOPE-04, BR-SCOPE-05 | UC-16 | NFR-02
+
+---
+
+## 15. WORKER — Tác vụ định kỳ (D15)
+
+### AC-WORKER-01 — Cô lập lỗi và thực thi theo chu kỳ trong worker
+- **Cho trước:** Danh sách `PeriodicJob` gồm một tác vụ ném exception và các tác vụ còn lại hợp lệ; lệnh chạy `python -m app.worker --once`.
+- **Khi:** `run_due_jobs` hoặc CLI `--once` chạy qua danh sách tác vụ.
+- **Thì:** Tác vụ lỗi được rollback session riêng và ghi log lỗi (`succeeded = false`); các tác vụ đứng sau vẫn chạy hết và commit kết quả độc lập; tiến trình thoát mã khác 0 khi có tác vụ lỗi và mã 0 khi mọi tác vụ thành công.
+- **Truy vết:** FR-35, FR-18, FR-19, FR-22, FR-23, FR-24, FR-26 | D15 | UC-07, UC-08, UC-16, UC-17 | NFR-03
+
+### AC-WORKER-02 — Chạy lặp `--once` không tạo trùng dữ liệu hay thông báo
+- **Cho trước:** Hệ thống đang có đủ bản ghi đến hạn cho các tác vụ: tin quá 30 ngày, buổi `Scheduled` trước 24 giờ, buổi `PendingConfirm` quá 48 giờ, mục kế hoạch chậm ≥ 2 tuần, báo cáo Chủ nhật, kỳ học phí ngày 1 và học phí quá hạn ngày 8.
+- **Khi:** Chạy toàn bộ worker `--once` hai lần liên tiếp trong cùng thời điểm.
+- **Thì:** Lần đầu xử lý đúng tập bản ghi đến hạn và gửi mỗi người dùng đúng một thông báo cho mỗi sự kiện; lần hai số bản ghi mới tạo và số thông báo gửi thêm đều bằng 0.
+- **Truy vết:** FR-35, FR-18, FR-19, FR-22, FR-23, FR-24, FR-26 | D15, D27, D28, D33, D35 | UC-07, UC-08, UC-16, UC-17 | NFR-03

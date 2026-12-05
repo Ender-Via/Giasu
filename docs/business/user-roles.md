@@ -55,9 +55,9 @@ thuộc phạm vi §2, ngoài phạm vi → 404. *(tổng hợp)* = chỉ số l
 | FR-12 | Mời dạy thử, quyết định nhận | – | – | Tạo (tin của mình) |
 | FR-13 | Tin chuyển Đã tuyển | hệ thống | hệ thống | hệ thống |
 | FR-14 | Chat | Xem khi xử lý vi phạm | Tạo / Xem (của mình) | Tạo / Xem (của mình) |
-| FR-15–17 | Lộ trình học | – | Tạo / Sửa / Xem (quan hệ của mình) | Xem / Đồng ý / Yêu cầu sửa (quan hệ của mình) |
+| FR-15–17 | Lộ trình học | – | Tạo / Sửa / Kết thúc / Xem (quan hệ của mình) | Xem / Đồng ý / Yêu cầu sửa / Kết thúc (quan hệ của mình) |
 | FR-18 | Ghi nhận buổi học | – | Tạo (quan hệ của mình) | Xem (quan hệ của mình) |
-| FR-19 | Xác nhận buổi học | – | Xem | Xác nhận / Khiếu nại (quan hệ của mình) |
+| FR-19 | Xác nhận buổi học | – | Xem / Hủy buổi khiếu nại (quan hệ của mình) | Xác nhận / Khiếu nại (quan hệ của mình) |
 | FR-20 | Đổi lịch | – | Đề nghị / Phản hồi (quan hệ của mình) | Đề nghị / Phản hồi (quan hệ của mình) |
 | FR-21 | Bài kiểm tra, điểm | – | Tạo / Xem (quan hệ của mình) | Xem (quan hệ của mình) |
 | FR-22–23 | Báo cáo tiến độ, cảnh báo | – | Tạo / Xem (quan hệ của mình) | Xem (quan hệ của mình) |

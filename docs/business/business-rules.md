@@ -109,12 +109,14 @@ Phụ huynh đóng tin (`Recruiting → Closed`) → phiếu `Pending`/`Viewed` 
 | `Disputed` | Đang khiếu nại |
 | `Cancelled` | Đã hủy |
 
-`Scheduled → PendingConfirm` (gia sư ghi nhận buổi) → `Completed` (phụ huynh xác nhận hoặc tự
-xác nhận sau 48 giờ) | `Disputed` (phụ huynh khiếu nại); `Disputed → Completed | Cancelled`
-(hai bên thống nhất hoặc Admin xử lý); `Scheduled → Cancelled` (D22).
+`Scheduled → PendingConfirm` (gia sư ghi nhận buổi, hoặc tạo trực tiếp ở `PendingConfirm` cho buổi đã dạy ngoài lịch) → `Completed` (phụ huynh xác nhận hoặc hệ thống tự xác nhận sau 48 giờ) | `Disputed` (phụ huynh khiếu nại); `Disputed → Completed | Cancelled` (phụ huynh xác nhận lại sau khi thống nhất hoặc gia sư hủy buổi khiếu nại); `Scheduled → Cancelled` (D22 hoặc khi lộ trình kết thúc).
+
+Đề nghị đổi lịch `RescheduleRequest.Status`: `Pending` (Chờ phản hồi) → `Accepted` (Đã chấp nhận) | `Rejected` (Đã từ chối). Mỗi bên chỉ gửi tối đa một đề nghị cho cùng một buổi (D22).
 
 ### 2.7 Kỳ học phí `TuitionInvoice.Status`
 `Unpaid` (Chưa thanh toán) → `Paid` (Đã thanh toán); `Unpaid → Overdue` (Quá hạn) → `Paid`.
+
+Phụ huynh ghi nhận thanh toán (`Cash` Tiền mặt hoặc `BankTransfer` Chuyển khoản) sẽ tạo một bản ghi `payments` và chuyển kỳ sang `Paid`; gia sư xác nhận đã nhận tiền trên giao dịch đó (D14).
 
 ### 2.8 Báo cáo vi phạm `ViolationReport.Status`
 `Submitted` (Đã gửi) → `NeedMoreEvidence` (Cần bổ sung) → `Submitted`;
@@ -173,8 +175,8 @@ do).
 | Hồ sơ/tin/xác thực được duyệt hoặc bị từ chối | Chủ hồ sơ/tin | `ModerationResult` |
 | Có phiếu ứng tuyển mới | Phụ huynh chủ tin | `NewApplication` |
 | Phiếu đổi trạng thái (mời dạy thử, nhận, không nhận, từ chối) | Gia sư | `ApplicationStatus` |
-| Lộ trình gửi duyệt / được đồng ý / bị yêu cầu sửa | Bên còn lại | `Roadmap` |
-| Buổi học chờ xác nhận, đề nghị đổi lịch, nhắc lịch trước 24 giờ | Bên liên quan | `Session` |
+| Lộ trình gửi duyệt / được đồng ý / bị yêu cầu sửa / kết thúc | Bên còn lại | `Roadmap` |
+| Buổi học chờ xác nhận, xác nhận/tự xác nhận, khiếu nại, hủy buổi, đề nghị/phản hồi đổi lịch, nhắc lịch trước 24 giờ | Bên liên quan | `Session` |
 | Tin đủ 30 ngày chưa tuyển | Phụ huynh | `RequestExpiry` |
 | Kỳ học phí mới, quá hạn | Phụ huynh, gia sư | `Tuition` |
 | Cảnh báo lệch tiến độ, báo cáo tiến độ mới | Phụ huynh, gia sư | `Progress` |

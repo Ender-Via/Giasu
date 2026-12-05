@@ -123,11 +123,11 @@ Gán tông cho các giá trị liệt kê ở `ui-screens.md` §4.4 và `busines
 
 | Giá trị | Tông |
 | :---- | :---- |
-| Hồ sơ `Approved`, tin `Recruiting`, xác thực `Verified`, buổi học `Completed`, học phí `Paid`, phiếu `Hired` | Tích cực |
-| Hồ sơ/tin `PendingReview`, xác thực `Pending`, buổi học `PendingConfirm`, học phí `Unpaid`, phiếu `TrialInvited`, nhận dạy `Full` | Cảnh báo |
-| Hồ sơ/tin/xác thực `Rejected`, học phí `Overdue`, buổi học `Disputed`, phiếu `Rejected` / `NotHired` | Nguy hiểm |
-| Hồ sơ `Draft`, xác thực `Unverified`, phiếu `Withdrawn`, tin `Closed`, buổi học `Cancelled`, nhận dạy `Paused` | Trung tính |
-| Nhận dạy `Accepting`, phiếu `Pending` / `Viewed`, tin `Hired`, vai trò, cấp học, môn học | Thông tin |
+| Hồ sơ `Approved`, tin `Recruiting`, xác thực `Verified`, lộ trình `Active`, buổi học `Completed`, đổi lịch `Accepted`, học phí `Paid`, phiếu `Hired`, báo cáo `Resolved` | Tích cực |
+| Hồ sơ/tin `PendingReview`, xác thực `Pending`, lộ trình `PendingParent`, buổi học `PendingConfirm`, đổi lịch `Pending`, học phí `Unpaid`, phiếu `TrialInvited`, báo cáo `NeedMoreEvidence`, nhận dạy `Full`, chế tài `Warning` | Cảnh báo |
+| Hồ sơ/tin/xác thực `Rejected`, học phí `Overdue`, buổi học `Disputed`, đổi lịch `Rejected`, phiếu `Rejected` / `NotHired`, chế tài `FeatureLock` / `PermanentBan` | Nguy hiểm |
+| Hồ sơ/lộ trình `Draft`, lộ trình `Ended`, xác thực `Unverified`, phiếu `Withdrawn`, tin `Closed`, buổi học `Cancelled`, báo cáo `Dismissed`, nhận dạy `Paused` | Trung tính |
+| Nhận dạy `Accepting`, phiếu `Pending` / `Viewed`, buổi học `Scheduled`, báo cáo `Submitted`, tin `Hired`, vai trò, cấp học, môn học | Thông tin |
 | Hồ sơ mặc định (★ Mặc định), huy hiệu "Đã xác thực" | Tích cực, kèm `Icons.Check` |
 
 Nút bấm không mang tông trạng thái. Ví dụ nút "Duyệt" dùng `primary`, nút "Từ chối"
