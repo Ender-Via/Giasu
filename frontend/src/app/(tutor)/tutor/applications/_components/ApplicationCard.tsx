@@ -154,7 +154,24 @@ export function ApplicationCard({
           </Button>
         ) : null}
 
-        {/* Tạo lộ trình (SCR-TUT-07, S07) và Báo cáo vi phạm (SCR-COM-04, S06) ẩn cho tới khi màn hình đó có */}
+        {/* Menu phụ: Báo cáo vi phạm có ở mọi phiếu (SCR-TUT-06 hành vi 1, SCR-COM-04).
+            Tạo lộ trình (SCR-TUT-07, S07) ẩn cho tới khi màn hình đó có */}
+        <details className="relative ml-auto">
+          <summary
+            aria-label="Thao tác khác"
+            className="list-none inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full text-lg font-bold text-on-surface-variant hover:bg-surface-container-low cursor-pointer [&::-webkit-details-marker]:hidden"
+          >
+            ⋯
+          </summary>
+          <div className="absolute right-0 z-10 mt-1 w-48 rounded-2xl border border-slate-200/90 bg-surface-container-lowest p-1 shadow-lg">
+            <Link
+              href={`/tutor/reports/new?applicationId=${application.id}`}
+              className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-error hover:bg-surface-container-low"
+            >
+              Báo cáo vi phạm
+            </Link>
+          </div>
+        </details>
       </div>
     </article>
   );
