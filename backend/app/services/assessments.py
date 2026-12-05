@@ -82,7 +82,7 @@ class AssessmentService:
     def update_assessment(
         self, tutor_id: UUID, assessment_id: UUID, body: AssessmentWriteRequest
     ) -> AssessmentItemResponse:
-        found = self.repo.get_assessment_for_tutor(assessment_id, tutor_id)
+        found = self.repo.get_assessment_for_tutor(assessment_id, tutor_id, for_update=True)
         if found is None:
             raise NotFoundError(ASSESSMENT_NOT_FOUND)
         assessment, roadmap = found
@@ -90,14 +90,27 @@ class AssessmentService:
             raise ConflictError(ACTIVE_ROADMAP_REQUIRED)
         now = utc_now()
         self._validate_test_date(roadmap, body.testDate, now)
-        assessment.title = body.title
-        assessment.test_date = body.testDate
-        assessment.score = body.score
-        assessment.target_score = body.targetScore
-        assessment.note = body.note
-        assessment.updated_at = now
+        self.repo.update_assessment_fields(
+            assessment.id,
+            title=body.title,
+            test_date=body.testDate,
+            score=body.score,
+            target_score=body.targetScore,
+            note=body.note,
+            updated_at=now,
+        )
         self.repo.commit()
-        return _to_item_response(assessment)
+        return AssessmentItemResponse(
+            id=assessment.id,
+            roadmapId=assessment.roadmap_id,
+            title=body.title,
+            testDate=body.testDate,
+            score=_to_float(body.score),
+            targetScore=_to_float(body.targetScore) if body.targetScore is not None else None,
+            note=body.note,
+            createdAtUtc=as_utc(assessment.created_at),
+            updatedAtUtc=as_utc(now),
+        )
 
     def _validate_test_date(
         self, roadmap: LearningRoadmap, test_date: date, now: datetime

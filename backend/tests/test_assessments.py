@@ -1,10 +1,16 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
+from threading import Barrier
 from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from app.db.models import Assessment, LearningRoadmap
+from app.repositories.assessments import AssessmentRepository
+from app.schemas.assessments import AssessmentWriteRequest
+from app.services.assessments import AssessmentService
 from tests.test_tutor_recruitment import profile_factory as profile_factory
 from tests.test_tutor_recruitment import requests_factory as requests_factory
 from tests.test_tutor_recruitment import seed_application
@@ -130,10 +136,12 @@ async def test_ac_progress_02_du_lieu_va_trang_thai_lo_trinh_khong_hop_le(
         {"score": -0.1},
         {"score": 10.1},
         {"score": 8.125},
+        {"score": "8.00000000000000000000000000001"},
         {"score": True},
         {"targetScore": -0.01},
         {"targetScore": 10.01},
         {"targetScore": 7.123},
+        {"targetScore": "8.00000000000000000000000000001"},
         {"testDate": "2026-12-06"},
         {"testDate": "2026-11-30"},
         {"testDate": "04/12/2026"},
@@ -164,7 +172,13 @@ async def test_ac_progress_02_du_lieu_va_trang_thai_lo_trinh_khong_hop_le(
     assert created.status_code == 201
     assessment_id = created.json()["data"]["id"]
 
-    for overrides in ({"score": 8.125}, {"testDate": "2026-12-06"}, {"testDate": "2026-11-30"}):
+    for overrides in (
+        {"score": 8.125},
+        {"score": "8.00000000000000000000000000001"},
+        {"targetScore": "8.00000000000000000000000000001"},
+        {"testDate": "2026-12-06"},
+        {"testDate": "2026-11-30"},
+    ):
         bad_put = await client.put(
             f"{ASSESSMENTS}/{assessment_id}",
             headers=tutor.headers,
@@ -324,3 +338,86 @@ async def test_bien_diem_va_ranh_gioi_gio_viet_nam(client, learning_setup, monke
         "latestScore": 10.0,
         "latestTargetScore": 10.0,
     }
+
+
+async def test_sua_hai_session_ghi_du_truong_khong_tron_cot(
+    client, db_session, learning_setup
+):
+    _, tutor, create_roadmap_row = learning_setup
+    roadmap = create_roadmap_row(status="Active", start_date=date(2026, 12, 1))
+    created = await client.post(
+        f"{ROADMAPS}/{roadmap.id}/assessments",
+        headers=tutor.headers,
+        json=assessment_payload(score=7.75, note="Ghi chú cũ"),
+    )
+    assert created.status_code == 201
+    assessment_id = UUID(created.json()["data"]["id"])
+
+    bind = db_session.get_bind()
+    with (
+        Session(bind, autoflush=False, expire_on_commit=False) as session_a,
+        Session(bind, autoflush=False, expire_on_commit=False) as session_b,
+    ):
+        # Giả lập B đã đọc bản ghi cũ trước khi A cập nhật điểm 8.25.
+        assert session_b.get(Assessment, assessment_id) is not None
+        res_a = AssessmentService(AssessmentRepository(session_a)).update_assessment(
+            tutor.user_id,
+            assessment_id,
+            AssessmentWriteRequest.model_validate(
+                assessment_payload(score=8.25, note="Ghi chú cũ")
+            ),
+        )
+        res_b = AssessmentService(AssessmentRepository(session_b)).update_assessment(
+            tutor.user_id,
+            assessment_id,
+            AssessmentWriteRequest.model_validate(
+                assessment_payload(score=7.75, note="Ghi chú mới")
+            ),
+        )
+
+    assert (res_a.score, res_a.note) == (8.25, "Ghi chú cũ")
+    assert (res_b.score, res_b.note) == (7.75, "Ghi chú mới")
+    db_session.expire_all()
+    saved = db_session.get(Assessment, assessment_id)
+    assert saved is not None
+    assert (float(saved.score), saved.note) == (res_b.score, res_b.note)
+
+
+async def test_hai_lenh_sua_dong_thoi_giu_nhat_quan_phan_hoi_va_db(
+    client, db_session, learning_setup
+):
+    bind = db_session.get_bind()
+    if bind.dialect.name != "postgresql":
+        pytest.skip("Cần PostgreSQL để kiểm tra hai lệnh PUT đồng thời.")
+    _, tutor, create_roadmap_row = learning_setup
+    roadmap = create_roadmap_row(status="Active", start_date=date(2026, 12, 1))
+    created = await client.post(
+        f"{ROADMAPS}/{roadmap.id}/assessments",
+        headers=tutor.headers,
+        json=assessment_payload(score=7.75, note="Ghi chú cũ"),
+    )
+    assert created.status_code == 201
+    assessment_id = UUID(created.json()["data"]["id"])
+
+    barrier = Barrier(2, timeout=10)
+    payloads = [
+        AssessmentWriteRequest.model_validate(assessment_payload(score=8.25, note="Ghi chú cũ")),
+        AssessmentWriteRequest.model_validate(assessment_payload(score=7.75, note="Ghi chú mới")),
+    ]
+
+    def run_update(body: AssessmentWriteRequest) -> tuple[float, str | None]:
+        with Session(bind, autoflush=False, expire_on_commit=False) as session:
+            service = AssessmentService(AssessmentRepository(session))
+            barrier.wait()
+            result = service.update_assessment(tutor.user_id, assessment_id, body)
+            return result.score, result.note
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(run_update, body) for body in payloads]
+        returned = {future.result(timeout=15) for future in futures}
+
+    assert returned == {(8.25, "Ghi chú cũ"), (7.75, "Ghi chú mới")}
+    db_session.expire_all()
+    saved = db_session.get(Assessment, assessment_id)
+    assert saved is not None
+    assert (float(saved.score), saved.note) in returned

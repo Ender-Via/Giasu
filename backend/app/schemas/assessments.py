@@ -41,11 +41,10 @@ def _parse_score(value: object, field_label: str, *, required: bool) -> Decimal 
         raise ValueError(f"{field_label} phải là số trong khoảng từ 0 đến 10.")
     if parsed < Decimal("0") or parsed > Decimal("10"):
         raise ValueError(f"{field_label} phải nằm trong khoảng từ 0 đến 10.")
-    normalized = parsed.normalize()
-    exponent = normalized.as_tuple().exponent
-    if isinstance(exponent, int) and exponent < -2:
+    quantized = parsed.quantize(Decimal("0.01"))
+    if parsed != quantized:
         raise ValueError(f"{field_label} chỉ được tối đa 2 chữ số thập phân.")
-    return parsed.quantize(Decimal("0.01"))
+    return quantized
 
 
 def _parse_required_score(value: object) -> Decimal:
