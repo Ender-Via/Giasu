@@ -2,10 +2,17 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
 from app.schemas.common import ApiResponse
-from app.services.errors import ConflictError, InvalidInputError, NotFoundError, ServiceError
+from app.services.errors import (
+    ConflictError,
+    ForbiddenError,
+    InvalidInputError,
+    NotFoundError,
+    ServiceError,
+)
 
 _STATUS_BY_ERROR: dict[type[ServiceError], int] = {
     NotFoundError: status.HTTP_404_NOT_FOUND,
+    ForbiddenError: status.HTTP_403_FORBIDDEN,
     ConflictError: status.HTTP_409_CONFLICT,
     InvalidInputError: status.HTTP_400_BAD_REQUEST,
 }

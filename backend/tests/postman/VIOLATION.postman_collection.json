@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "VIOLATION — Gửi báo cáo vi phạm kèm minh chứng (S05-02, FR-30, UC-10)",
-    "description": "Kiểm thử API báo cáo vi phạm của Gia sư / Phụ huynh. Điền bearer token cho parentToken, tutorToken, adminToken và applicationId thuộc tài khoản test.",
+    "name": "VIOLATION — Báo cáo vi phạm và Admin xử lý chế tài (S05-02, S06-01, FR-30, FR-31, UC-10)",
+    "description": "Kiểm thử API báo cáo vi phạm (FR-30) và Admin xử lý vi phạm, chế tài (FR-31). Điền bearer token cho parentToken, tutorToken, adminToken và applicationId thuộc tài khoản test.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -89,6 +89,112 @@
           ]
         },
         "url": { "raw": "{{baseUrl}}/api/violation-reports/{{reportId}}/supplement", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports", "{{reportId}}", "supplement"] }
+      }
+    },
+    {
+      "name": "AC-VIOLATION-10 - Gia sư không được xem danh sách vi phạm Admin (403)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tutorToken}}" }],
+        "url": { "raw": "{{baseUrl}}/api/violation-reports", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports"] }
+      }
+    },
+    {
+      "name": "AC-VIOLATION-06 - Admin danh sách báo cáo Submitted (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/violation-reports?status=Submitted&page=1&pageSize=20",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "violation-reports"],
+          "query": [
+            { "key": "status", "value": "Submitted" },
+            { "key": "page", "value": "1" },
+            { "key": "pageSize", "value": "20" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "AC-VIOLATION-06 - Admin chi tiết báo cáo kèm lịch sử và suggestedSanction (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": { "raw": "{{baseUrl}}/api/violation-reports/{{reportId}}", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports", "{{reportId}}"] }
+      }
+    },
+    {
+      "name": "AC-VIOLATION-06 - Admin đọc tin nhắn hội thoại liên quan báo cáo (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/violation-reports/{{reportId}}/messages?limit=50",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "violation-reports", "{{reportId}}", "messages"],
+          "query": [{ "key": "limit", "value": "50" }]
+        }
+      }
+    },
+    {
+      "name": "AC-VIOLATION-07 - Admin yêu cầu bổ sung thiếu lời nhắn (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"message\": \"   \"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/violation-reports/{{reportId}}/request-evidence", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports", "{{reportId}}", "request-evidence"] }
+      }
+    },
+    {
+      "name": "AC-VIOLATION-07 - Admin yêu cầu bổ sung minh chứng (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"message\": \"[TEST] Cần ảnh chụp tin nhắn hẹn buổi học.\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/violation-reports/{{reportId}}/request-evidence", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports", "{{reportId}}", "request-evidence"] }
+      }
+    },
+    {
+      "name": "AC-VIOLATION-07 - Admin bác bỏ báo cáo (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"reason\": \"[TEST] Không đủ căn cứ kết luận vi phạm.\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/violation-reports/{{reportId}}/dismiss", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports", "{{reportId}}", "dismiss"] }
+      }
+    },
+    {
+      "name": "AC-VIOLATION-08 - Admin kết luận sai bậc chế tài (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"resolution\": \"[TEST] Thử áp chế tài sai bậc.\",\n  \"sanctionType\": \"FeatureLock\",\n  \"lockDays\": 30\n}" },
+        "url": { "raw": "{{baseUrl}}/api/violation-reports/{{reportId}}/resolve", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports", "{{reportId}}", "resolve"] }
+      }
+    },
+    {
+      "name": "AC-VIOLATION-08 - Admin kết luận vi phạm kèm chế tài hợp lệ (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"resolution\": \"[TEST] Xác nhận vi phạm theo chứng cứ đã nộp.\",\n  \"sanctionType\": \"None\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/violation-reports/{{reportId}}/resolve", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports", "{{reportId}}", "resolve"] }
       }
     }
   ]

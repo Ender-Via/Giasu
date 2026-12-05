@@ -467,6 +467,13 @@ class ViolationReport(Base):
         Index("ix_violation_reports_reporter_created", "reporter_id", "created_at", "id"),
         Index("ix_violation_reports_reported_user_id", "reported_user_id"),
         Index("ix_violation_reports_status_created", "status", "created_at", "id"),
+        Index("ix_violation_reports_status_updated", "status", "updated_at", "id"),
+        Index(
+            "ix_violation_reports_reported_status_resolved",
+            "reported_user_id",
+            "status",
+            "resolved_at",
+        ),
         Index(
             "ux_violation_reports_active",
             "reporter_id",
@@ -546,6 +553,43 @@ class ViolationEvidence(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     report: Mapped[ViolationReport] = relationship(back_populates="evidences")
+
+
+class AccountSanction(Base):
+    __tablename__ = "account_sanctions"
+    __table_args__ = (
+        Index("ix_account_sanctions_user_created", "user_id", "created_at", "id"),
+        Index("ix_account_sanctions_user_type_locked_until", "user_id", "type", "locked_until"),
+        Index("ux_account_sanctions_report_id", "report_id", unique=True),
+        Index("ix_account_sanctions_created_by", "created_by"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_account_sanctions_user_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    report_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "violation_reports.id", name="fk_account_sanctions_report_id", ondelete="RESTRICT"
+        ),
+        nullable=False,
+    )
+    type: Mapped[str] = mapped_column(Text, nullable=False)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    created_by: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_account_sanctions_created_by", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+    report: Mapped[ViolationReport] = relationship(foreign_keys=[report_id])
+    creator: Mapped[User] = relationship(foreign_keys=[created_by])
 
 
 class Conversation(Base):

@@ -14,6 +14,7 @@ from app.repositories.conversations import ConversationRepository
 from app.repositories.recruitment import RecruitmentRepository
 from app.repositories.tutor_applications import TutorApplicationRepository
 from app.repositories.tutor_profiles import TutorProfileRepository
+from app.repositories.violation_reports import ViolationReportRepository
 from app.schemas.auth import CurrentUserResponse
 from app.schemas.common import ApiResponse
 from app.schemas.parent_candidates import CandidateDetail
@@ -43,6 +44,7 @@ def get_tutor_application_service(
         AuditLogRepository(db),
         notifications,
         ConversationRepository(db),
+        ViolationReportRepository(db),
     )
 
 

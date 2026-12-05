@@ -1,6 +1,6 @@
 import os
 from collections.abc import Generator
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -353,4 +353,62 @@ def test_chat_check_va_mot_hoi_thoai_moi_phieu(db: Db) -> None:  # D26
             {"id": uuid4(), "conversation_id": conv_id, "sender_id": tutor_id, "content": "   "},
         )
         == "ck_messages_content"
+    )
+
+
+def test_che_tai_tai_khoan_check_va_mot_che_tai_moi_bao_cao(db: Db) -> None:  # FR-31, D23
+    connection, tutor_id, admin_id = db
+    parent_id, app_id = _seed_application_for_checks(connection, tutor_id)
+    report_id = uuid4()
+    connection.execute(
+        text(
+            "INSERT INTO violation_reports (id, reporter_id, reported_user_id, application_id, "
+            "category, description, status, handled_by, resolved_at, created_at, updated_at) "
+            "VALUES (:id, :reporter_id, :reported_user_id, :application_id, 'NoShow', "
+            "'Gia sư bỏ buổi không báo trước.', 'Resolved', :admin_id, now(), now(), now())"
+        ),
+        {
+            "id": report_id,
+            "reporter_id": parent_id,
+            "reported_user_id": tutor_id,
+            "application_id": app_id,
+            "admin_id": admin_id,
+        },
+    )
+
+    insert_sanction = text(
+        "INSERT INTO account_sanctions (id, user_id, report_id, type, locked_until, reason, "
+        "created_by, created_at) VALUES (:id, :user_id, :report_id, :type, :locked_until, "
+        ":reason, :created_by, now())"
+    )
+    base = {
+        "id": uuid4(),
+        "user_id": tutor_id,
+        "report_id": report_id,
+        "type": "FeatureLock",
+        "locked_until": datetime.now(timezone.utc) + timedelta(days=30),
+        "reason": "Khóa tính năng 30 ngày.",
+        "created_by": admin_id,
+    }
+    assert (
+        violated_constraint(connection, insert_sanction, {**base, "type": "Ban"})
+        == "ck_account_sanctions_type"
+    )
+    assert (
+        violated_constraint(connection, insert_sanction, {**base, "locked_until": None})
+        == "ck_account_sanctions_locked_until"
+    )
+    assert (
+        violated_constraint(connection, insert_sanction, {**base, "type": "Warning"})
+        == "ck_account_sanctions_locked_until"
+    )
+    assert (
+        violated_constraint(connection, insert_sanction, {**base, "reason": "   "})
+        == "ck_account_sanctions_reason"
+    )
+
+    connection.execute(insert_sanction, base)
+    assert (
+        violated_constraint(connection, insert_sanction, {**base, "id": uuid4()})
+        == "ux_account_sanctions_report_id"
     )

@@ -12,6 +12,7 @@ from app.core.recruitment_status import TutorRequestStatusName
 from app.db.session import get_db
 from app.repositories.recruitment import RecruitmentRepository
 from app.repositories.subjects import SubjectRepository
+from app.repositories.violation_reports import ViolationReportRepository
 from app.schemas.auth import CurrentUserResponse
 from app.schemas.common import ApiResponse
 from app.schemas.recruitment import (
@@ -42,7 +43,11 @@ def get_recruitment_service(
     audit: Annotated[AuditLogService, Depends(get_audit_log_service)],
 ) -> RecruitmentService:
     return RecruitmentService(
-        RecruitmentRepository(db), SubjectRepository(db), audit, notifications
+        RecruitmentRepository(db),
+        SubjectRepository(db),
+        audit,
+        notifications,
+        ViolationReportRepository(db),
     )
 
 

@@ -59,6 +59,16 @@ class ViolationReportStatus:
     ACTIVE: Final = (SUBMITTED, NEED_MORE_EVIDENCE)
 
 
+class SanctionType:
+    NONE: Final = "None"
+    WARNING: Final = "Warning"
+    FEATURE_LOCK: Final = "FeatureLock"
+    PERMANENT_BAN: Final = "PermanentBan"
+
+    STORED: Final = (WARNING, FEATURE_LOCK, PERMANENT_BAN)
+    ALL: Final = (NONE, WARNING, FEATURE_LOCK, PERMANENT_BAN)
+
+
 ROLE_TUTOR: Final = "Tutor"
 ROLE_PARENT: Final = "Parent"
 ROLE_ADMIN: Final = "Admin"
