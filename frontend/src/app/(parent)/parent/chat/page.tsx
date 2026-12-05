@@ -1,6 +1,6 @@
-import UnderConstruction from "@/components/UnderConstruction";
+import ChatScreen from "@/components/screens/ChatScreen";
 
-// UC-05 — thay khung này bằng màn hình thật khi làm thẻ FE tương ứng.
+// SCR-COM-03 — Tin nhắn (FR-14)
 export default function ChatPage() {
-  return <UnderConstruction pageTitle="Tin nhắn" />;
+  return <ChatScreen />;
 }
