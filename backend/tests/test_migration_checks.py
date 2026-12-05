@@ -391,7 +391,9 @@ def test_che_tai_tai_khoan_check_va_mot_che_tai_moi_bao_cao(db: Db) -> None:  # 
         "created_by": admin_id,
     }
     assert (
-        violated_constraint(connection, insert_sanction, {**base, "type": "Ban"})
+        violated_constraint(
+            connection, insert_sanction, {**base, "type": "Ban", "locked_until": None}
+        )
         == "ck_account_sanctions_type"
     )
     assert (
