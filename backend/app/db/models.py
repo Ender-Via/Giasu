@@ -365,6 +365,31 @@ class RoadmapPlanItem(Base):
     is_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
 
 
+class Assessment(Base):
+    __tablename__ = "assessments"
+    __table_args__ = (
+        Index("ix_assessments_roadmap_test_date", "roadmap_id", "test_date", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    roadmap_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "learning_roadmaps.id", name="fk_assessments_roadmap_id", ondelete="RESTRICT"
+        ),
+        nullable=False,
+    )
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    test_date: Mapped[date] = mapped_column(Date, nullable=False)
+    score: Mapped[Decimal] = mapped_column(Numeric(4, 2), nullable=False)
+    target_score: Mapped[Decimal | None] = mapped_column(Numeric(4, 2), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    roadmap: Mapped[LearningRoadmap] = relationship(foreign_keys=[roadmap_id])
+
+
 class AuditLog(Base):
     __tablename__ = "audit_logs"
     __table_args__ = (Index("ix_audit_logs_entity_entity_id", "entity", "entity_id"),)

@@ -1,6 +1,6 @@
 import os
 from collections.abc import Generator
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -414,3 +414,63 @@ def test_che_tai_tai_khoan_check_va_mot_che_tai_moi_bao_cao(db: Db) -> None:  # 
         violated_constraint(connection, insert_sanction, {**base, "id": uuid4()})
         == "ux_account_sanctions_report_id"
     )
+
+
+def test_bai_kiem_tra_check(db: Db) -> None:  # FR-21, BR-16
+    connection, tutor_id, _ = db
+    parent_id, app_id = _seed_application_for_checks(connection, tutor_id)
+    roadmap_id = uuid4()
+    student_id = connection.scalar(
+        text(
+            "SELECT student_id FROM tutor_requests r "
+            "JOIN tutor_applications a ON a.request_id = r.id WHERE a.id = :app_id"
+        ),
+        {"app_id": app_id},
+    )
+    subject_id = connection.scalar(text("SELECT min(id) FROM subjects"))
+    connection.execute(
+        text(
+            "INSERT INTO learning_roadmaps (id, application_id, tutor_id, parent_id, student_id, "
+            "subject_id, goal, schedule_slots, fee_per_session, start_date, status, "
+            "created_at, updated_at) "
+            "VALUES (:id, :app_id, :tutor_id, :parent_id, :student_id, :subject_id, "
+            "'Đạt 8 điểm Toán cuối kỳ.', "
+            "'[{\"dayOfWeek\": 2, \"startTime\": \"19:00\", \"endTime\": \"20:30\"}]'::jsonb, "
+            "200000, '2026-12-01', 'Active', now(), now())"
+        ),
+        {
+            "id": roadmap_id,
+            "app_id": app_id,
+            "tutor_id": tutor_id,
+            "parent_id": parent_id,
+            "student_id": student_id,
+            "subject_id": subject_id,
+        },
+    )
+
+    insert_assessment = text(
+        "INSERT INTO assessments (id, roadmap_id, title, test_date, score, target_score, note, "
+        "created_at, updated_at) VALUES (:id, :roadmap_id, :title, :test_date, :score, "
+        ":target_score, :note, now(), now())"
+    )
+    base = {
+        "id": uuid4(),
+        "roadmap_id": roadmap_id,
+        "title": "Kiểm tra 45 phút",
+        "test_date": date(2026, 12, 4),
+        "score": 8.25,
+        "target_score": 8.5,
+        "note": "Làm bài tốt.",
+    }
+    cases = [
+        ({"title": "A"}, "ck_assessments_title"),
+        ({"title": "X" * 151}, "ck_assessments_title"),
+        ({"score": -0.01}, "ck_assessments_score"),
+        ({"score": 10.01}, "ck_assessments_score"),
+        ({"target_score": -0.01}, "ck_assessments_target_score"),
+        ({"target_score": 10.01}, "ck_assessments_target_score"),
+        ({"note": "G" * 501}, "ck_assessments_note"),
+    ]
+    for changes, constraint in cases:
+        assert violated_constraint(connection, insert_assessment, base | changes) == constraint
+    connection.execute(insert_assessment, base)

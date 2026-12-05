@@ -1,0 +1,200 @@
+{
+  "info": {
+    "name": "PROGRESS — Bài kiểm tra và nhập điểm (S07-01, FR-21, UC-08)",
+    "description": "Kiểm thử API bài kiểm tra và nhập điểm theo lộ trình học. Điền bearer token cho tutorToken, parentToken, otherTutorToken, adminToken cùng roadmapId (Active), nonActiveRoadmapId (Draft/PendingParent/Ended) và assessmentId.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5015", "type": "string" },
+    { "key": "tutorToken", "value": "", "type": "string" },
+    { "key": "parentToken", "value": "", "type": "string" },
+    { "key": "otherTutorToken", "value": "", "type": "string" },
+    { "key": "adminToken", "value": "", "type": "string" },
+    { "key": "roadmapId", "value": "", "type": "string" },
+    { "key": "nonActiveRoadmapId", "value": "", "type": "string" },
+    { "key": "assessmentId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "W — AC-PROGRESS-01 - Gia sư tạo bài kiểm tra và nhập điểm (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tutorToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"[TEST] Kiểm tra 45 phút Đại số\",\n  \"testDate\": \"2026-12-04\",\n  \"score\": 7.75,\n  \"targetScore\": 8.5,\n  \"note\": \"Làm tốt phần phương trình bậc nhất.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/assessments",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "assessments"]
+        }
+      }
+    },
+    {
+      "name": "W — AC-PROGRESS-01 - Gia sư sửa điểm bài kiểm tra (200)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tutorToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"[TEST] Kiểm tra 45 phút Đại số\",\n  \"testDate\": \"2026-12-04\",\n  \"score\": 8.25,\n  \"targetScore\": 8.5,\n  \"note\": \"Đã cộng điểm trình bày sạch đẹp.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/assessments/{{assessmentId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "assessments", "{{assessmentId}}"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-01 - Gia sư xem danh sách bài kiểm tra và tổng hợp điểm (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tutorToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/assessments",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "assessments"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-03 - Phụ huynh của lộ trình xem danh sách điểm (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/assessments",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "assessments"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-02 - Điểm vượt quá 2 chữ số thập phân bị 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tutorToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"[TEST] Điểm không hợp lệ\",\n  \"testDate\": \"2026-12-04\",\n  \"score\": \"8.00000000000000000000000000001\",\n  \"targetScore\": 8.5\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/assessments",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "assessments"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-02 - Ngày kiểm tra ở tương lai bị 400",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tutorToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"[TEST] Ngày kiểm tra tương lai\",\n  \"testDate\": \"2099-12-31\",\n  \"score\": 8.0\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/assessments",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "assessments"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-02 - Tạo bài kiểm tra trên lộ trình không Active bị 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tutorToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"[TEST] Lộ trình chưa học\",\n  \"testDate\": \"2026-12-04\",\n  \"score\": 8.0\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{nonActiveRoadmapId}}/assessments",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{nonActiveRoadmapId}}", "assessments"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-03 - Phụ huynh tạo bài kiểm tra bị 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{parentToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"[TEST] Phụ huynh nhập điểm\",\n  \"testDate\": \"2026-12-04\",\n  \"score\": 8.0\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/assessments",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "assessments"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-03 - Admin xem danh sách bài kiểm tra bị 403",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/assessments",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "assessments"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-03 - Gia sư ngoài lộ trình xem danh sách bị 404",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{otherTutorToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/assessments",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "assessments"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-03 - Gia sư ngoài lộ trình sửa bài kiểm tra bị 404",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{otherTutorToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"[TEST] Sửa ngoài phạm vi\",\n  \"testDate\": \"2026-12-04\",\n  \"score\": 8.0\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/assessments/{{assessmentId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "assessments", "{{assessmentId}}"]
+        }
+      }
+    }
+  ]
+}
