@@ -10,6 +10,7 @@ from app.core.recruitment_status import TutorApplicationStatusName
 MESSAGE_MAX_LEN: Final = 2000
 MSG_INVALID_CONTENT: Final = "Nội dung tin nhắn phải từ 1 đến 2000 ký tự."
 MSG_INVALID_CURSOR_PAIR: Final = "Không thể dùng đồng thời cả after và before."
+MSG_INVALID_CURSOR_ID: Final = "afterId/beforeId phải đi kèm after/before tương ứng."
 
 
 class OpenConversationRequest(BaseModel):
@@ -83,7 +84,9 @@ class MessageListResponse(BaseModel):
 
 class MessagesQuery(BaseModel):
     after: datetime | None = None
+    afterId: UUID | None = None
     before: datetime | None = None
+    beforeId: UUID | None = None
     limit: int = Field(default=50, ge=1, le=100)
 
     @field_validator("after", "before", mode="after")
@@ -95,4 +98,8 @@ class MessagesQuery(BaseModel):
     def validate_cursor_pair(self) -> "MessagesQuery":
         if self.after is not None and self.before is not None:
             raise ValueError(MSG_INVALID_CURSOR_PAIR)
+        if (self.afterId is not None and self.after is None) or (
+            self.beforeId is not None and self.before is None
+        ):
+            raise ValueError(MSG_INVALID_CURSOR_ID)
         return self

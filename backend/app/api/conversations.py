@@ -83,7 +83,9 @@ def list_messages(
         current_user.userId,
         conversation_id,
         after=query.after,
+        after_id=query.afterId,
         before=query.before,
+        before_id=query.beforeId,
         limit=query.limit,
     )
     return ApiResponse[MessageListResponse].ok(result)

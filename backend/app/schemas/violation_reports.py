@@ -71,7 +71,7 @@ class ViolationReportPageResponse(BaseModel):
 class ViolationEvidenceResponse(BaseModel):
     id: UUID
     fileName: str
-    url: str
+    url: str | None
     createdAtUtc: datetime
 
 

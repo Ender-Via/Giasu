@@ -502,3 +502,102 @@ async def test_api_phieu_ung_tuyen_tra_them_conversation_id(  # FR-14
     assert parent_list.json()["data"]["items"][0]["conversationId"] == conv_id
     assert parent_detail.status_code == 200
     assert parent_detail.json()["data"]["conversationId"] == conv_id
+
+
+async def test_cursor_after_before_va_trung_moc_sent_at(  # FR-14, D12
+    client: AsyncClient, db_session: Session, make_account, subjects
+) -> None:
+    tutor = make_account(2)
+    parent = make_account(3)
+    app = _seed_application(
+        db_session,
+        tutor_id=tutor.user_id,
+        parent_id=parent.user_id,
+        subject_id=subjects[0].id,
+        status=TutorApplicationStatus.VIEWED,
+    )
+    conv_id = UUID(
+        (
+            await client.post(
+                "/api/conversations", json={"applicationId": str(app.id)}, headers=tutor.headers
+            )
+        ).json()["data"]["id"]
+    )
+
+    same_time = datetime(2026, 12, 2, 10, 0, 0, tzinfo=timezone.utc)
+    msg_ids = sorted([uuid4(), uuid4(), uuid4()])
+    db_session.add_all(
+        [
+            Message(
+                id=msg_id,
+                conversation_id=conv_id,
+                sender_id=tutor.user_id,
+                content=f"Burst {idx}",
+                sent_at=same_time,
+            )
+            for idx, msg_id in enumerate(msg_ids)
+        ]
+    )
+    db_session.commit()
+
+    # Hai tin trùng sent_at ở ranh giới trang: dùng beforeId / afterId để không bỏ sót.
+    page_last = await client.get(
+        f"/api/conversations/{conv_id}/messages",
+        params={"limit": 2},
+        headers=tutor.headers,
+    )
+    assert page_last.status_code == 200
+    assert page_last.json()["data"]["hasMore"] is True
+    assert [item["id"] for item in page_last.json()["data"]["items"]] == [
+        str(msg_ids[1]),
+        str(msg_ids[2]),
+    ]
+
+    prev_page = await client.get(
+        f"/api/conversations/{conv_id}/messages",
+        params={
+            "before": page_last.json()["data"]["items"][0]["sentAtUtc"],
+            "beforeId": page_last.json()["data"]["items"][0]["id"],
+            "limit": 2,
+        },
+        headers=tutor.headers,
+    )
+    assert prev_page.status_code == 200
+    assert prev_page.json()["data"]["hasMore"] is False
+    assert [item["id"] for item in prev_page.json()["data"]["items"]] == [str(msg_ids[0])]
+
+    next_page = await client.get(
+        f"/api/conversations/{conv_id}/messages",
+        params={
+            "after": prev_page.json()["data"]["items"][0]["sentAtUtc"],
+            "afterId": prev_page.json()["data"]["items"][0]["id"],
+            "limit": 2,
+        },
+        headers=tutor.headers,
+    )
+    assert next_page.status_code == 200
+    assert [item["id"] for item in next_page.json()["data"]["items"]] == [
+        str(msg_ids[1]),
+        str(msg_ids[2]),
+    ]
+
+    both_cursors = await client.get(
+        f"/api/conversations/{conv_id}/messages",
+        params={"after": same_time.isoformat(), "before": same_time.isoformat()},
+        headers=tutor.headers,
+    )
+    assert both_cursors.status_code == 400
+
+    zero_limit = await client.get(
+        f"/api/conversations/{conv_id}/messages",
+        params={"limit": 0},
+        headers=tutor.headers,
+    )
+    assert zero_limit.status_code == 400
+
+    orphan_id = await client.get(
+        f"/api/conversations/{conv_id}/messages",
+        params={"afterId": str(msg_ids[0])},
+        headers=tutor.headers,
+    )
+    assert orphan_id.status_code == 400

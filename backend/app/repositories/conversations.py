@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.db.models import (
@@ -35,7 +35,7 @@ class ConversationRepository:
         self.db = db
 
     def get_application_for_participant(
-        self, application_id: UUID, user_id: UUID
+        self, application_id: UUID, user_id: UUID, *, for_update: bool = False
     ) -> TutorApplication | None:
         statement = (
             select(TutorApplication)
@@ -48,6 +48,8 @@ class ConversationRepository:
                 ),
             )
         )
+        if for_update:
+            statement = statement.with_for_update(of=TutorApplication)
         return self.db.scalar(statement)
 
     def get_by_application_id(self, application_id: UUID) -> Conversation | None:
@@ -155,12 +157,10 @@ class ConversationRepository:
             return [], 0
 
         last_sent_subquery = (
-            select(
-                Message.conversation_id.label("conversation_id"),
-                func.max(Message.sent_at).label("last_sent_at"),
-            )
-            .group_by(Message.conversation_id)
-            .subquery()
+            select(func.max(Message.sent_at))
+            .where(Message.conversation_id == Conversation.id)
+            .correlate(Conversation)
+            .scalar_subquery()
         )
         tutor_user = aliased(User)
         parent_user = aliased(User)
@@ -182,13 +182,9 @@ class ConversationRepository:
             .join(Student, TutorRequest.student_id == Student.id)
             .join(tutor_user, TutorApplication.tutor_id == tutor_user.id)
             .join(parent_user, TutorRequest.parent_id == parent_user.id)
-            .outerjoin(
-                last_sent_subquery,
-                last_sent_subquery.c.conversation_id == Conversation.id,
-            )
             .where(participant_filter)
             .order_by(
-                func.coalesce(last_sent_subquery.c.last_sent_at, Conversation.created_at).desc(),
+                func.coalesce(last_sent_subquery, Conversation.created_at).desc(),
                 Conversation.id.desc(),
             )
             .offset((page - 1) * page_size)
@@ -218,16 +214,26 @@ class ConversationRepository:
         conversation_id: UUID,
         *,
         after: datetime | None,
+        after_id: UUID | None = None,
         before: datetime | None,
+        before_id: UUID | None = None,
         limit: int,
     ) -> tuple[list[Message], bool]:
         if after is not None:
+            after_filter = (
+                or_(
+                    Message.sent_at > after,
+                    and_(Message.sent_at == after, Message.id > after_id),
+                )
+                if after_id is not None
+                else Message.sent_at > after
+            )
             rows = list(
                 self.db.scalars(
                     select(Message)
                     .where(
                         Message.conversation_id == conversation_id,
-                        Message.sent_at > after,
+                        after_filter,
                     )
                     .order_by(Message.sent_at.asc(), Message.id.asc())
                     .limit(limit + 1)
@@ -238,7 +244,14 @@ class ConversationRepository:
 
         filters = [Message.conversation_id == conversation_id]
         if before is not None:
-            filters.append(Message.sent_at < before)
+            filters.append(
+                or_(
+                    Message.sent_at < before,
+                    and_(Message.sent_at == before, Message.id < before_id),
+                )
+                if before_id is not None
+                else Message.sent_at < before
+            )
 
         rows = list(
             self.db.scalars(

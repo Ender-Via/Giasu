@@ -80,7 +80,9 @@ class ConversationService:
     def open_conversation(
         self, user_id: UUID, application_id: UUID
     ) -> tuple[OpenConversationResponse, bool]:
-        application = self.conversations.get_application_for_participant(application_id, user_id)
+        application = self.conversations.get_application_for_participant(
+            application_id, user_id, for_update=True
+        )
         if application is None:
             raise NotFoundError(MSG_APPLICATION_NOT_FOUND)
 
@@ -142,7 +144,9 @@ class ConversationService:
         conversation_id: UUID,
         *,
         after: datetime | None,
+        after_id: UUID | None = None,
         before: datetime | None,
+        before_id: UUID | None = None,
         limit: int,
     ) -> MessageListResponse:
         status = self.conversations.get_participant_application_status(conversation_id, user_id)
@@ -151,7 +155,9 @@ class ConversationService:
         items, has_more = self.conversations.list_messages(
             conversation_id,
             after=after,
+            after_id=after_id,
             before=before,
+            before_id=before_id,
             limit=limit,
         )
         return MessageListResponse(

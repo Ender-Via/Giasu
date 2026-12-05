@@ -60,10 +60,10 @@ def _capacity_error(remaining: int) -> ConflictError:
 
 
 def _validate_files(
-    files: list[IncomingFile], *, enforce_max_as_bad_request: bool
+    files: list[IncomingFile], *, extra_errors: list[str] | None = None
 ) -> list[ValidatedFile]:
-    errors: list[str] = []
-    if enforce_max_as_bad_request and len(files) > MAX_VIOLATION_EVIDENCES:
+    errors = list(extra_errors or [])
+    if len(files) > MAX_VIOLATION_EVIDENCES:
         errors.append(MSG_TOO_MANY_FILES)
 
     validated_files: list[ValidatedFile] = []
@@ -121,19 +121,8 @@ class ViolationReportService:
         if clean_description is None:
             errors.append(MSG_INVALID_DESCRIPTION)
 
-        if len(files) > MAX_VIOLATION_EVIDENCES:
-            errors.append(MSG_TOO_MANY_FILES)
-
-        validated_files: list[ValidatedFile] = []
-        for incoming in files:
-            validated, file_error = validate_evidence_file(incoming)
-            if validated is not None:
-                validated_files.append(validated)
-            elif file_error is not None:
-                errors.append(file_error)
-
-        if errors or clean_category is None or clean_description is None:
-            raise InvalidInputError(errors=errors)
+        validated_files = _validate_files(files, extra_errors=errors)
+        assert clean_category is not None and clean_description is not None
 
         reported_user_id = self._resolve_reported_user_id(reporter_id, application_id)
         if self.reports.has_active_report(reporter_id, application_id):
@@ -224,35 +213,46 @@ class ViolationReportService:
         if report is None:
             raise NotFoundError(MSG_REPORT_NOT_FOUND)
 
-        signed_urls = self._sign_urls([item.file_ref for item in report.evidences])
+        reported_user_name = report.reported_user.full_name
+        evidence_rows = [
+            (item.id, item.file_name, item.file_ref, as_utc(item.created_at))
+            for item in report.evidences
+        ]
         resolution = (
             report.resolution
             if report.status
             in (ViolationReportStatus.RESOLVED, ViolationReportStatus.DISMISSED)
             else None
         )
+        response_base = {
+            "id": report.id,
+            "applicationId": report.application_id,
+            "category": cast(ViolationCategoryName, report.category),
+            "description": report.description,
+            "status": cast(ViolationReportStatusName, report.status),
+            "reportedUserName": reported_user_name,
+            "evidenceRequest": report.evidence_request,
+            "supplementNote": report.supplement_note,
+            "resolution": resolution,
+            "createdAtUtc": as_utc(report.created_at),
+            "updatedAtUtc": as_utc(report.updated_at),
+            "resolvedAtUtc": as_utc_or_none(report.resolved_at),
+        }
+        # Nhả read transaction trước khi gọi Supabase Storage để ký URL.
+        self.reports.rollback()
+
+        signed_urls = self._sign_urls([file_ref for _, _, file_ref, _ in evidence_rows])
         return ViolationReportDetailResponse(
-            id=report.id,
-            applicationId=report.application_id,
-            category=cast(ViolationCategoryName, report.category),
-            description=report.description,
-            status=cast(ViolationReportStatusName, report.status),
-            reportedUserName=report.reported_user.full_name,
+            **response_base,
             evidences=[
                 ViolationEvidenceResponse(
-                    id=item.id,
-                    fileName=item.file_name,
-                    url=signed_urls.get(item.file_ref, ""),
-                    createdAtUtc=as_utc(item.created_at),
+                    id=evidence_id,
+                    fileName=file_name,
+                    url=signed_urls.get(file_ref),
+                    createdAtUtc=created_at_utc,
                 )
-                for item in report.evidences
+                for evidence_id, file_name, file_ref, created_at_utc in evidence_rows
             ],
-            evidenceRequest=report.evidence_request,
-            supplementNote=report.supplement_note,
-            resolution=resolution,
-            createdAtUtc=as_utc(report.created_at),
-            updatedAtUtc=as_utc(report.updated_at),
-            resolvedAtUtc=as_utc_or_none(report.resolved_at),
         )
 
     def supplement(
@@ -263,15 +263,9 @@ class ViolationReportService:
         files: list[IncomingFile],
     ) -> ViolationReportCreatedResponse:
         clean_note = validate_supplement_note(note)
-        if clean_note is None:
-            errors = [MSG_INVALID_SUPPLEMENT_NOTE]
-            for incoming in files:
-                _, file_error = validate_evidence_file(incoming)
-                if file_error is not None:
-                    errors.append(file_error)
-            raise InvalidInputError(errors=errors)
-
-        validated_files = _validate_files(files, enforce_max_as_bad_request=False)
+        extra_errors = [MSG_INVALID_SUPPLEMENT_NOTE] if clean_note is None else None
+        validated_files = _validate_files(files, extra_errors=extra_errors)
+        assert clean_note is not None
 
         report = self.reports.get_for_reporter(report_id, reporter_id)
         if report is None:

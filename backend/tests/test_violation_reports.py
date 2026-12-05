@@ -549,3 +549,88 @@ async def test_don_tep_khi_loi_db_va_khong_lo_bo_sung_cho_nguoi_khac(
     )
     assert other_supp.status_code == 404
     assert db_session.query(ViolationEvidence).count() == 0
+
+
+async def test_bo_sung_0_tep_loi_400_6_tep_va_loi_ky_url_tra_none(  # FR-30, D16
+    client: AsyncClient, db_session: Session, make_account, subjects, storage
+) -> None:
+    tutor = make_account(2)
+    parent = make_account(3)
+    application = _seed_application(
+        db_session,
+        tutor_id=tutor.user_id,
+        parent_id=parent.user_id,
+        subject_id=subjects[0].id,
+    )
+
+    created = await client.post(
+        "/api/violation-reports",
+        data={
+            "applicationId": str(application.id),
+            "category": ViolationCategory.HARASSMENT,
+            "description": "Báo cáo ban đầu chưa đính kèm tệp minh chứng.",
+        },
+        headers=parent.headers,
+    )
+    assert created.status_code == 201
+    report_id = UUID(created.json()["data"]["id"])
+
+    report = db_session.get(ViolationReport, report_id)
+    assert report is not None
+    report.status = ViolationReportStatus.NEED_MORE_EVIDENCE
+    db_session.commit()
+
+    # note sai + 6 tệp -> 400 có cả lỗi ghi chú và lỗi vượt 5 tệp.
+    bad_note_and_files = await client.post(
+        f"/api/violation-reports/{report_id}/supplement",
+        data={"note": "   "},
+        files=[("files", (f"f-{i}.jpg", JPEG_BYTES, "image/jpeg")) for i in range(6)],
+        headers=parent.headers,
+    )
+    assert bad_note_and_files.status_code == 400
+    assert len(bad_note_and_files.json()["errors"]) == 2
+
+    # Báo cáo 0 tệp nhưng gửi 6 tệp trong 1 lượt -> 400.
+    six_files = await client.post(
+        f"/api/violation-reports/{report_id}/supplement",
+        data={"note": "Gửi quá 5 tệp trong một lượt."},
+        files=[("files", (f"f-{i}.jpg", JPEG_BYTES, "image/jpeg")) for i in range(6)],
+        headers=parent.headers,
+    )
+    assert six_files.status_code == 400
+
+    # Bổ sung 0 tệp + note hợp lệ -> 200.
+    zero_files_ok = await client.post(
+        f"/api/violation-reports/{report_id}/supplement",
+        data={"note": "Giải trình rõ sự việc không kèm tệp mới."},
+        headers=parent.headers,
+    )
+    assert zero_files_ok.status_code == 200
+    assert zero_files_ok.json()["data"]["status"] == ViolationReportStatus.SUBMITTED
+
+    # Ký URL lỗi trên Storage khi có tệp minh chứng -> url là None thay vì "".
+    report_with_file = await client.post(
+        "/api/violation-reports",
+        data={
+            "applicationId": str(
+                _seed_application(
+                    db_session,
+                    tutor_id=tutor.user_id,
+                    parent_id=parent.user_id,
+                    subject_id=subjects[1].id,
+                ).id
+            ),
+            "category": ViolationCategory.OTHER,
+            "description": "Báo cáo có tệp để kiểm tra lỗi ký URL.",
+        },
+        files=[("files", ("anh.jpg", JPEG_BYTES, "image/jpeg"))],
+        headers=parent.headers,
+    )
+    assert report_with_file.status_code == 201
+    storage.fail_signing = True
+    detail = await client.get(
+        f"/api/violation-reports/{report_with_file.json()['data']['id']}",
+        headers=parent.headers,
+    )
+    assert detail.status_code == 200
+    assert detail.json()["data"]["evidences"][0]["url"] is None
