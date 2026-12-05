@@ -54,7 +54,11 @@ class ApplicationDetail(ApplicationItem):
     introduction: str
 
 
+class ApplicationListItem(ApplicationItem):
+    roadmapId: UUID | None = None
+
+
 class ApplicationPage(PageQuery):
-    items: list[ApplicationItem]
+    items: list[ApplicationListItem]
     totalCount: int
     openCount: int
