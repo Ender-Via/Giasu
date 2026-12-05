@@ -1,0 +1,541 @@
+{
+  "info": {
+    "name": "ROADMAP — Lộ trình học và kế hoạch tuần (S06-02)",
+    "description": "Chạy trên dữ liệu kiểm thử. Chuẩn bị một phiếu Hired chưa có lộ trình và điền applicationId, token gia sư của phiếu, token phụ huynh chủ tin và token của một phụ huynh khác. Bộ ca tạo lộ trình và đưa đến Active.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{tutorToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5015",
+      "type": "string"
+    },
+    {
+      "key": "tutorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "parentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otherParentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "applicationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "roadmapId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "planItemId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "AC-ROADMAP-06 — Học phí không hợp lệ",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"applicationId\": \"{{applicationId}}\",\n  \"goal\": \"Đạt 8 điểm Toán cuối học kỳ 1.\",\n  \"scheduleSlots\": [\n    {\n      \"dayOfWeek\": 2,\n      \"startTime\": \"19:00\",\n      \"endTime\": \"20:30\"\n    }\n  ],\n  \"scheduleNote\": \"Mang theo đề Toán lớp 11.\",\n  \"feePerSession\": 150500,\n  \"startDate\": \"{{futureDate}}\",\n  \"planItems\": [\n    {\n      \"weekNumber\": 1,\n      \"plannedContent\": \"Ôn phương trình lượng giác.\",\n      \"plannedSessions\": 2\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"futureDate\", new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Lỗi học phí\", () => pm.expect(pm.response.json().errors.some(error => error.includes(\"feePerSession\"))).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-01 — Tạo lộ trình nháp",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"applicationId\": \"{{applicationId}}\",\n  \"goal\": \"Đạt 8 điểm Toán cuối học kỳ 1.\",\n  \"scheduleSlots\": [\n    {\n      \"dayOfWeek\": 2,\n      \"startTime\": \"19:00\",\n      \"endTime\": \"20:30\"\n    }\n  ],\n  \"scheduleNote\": \"Mang theo đề Toán lớp 11.\",\n  \"feePerSession\": 200000,\n  \"startDate\": \"{{futureDate}}\",\n  \"planItems\": [\n    {\n      \"weekNumber\": 1,\n      \"plannedContent\": \"Ôn phương trình lượng giác.\",\n      \"plannedSessions\": 2\n    }\n  ],\n  \"status\": \"Active\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"futureDate\", new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Trạng thái Draft\", () => pm.expect(pm.response.json().data.status).to.eql(\"Draft\"));",
+              "pm.collectionVariables.set(\"roadmapId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-02 — Chặn tạo trùng theo phiếu",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"applicationId\": \"{{applicationId}}\",\n  \"goal\": \"Đạt 8 điểm Toán cuối học kỳ 1.\",\n  \"scheduleSlots\": [\n    {\n      \"dayOfWeek\": 2,\n      \"startTime\": \"19:00\",\n      \"endTime\": \"20:30\"\n    }\n  ],\n  \"scheduleNote\": \"Mang theo đề Toán lớp 11.\",\n  \"feePerSession\": 200000,\n  \"startDate\": \"{{futureDate}}\",\n  \"planItems\": [\n    {\n      \"weekNumber\": 1,\n      \"plannedContent\": \"Ôn phương trình lượng giác.\",\n      \"plannedSessions\": 2\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"futureDate\", new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-01 — Danh sách lộ trình của phụ huynh",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/learning-roadmaps/mine?status=Draft&page=1&pageSize=20",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Có lộ trình vừa tạo\", () => pm.expect(pm.response.json().data.items.map(item => item.id)).to.include(pm.collectionVariables.get(\"roadmapId\")));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-05 — Phụ huynh khác không xem được lộ trình",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{otherParentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-03 — Gửi phụ huynh duyệt",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/submit"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trạng thái PendingParent\", () => pm.expect(pm.response.json().data.status).to.eql(\"PendingParent\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-05 — Gia sư không được tự đồng ý",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/approve"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-04 — Góp ý trống",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/request-changes",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"feedback\": \" \"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-04 — Yêu cầu sửa",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/request-changes",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"feedback\": \"Xin đổi lịch sang Thứ Bảy.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trạng thái Draft\", () => pm.expect(pm.response.json().data.status).to.eql(\"Draft\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-04 — Đổi lịch",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"goal\": \"Đạt 8 điểm Toán cuối học kỳ 1.\",\n  \"scheduleSlots\": [\n    {\n      \"dayOfWeek\": 6,\n      \"startTime\": \"19:00\",\n      \"endTime\": \"20:30\"\n    }\n  ],\n  \"scheduleNote\": \"Mang theo đề Toán lớp 11.\",\n  \"feePerSession\": 200000,\n  \"startDate\": \"{{futureDate}}\",\n  \"planItems\": [\n    {\n      \"weekNumber\": 1,\n      \"plannedContent\": \"Ôn phương trình lượng giác.\",\n      \"plannedSessions\": 2\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"futureDate\", new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trạng thái Draft\", () => pm.expect(pm.response.json().data.status).to.eql(\"Draft\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-04 — Gửi lại sau khi sửa",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/submit"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trạng thái PendingParent\", () => pm.expect(pm.response.json().data.status).to.eql(\"PendingParent\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-03 — Phụ huynh đồng ý",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/approve",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trạng thái Active\", () => pm.expect(pm.response.json().data.status).to.eql(\"Active\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-01 — Xem lịch và kế hoạch tuần",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Trạng thái Active\", () => pm.expect(pm.response.json().data.status).to.eql(\"Active\"));",
+              "pm.test(\"Góp ý cũ đã được xóa\", () => pm.expect(pm.response.json().data.parentFeedback).to.eql(null));",
+              "pm.test(\"Khung lịch đã đổi sang Thứ Bảy\", () => pm.expect(pm.response.json().data.scheduleSlots[0].dayOfWeek).to.eql(6));",
+              "pm.collectionVariables.set(\"planItemId\", pm.response.json().data.planItems[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-07 — Đánh dấu tuần hoàn thành",
+      "request": {
+        "method": "PUT",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/plan-items/{{planItemId}}/completion",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"isDone\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Tuần đã hoàn thành\", () => pm.expect(pm.response.json().data.isDone).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-03 — Phụ huynh đồng ý lần nữa",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/approve",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

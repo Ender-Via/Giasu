@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -6,7 +6,9 @@ from sqlalchemy import (
     ARRAY,
     JSON,
     Boolean,
+    CheckConstraint,
     Computed,
+    Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -19,6 +21,7 @@ from sqlalchemy import (
     Uuid,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.core.wards import normalize_ward
@@ -259,6 +262,107 @@ class TutorApplication(Base):
     request: Mapped[TutorRequest] = relationship()
     profile: Mapped["TutorProfile"] = relationship()
     tutor: Mapped[Tutor] = relationship()
+
+
+class LearningRoadmap(Base):
+    __tablename__ = "learning_roadmaps"
+    __table_args__ = (
+        UniqueConstraint("application_id", name="uq_learning_roadmaps_application_id"),
+        Index("ix_learning_roadmaps_tutor_updated", "tutor_id", "updated_at", "id"),
+        Index("ix_learning_roadmaps_parent_updated", "parent_id", "updated_at", "id"),
+        CheckConstraint(
+            "status IN ('Draft', 'PendingParent', 'Active', 'Ended')",
+            name="ck_learning_roadmaps_status",
+        ),
+        CheckConstraint("length(trim(goal)) BETWEEN 10 AND 1000", name="ck_learning_roadmaps_goal"),
+        CheckConstraint(
+            "fee_per_session BETWEEN 50000 AND 2000000 AND fee_per_session % 1000 = 0",
+            name="ck_learning_roadmaps_fee",
+        ),
+        CheckConstraint(
+            "end_date IS NULL OR end_date >= start_date", name="ck_learning_roadmaps_dates"
+        ),
+        CheckConstraint(
+            "schedule_note IS NULL OR length(trim(schedule_note)) BETWEEN 1 AND 500",
+            name="ck_learning_roadmaps_schedule_note",
+        ),
+        CheckConstraint(
+            "parent_feedback IS NULL OR length(trim(parent_feedback)) BETWEEN 1 AND 1000",
+            name="ck_learning_roadmaps_parent_feedback",
+        ),
+        CheckConstraint(
+            "CASE WHEN jsonb_typeof(schedule_slots) = 'array' "
+            "THEN jsonb_array_length(schedule_slots) BETWEEN 1 AND 7 ELSE false END",
+            name="ck_learning_roadmaps_schedule_slots",
+        ).ddl_if(dialect="postgresql"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    application_id: Mapped[UUID] = mapped_column(
+        ForeignKey(
+            "tutor_applications.id", name="fk_learning_roadmaps_application_id", ondelete="RESTRICT"
+        )
+    )
+    tutor_id: Mapped[UUID] = mapped_column(
+        ForeignKey("tutors.user_id", name="fk_learning_roadmaps_tutor_id", ondelete="RESTRICT")
+    )
+    parent_id: Mapped[UUID] = mapped_column(
+        ForeignKey("parents.user_id", name="fk_learning_roadmaps_parent_id", ondelete="RESTRICT")
+    )
+    student_id: Mapped[UUID] = mapped_column(
+        ForeignKey("students.id", name="fk_learning_roadmaps_student_id", ondelete="RESTRICT")
+    )
+    subject_id: Mapped[int] = mapped_column(
+        SmallInteger,
+        ForeignKey("subjects.id", name="fk_learning_roadmaps_subject_id", ondelete="RESTRICT"),
+    )
+    goal: Mapped[str] = mapped_column(Text)
+    schedule_slots: Mapped[list[dict[str, str | int]]] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql")
+    )
+    schedule_note: Mapped[str | None] = mapped_column(Text)
+    fee_per_session: Mapped[int] = mapped_column(Integer)
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(Text, server_default="Draft")
+    parent_feedback: Mapped[str | None] = mapped_column(Text)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    application: Mapped[TutorApplication] = relationship()
+    tutor: Mapped[Tutor] = relationship()
+    parent: Mapped[Parent] = relationship()
+    student: Mapped[Student] = relationship()
+    subject: Mapped[Subject] = relationship()
+    plan_items: Mapped[list["RoadmapPlanItem"]] = relationship(
+        order_by="RoadmapPlanItem.week_number"
+    )
+
+
+class RoadmapPlanItem(Base):
+    __tablename__ = "roadmap_plan_items"
+    __table_args__ = (
+        UniqueConstraint("roadmap_id", "week_number", name="uq_roadmap_plan_items_roadmap_week"),
+        CheckConstraint("week_number BETWEEN 1 AND 52", name="ck_roadmap_plan_items_week"),
+        CheckConstraint("planned_sessions BETWEEN 1 AND 7", name="ck_roadmap_plan_items_sessions"),
+        CheckConstraint(
+            "length(trim(planned_content)) BETWEEN 1 AND 1000",
+            name="ck_roadmap_plan_items_content",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    roadmap_id: Mapped[UUID] = mapped_column(
+        ForeignKey(
+            "learning_roadmaps.id", name="fk_roadmap_plan_items_roadmap_id", ondelete="RESTRICT"
+        )
+    )
+    week_number: Mapped[int] = mapped_column(SmallInteger)
+    planned_content: Mapped[str] = mapped_column(Text)
+    planned_sessions: Mapped[int] = mapped_column(SmallInteger)
+    is_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
 
 
 class AuditLog(Base):

@@ -6,6 +6,7 @@ from app.core.recruitment_status import TutorApplicationStatus, TutorRequestStat
 from app.db.models import TutorApplication
 from app.repositories.audit_logs import AuditLogRepository
 from app.repositories.conversations import ConversationRepository
+from app.repositories.learning_roadmaps import RoadmapRepository
 from app.repositories.recruitment import RecruitmentRepository
 from app.repositories.tutor_applications import TutorApplicationRepository
 from app.repositories.tutor_profiles import TutorProfileRepository
@@ -13,6 +14,7 @@ from app.repositories.violation_reports import ViolationReportRepository
 from app.schemas.tutor_applications import (
     ApplicationDetail,
     ApplicationItem,
+    ApplicationListItem,
     ApplicationPage,
     ApplicationQuery,
     ApplicationResult,
@@ -69,6 +71,7 @@ class TutorApplicationService:
         notifications: NotificationService,
         conversations: ConversationRepository | None = None,
         sanctions: ViolationReportRepository | None = None,
+        roadmaps: RoadmapRepository | None = None,
     ) -> None:
         self.applications = applications
         self.requests = requests
@@ -77,6 +80,7 @@ class TutorApplicationService:
         self.notifications = notifications
         self.conversations = conversations
         self.sanctions = sanctions
+        self.roadmaps = roadmaps
 
     def apply(self, tutor_id: UUID, body: ApplyRequest) -> ApplicationResult:
         ensure_feature_not_locked(self.sanctions, tutor_id)
@@ -142,9 +146,19 @@ class TutorApplicationService:
             if self.conversations is not None
             else {}
         )
+        hired_ids = [
+            item.id for item in applications if item.status == TutorApplicationStatus.HIRED
+        ]
+        roadmap_ids = (
+            self.roadmaps.get_ids_by_application_ids(hired_ids) if self.roadmaps is not None else {}
+        )
         return ApplicationPage(
             items=[
-                _application_item(item, conversation_ids.get(item.id)) for item in applications
+                ApplicationListItem(
+                    **_application_item(item, conversation_ids.get(item.id)).model_dump(),
+                    roadmapId=roadmap_ids.get(item.id),
+                )
+                for item in applications
             ],
             page=query.page,
             pageSize=query.pageSize,
