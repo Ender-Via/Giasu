@@ -488,7 +488,8 @@ class ViolationReportService:
         sanctions = self.reports.list_sanctions_for_user(report.reported_user_id)
 
         if report.status == ViolationReportStatus.RESOLVED:
-            suggested = _expected_sanction_for_count(max(resolved_count, 1))
+            in_window = report.resolved_at is not None and as_utc(report.resolved_at) >= since_utc
+            suggested = _expected_sanction_for_count(resolved_count + (1 if in_window else 0))
         else:
             suggested = _expected_sanction_for_count(resolved_count + 1)
 

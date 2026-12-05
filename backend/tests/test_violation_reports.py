@@ -1023,6 +1023,12 @@ async def test_admin_ket_luan_che_tai_dung_bac(  # AC-VIOLATION-08
     assert r2_ok.json()["data"]["sanction"]["type"] == SanctionType.WARNING
     assert r2_ok.json()["data"]["sanction"]["lockedUntilUtc"] is None
 
+    r2_admin_detail = await client.get(
+        f"/api/violation-reports/{report_ids[1]}", headers=admin.headers
+    )
+    assert r2_admin_detail.status_code == 200
+    assert r2_admin_detail.json()["data"]["suggestedSanction"] == SanctionType.WARNING
+
     # Lần 3: FeatureLock thiếu lockDays / sai biên -> 400, lockDays=30 -> 200.
     for bad_payload in (
         {"resolution": "Lần 3", "sanctionType": SanctionType.FEATURE_LOCK},
@@ -1455,7 +1461,8 @@ async def test_chi_admin_duoc_xu_ly_va_chi_xu_ly_mot_lan(  # AC-VIOLATION-10
                 return "conflict"
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        outcomes = sorted([pool.submit(run_dismiss).result(), pool.submit(run_resolve).result()])
+        futures = [pool.submit(run_dismiss), pool.submit(run_resolve)]
+        outcomes = sorted(future.result(timeout=10) for future in futures)
 
     assert outcomes == ["conflict", "ok"]
     with factory() as check_session:

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "VIOLATION — Báo cáo vi phạm và Admin xử lý chế tài (S05-02, S06-01, FR-30, FR-31, UC-10)",
-    "description": "Kiểm thử API báo cáo vi phạm (FR-30) và Admin xử lý vi phạm, chế tài (FR-31). Điền bearer token cho parentToken, tutorToken, adminToken và applicationId thuộc tài khoản test.",
+    "description": "Kiểm thử API báo cáo vi phạm (FR-30) và Admin xử lý vi phạm, chế tài (FR-31). Điền bearer token cho parentToken, tutorToken, adminToken, applicationId và 3 báo cáo Submitted riêng biệt (reportId, dismissReportId, resolveReportId) khi chạy tuần tự Collection Runner.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -10,7 +10,9 @@
     { "key": "tutorToken", "value": "", "type": "string" },
     { "key": "adminToken", "value": "", "type": "string" },
     { "key": "applicationId", "value": "", "type": "string" },
-    { "key": "reportId", "value": "", "type": "string" }
+    { "key": "reportId", "value": "", "type": "string" },
+    { "key": "dismissReportId", "value": "", "type": "string" },
+    { "key": "resolveReportId", "value": "", "type": "string" }
   ],
   "item": [
     {
@@ -170,7 +172,7 @@
           { "key": "Content-Type", "value": "application/json" }
         ],
         "body": { "mode": "raw", "raw": "{\n  \"reason\": \"[TEST] Không đủ căn cứ kết luận vi phạm.\"\n}" },
-        "url": { "raw": "{{baseUrl}}/api/violation-reports/{{reportId}}/dismiss", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports", "{{reportId}}", "dismiss"] }
+        "url": { "raw": "{{baseUrl}}/api/violation-reports/{{dismissReportId}}/dismiss", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports", "{{dismissReportId}}", "dismiss"] }
       }
     },
     {
@@ -182,7 +184,7 @@
           { "key": "Content-Type", "value": "application/json" }
         ],
         "body": { "mode": "raw", "raw": "{\n  \"resolution\": \"[TEST] Thử áp chế tài sai bậc.\",\n  \"sanctionType\": \"FeatureLock\",\n  \"lockDays\": 30\n}" },
-        "url": { "raw": "{{baseUrl}}/api/violation-reports/{{reportId}}/resolve", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports", "{{reportId}}", "resolve"] }
+        "url": { "raw": "{{baseUrl}}/api/violation-reports/{{resolveReportId}}/resolve", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports", "{{resolveReportId}}", "resolve"] }
       }
     },
     {
@@ -194,7 +196,7 @@
           { "key": "Content-Type", "value": "application/json" }
         ],
         "body": { "mode": "raw", "raw": "{\n  \"resolution\": \"[TEST] Xác nhận vi phạm theo chứng cứ đã nộp.\",\n  \"sanctionType\": \"None\"\n}" },
-        "url": { "raw": "{{baseUrl}}/api/violation-reports/{{reportId}}/resolve", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports", "{{reportId}}", "resolve"] }
+        "url": { "raw": "{{baseUrl}}/api/violation-reports/{{resolveReportId}}/resolve", "host": ["{{baseUrl}}"], "path": ["api", "violation-reports", "{{resolveReportId}}", "resolve"] }
       }
     }
   ]
