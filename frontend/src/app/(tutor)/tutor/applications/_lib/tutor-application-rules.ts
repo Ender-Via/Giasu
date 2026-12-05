@@ -55,7 +55,7 @@ export function canViewJobFromApplication(
 // - Rejected, NotHired, Withdrawn → "Xem tin nhắn" nếu đã có hội thoại (conversationId)
 export function getMessageButtonLabel(
   status: TutorApplicationStatus,
-  conversationId?: string | null
+  conversationId: string | null
 ): string | null {
   if (status === "Viewed" || status === "TrialInvited" || status === "Hired") {
     return "Nhắn tin";

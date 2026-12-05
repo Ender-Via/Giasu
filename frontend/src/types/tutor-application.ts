@@ -52,9 +52,9 @@ export interface ApplicationItem extends ApplicationResult {
   requestAvailable: boolean;
   trialScheduledAtUtc: string | null;
   trialNote: string | null;
-  // Các trường phụ thuộc thẻ sau (FR-11/FR-12, FR-14) để tương thích trước và sau khi BE bổ sung
-  decisionReason?: string | null;
-  conversationId?: string | null;
+  // Lý do Từ chối/Không nhận (FR-11, FR-12) và hội thoại đã mở từ phiếu (FR-14)
+  decisionReason: string | null;
+  conversationId: string | null;
   createdAtUtc: string;
   updatedAtUtc: string;
 }
@@ -71,6 +71,12 @@ export interface ApplicationPage {
   totalCount: number;
   openCount: number;
   items: ApplicationItem[];
+}
+
+// POST /api/conversations (FR-14, S05-01): 201 khi tạo mới, 200 khi hội thoại đã có
+export interface OpenConversationResponse {
+  id: string;
+  applicationId: string;
 }
 
 export interface ApplicationQueryParams {

@@ -7,6 +7,7 @@ import type {
   ApplicationQueryParams,
   ApplicationResult,
   ApplyRequest,
+  OpenConversationResponse,
 } from "@/types/tutor-application";
 import type { TutorRequestPublicResponse } from "@/types/tutor-job";
 import {
@@ -99,12 +100,13 @@ export function useWithdrawApplication() {
   });
 }
 
-// Mở/tạo hội thoại từ phiếu ứng tuyển (SCR-TUT-06 hành vi 3; endpoint thuộc S05-01)
+// Mở/tạo hội thoại từ phiếu ứng tuyển (SCR-TUT-06 hành vi 3; FR-14, S05-01).
+// BE trả 409 nếu phiếu còn Pending hoặc đã đóng mà chưa có hội thoại.
 export function useStartConversation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (applicationId: string) => {
-      const res = await apiClient.post<ApiResponse<{ id: string }>>("/api/conversations", {
+      const res = await apiClient.post<ApiResponse<OpenConversationResponse>>("/api/conversations", {
         applicationId,
       });
       return res.data.data;
