@@ -216,6 +216,57 @@ async def test_ac_apply_15_nhan_va_cap_nhat_toan_bo_tin(
             assert "phone" not in tutor
 
 
+async def test_chat_sau_khi_phu_huynh_nhan_gia_su(client, recruitment):  # FR-13, D26
+    parent, _, candidate = recruitment
+    hired_tutor, hired_application = candidate("TrialInvited")
+    other_tutor, other_application = candidate("TrialInvited")
+    conversations = "/api/conversations"
+
+    async def open_chat(application_id, headers):
+        response = await client.post(
+            conversations, json={"applicationId": str(application_id)}, headers=headers
+        )
+        assert response.status_code == 201, response.text
+        return f"{conversations}/{response.json()['data']['id']}"
+
+    hired_chat = await open_chat(hired_application.id, hired_tutor.headers)
+    other_chat = await open_chat(other_application.id, other_tutor.headers)
+    previous_message = "Em da xac nhan lich day thu."
+    before_hire = await client.post(
+        f"{other_chat}/messages", json={"content": previous_message}, headers=other_tutor.headers
+    )
+    assert before_hire.status_code == 201, before_hire.text
+
+    hire = await client.post(f"{APPLICATIONS}/{hired_application.id}/hire", headers=parent.headers)
+    assert hire.status_code == 200, hire.text
+
+    for chat, status, can_send in ((hired_chat, "Hired", True), (other_chat, "NotHired", False)):
+        detail = await client.get(chat, headers=parent.headers)
+        assert detail.status_code == 200, detail.text
+        data = detail.json()["data"]
+        assert data["applicationStatus"] == status
+        assert data["canSend"] is can_send
+
+    sent = await client.post(
+        f"{hired_chat}/messages",
+        json={"content": "Em se bat dau day."},
+        headers=hired_tutor.headers,
+    )
+    assert sent.status_code == 201, sent.text
+
+    blocked = await client.post(
+        f"{other_chat}/messages",
+        json={"content": "Em muon tiep tuc trao doi."},
+        headers=other_tutor.headers,
+    )
+    assert blocked.status_code == 409, blocked.text
+
+    for participant in (parent, other_tutor):
+        history = await client.get(f"{other_chat}/messages", headers=participant.headers)
+        assert history.status_code == 200, history.text
+        assert [item["content"] for item in history.json()["data"]["items"]] == [previous_message]
+
+
 async def test_ac_apply_16_chi_nhan_mot_gia_su_khi_xu_ly_dong_thoi(client, db_session, recruitment):
     bind = db_session.get_bind()
     if bind.dialect.name != "postgresql":
