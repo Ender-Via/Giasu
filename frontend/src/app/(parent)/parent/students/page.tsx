@@ -8,6 +8,7 @@ import {
   ApiErrorAlert, Button, EmptyState, ErrorAlert, Input,
   LoadingSpinner, Modal, NoticeBanner, Select,
 } from "@/components";
+import { useNotice } from "@/lib/use-notice";
 import { toApiError } from "@/lib/axios";
 
 import { ACTION_LINK } from "../_lib/parent-request-display";
@@ -92,7 +93,7 @@ function StudentDialog({
 export default function ParentStudentsPage() {
   const query = useParentStudents();
   const [dialog, setDialog] = useState<{ student: Student | null } | null>(null);
-  const [notice, setNotice] = useState<{ message: string; role: "status" | "alert" } | null>(null);
+  const { notice, setNotice } = useNotice(null);
 
   const addStudent = () => setDialog({ student: null });
   const close = () => setDialog(null);
