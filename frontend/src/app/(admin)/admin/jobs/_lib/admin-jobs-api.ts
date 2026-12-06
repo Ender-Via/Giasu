@@ -8,7 +8,6 @@ import type {
   AdminJobReviewItem,
   AdminJobReviewPage,
   AdminJobReviewStatus,
-  RejectReviewRequest,
 } from "@/types/admin-review";
 
 export const ADMIN_JOBS_QUERY_KEY = ["tutor-requests"] as const;
@@ -39,7 +38,7 @@ export function useAdminJobDetail(id: string | null) {
 function useReviewMutation(action: "approve" | "reject") {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, body }: { id: string; body?: RejectReviewRequest }) => {
+    mutationFn: async ({ id, body }: { id: string; body: { reason?: string; expectedUpdatedAtUtc: string } }) => {
       const response = await apiClient.post<ApiResponse<AdminJobReviewItem>>(
         `/api/tutor-requests/${id}/${action}`,
         body
