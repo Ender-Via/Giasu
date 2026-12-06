@@ -58,26 +58,28 @@ function StudentDialog({
     >
       <form noValidate onSubmit={submit} className="space-y-4">
         <ApiErrorAlert error={mutation.error} />
-        <Input
-          label="Họ và tên"
-          required
-          autoFocus
-          error={errors.fullName?.message}
-          {...register("fullName", {
-            validate: (value) => {
-              const length = value.trim().length;
-              return (length >= 2 && length <= 100) || "Họ tên từ 2 đến 100 ký tự";
-            },
-          })}
-        />
-        <Select
-          label="Lớp"
-          required
-          placeholder="Chọn lớp"
-          options={GRADES}
-          error={errors.gradeLevel?.message}
-          {...register("gradeLevel", { required: "Vui lòng chọn lớp" })}
-        />
+        <fieldset disabled={isSubmitting} className="space-y-4">
+          <Input
+            label="Họ và tên"
+            required
+            autoFocus
+            error={errors.fullName?.message}
+            {...register("fullName", {
+              validate: (value) => {
+                const length = value.trim().length;
+                return (length >= 2 && length <= 100) || "Họ tên từ 2 đến 100 ký tự";
+              },
+            })}
+          />
+          <Select
+            label="Lớp"
+            required
+            placeholder="Chọn lớp"
+            options={GRADES}
+            error={errors.gradeLevel?.message}
+            {...register("gradeLevel", { required: "Vui lòng chọn lớp" })}
+          />
+        </fieldset>
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="outline" className="min-h-11" onClick={onClose} disabled={isSubmitting}>Hủy</Button>
           <Button type="submit" className="min-h-11" isLoading={isSubmitting}>Lưu</Button>
@@ -109,7 +111,7 @@ export default function ParentStudentsPage() {
 
       {notice && <NoticeBanner {...notice} onClose={() => setNotice(null)} />}
       {query.isError && query.data && (
-        <ErrorAlert title="Không thể làm mới" message="Đang hiển thị danh sách học sinh từ lần tải trước." />
+        <ErrorAlert title="Không thể làm mới" message="Đang hiển thị danh sách học sinh từ lần tải trước." onRetry={() => void query.refetch()} />
       )}
 
       {query.data === undefined ? (

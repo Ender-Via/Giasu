@@ -13,10 +13,10 @@ export function CandidateStatus({ status }: { status: TutorApplicationStatus }) 
   );
 }
 
-export function CandidateVerification({ verified }: { verified: boolean }) {
+export function CandidateVerification({ verified, verifiedLabel = "Đã xác thực sinh viên" }: { verified: boolean; verifiedLabel?: string }) {
   return (
     <Badge tone={verified ? "positive" : "neutral"}>
-      {verified ? "Đã xác thực sinh viên" : "Chưa xác thực sinh viên"}
+      {verified ? verifiedLabel : "Chưa xác thực sinh viên"}
     </Badge>
   );
 }

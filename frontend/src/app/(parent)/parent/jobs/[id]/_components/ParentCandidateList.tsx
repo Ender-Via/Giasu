@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import {
@@ -42,7 +43,7 @@ function CandidateName({ candidate }: { candidate: CandidateItem }) {
   return (
     <>
       <p className="mb-1 break-words font-semibold text-on-surface">{candidate.tutor.fullName}</p>
-      <CandidateVerification verified={candidate.tutor.verificationStatus === "Verified"} />
+      <CandidateVerification verifiedLabel="Đã xác thực" verified={candidate.tutor.verificationStatus === "Verified"} />
     </>
   );
 }
@@ -73,6 +74,7 @@ function CandidateStatusSummary({ candidate }: { candidate: CandidateItem }) {
 }
 
 function CandidateResults({ candidates }: { candidates: CandidateItem[] }) {
+  const router = useRouter();
   return (
     <>
       <ul className="space-y-3 xl:hidden">
@@ -116,7 +118,14 @@ function CandidateResults({ candidates }: { candidates: CandidateItem[] }) {
         </TableHeader>
         <TableBody>
           {candidates.map((candidate) => (
-            <TableRow key={candidate.id} className="relative focus-within:bg-surface-container-low">
+            <TableRow
+              key={candidate.id}
+              className="cursor-pointer focus-within:bg-surface-container-low"
+              onClick={(event) => {
+                if (event.target instanceof Element && event.target.closest("a")) return;
+                router.push(profileHref(candidate));
+              }}
+            >
               <TableCell><CandidateName candidate={candidate} /></TableCell>
               <TableCell><CandidateProfileSummary candidate={candidate} /></TableCell>
               <TableCell className="break-words">{candidateArea(candidate)}</TableCell>
@@ -127,7 +136,7 @@ function CandidateResults({ candidates }: { candidates: CandidateItem[] }) {
                   href={profileHref(candidate)}
                   prefetch={false}
                   aria-label={"Xem hồ sơ " + candidate.tutor.fullName}
-                  className="inline-flex min-h-11 items-center whitespace-nowrap font-semibold text-primary hover:underline before:absolute before:inset-0 focus-visible:outline-2 focus-visible:outline-primary"
+                  className="inline-flex min-h-11 items-center whitespace-nowrap font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   Xem hồ sơ
                 </Link>

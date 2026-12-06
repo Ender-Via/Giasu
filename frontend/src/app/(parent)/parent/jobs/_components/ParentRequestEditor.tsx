@@ -9,7 +9,7 @@ import {
   ApiErrorAlert, Badge, Button, ConfirmDialog, EmptyState, ErrorAlert,
   Input, LoadingSpinner, Select, Textarea,
 } from "@/components";
-import { useSubjects } from "@/app/(tutor)/tutor/profiles/_lib/subjects-api";
+import { useSubjects } from "@/lib/subjects-api";
 import { toApiError } from "@/lib/axios";
 import { formatMoney } from "@/lib/format";
 import { PROVINCES } from "@/lib/provinces";

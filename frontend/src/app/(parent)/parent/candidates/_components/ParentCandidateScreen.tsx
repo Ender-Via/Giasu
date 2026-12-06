@@ -261,6 +261,7 @@ export function ParentCandidateScreen({ applicationId }: { applicationId: string
         </p>
       )}
 
+      {/* SCR-PAR-05 [5]: nối nhắn tin (FR-14) và báo cáo (FR-30) khi màn hình dùng chung của PR #27 vào develop. */}
       {canDecide && candidate.status === "Viewed" && (
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="danger" className="min-h-11" onClick={() => openAction("reject")}>Từ chối</Button>

@@ -273,7 +273,7 @@ export function ParentJobsScreen({
                   <Link className={ACTION_LINK} href="/parent/jobs/new">Đăng tin</Link>
                 </div>
               ) : (
-                <EmptyState title="Không có tin nào ở bộ lọc này." message="Chọn trạng thái hoặc học sinh khác để xem tin." />
+                <EmptyState title="Không có tin nào ở trạng thái này." message="Chọn trạng thái hoặc học sinh khác để xem tin." />
               )}
               {result.totalCount > 0 && (
                 <Pagination
