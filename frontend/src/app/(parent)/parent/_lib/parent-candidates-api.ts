@@ -64,6 +64,7 @@ export function useParentCandidates(requestId: string, page: number, enabled: bo
       "/api/tutor-requests/" + requestId + "/applications", { params },
     )),
     enabled,
+    retry: false,
     placeholderData: keepPreviousData,
   });
 }
@@ -76,6 +77,7 @@ export function useHiredCandidate(requestId: string, enabled: boolean) {
       "/api/tutor-requests/" + requestId + "/applications", { params },
     )),
     enabled,
+    retry: false,
     select: (data) => data.items[0] ?? null,
   });
 }
@@ -93,6 +95,7 @@ export function useParentCandidate(applicationId: string) {
       return candidate;
     },
     enabled: UUID_PATTERN.test(applicationId),
+    retry: false,
   });
 }
 
