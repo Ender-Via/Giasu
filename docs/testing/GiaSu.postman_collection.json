@@ -1,17 +1,36 @@
 {
   "info": {
     "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-    "name": "GiaSu - AUTH - FR-01 - NFR-02",
-    "description": "Shared AUTH tests. Configure Supabase variables in the environment. Rate limit test is isolated in the last folder and requires an explicit run flag.",
+    "name": "GiaSu - AUTH, PROFILE, VERIFY, NOTI",
+    "description": "Kiểm thử API GiaSu. Chạy folder đăng nhập để lấy token mới. Hai ca VERIFY dùng tệp mẫu trong docs/testing/fixtures. Chạy RATE LIMIT riêng khi bật runRateLimit=true.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
       "name": "0 - Đăng nhập và lưu token",
-      "description": "Nhập mật khẩu tài khoản test vào testPassword trong Postman Environment. Không commit mật khẩu thật. Chạy folder này trước các request cần token.",
+      "description": "Điền supabaseUrl, supabasePublishableKey, email và mật khẩu của Admin, Tutor, Parent trong Environment. Chạy folder này trước các request cần token.",
       "item": [
         {
           "name": "FR-01 - Đăng nhập Admin (200)",
+          "request": {
+            "method": "POST",
+            "url": "{{supabaseUrl}}/auth/v1/token?grant_type=password",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabasePublishableKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
           "event": [
             {
               "listen": "test",
@@ -25,29 +44,29 @@
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "apikey", "value": "{{supabasePublishableKey}}", "type": "text" },
-              { "key": "Content-Type", "value": "application/json", "type": "text" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
-              "options": { "raw": { "language": "json" } }
-            },
-            "url": {
-              "raw": "{{supabaseUrl}}/auth/v1/token?grant_type=password",
-              "host": ["{{supabaseUrl}}"],
-              "path": ["auth", "v1", "token"],
-              "query": [{ "key": "grant_type", "value": "password" }]
-            }
-          },
-          "response": []
+          ]
         },
         {
           "name": "FR-01 - Đăng nhập Tutor (200)",
+          "request": {
+            "method": "POST",
+            "url": "{{supabaseUrl}}/auth/v1/token?grant_type=password",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabasePublishableKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{tutorEmail}}\",\n  \"password\": \"{{tutorPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
           "event": [
             {
               "listen": "test",
@@ -61,29 +80,29 @@
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "apikey", "value": "{{supabasePublishableKey}}", "type": "text" },
-              { "key": "Content-Type", "value": "application/json", "type": "text" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{tutorEmail}}\",\n  \"password\": \"{{tutorPassword}}\"\n}",
-              "options": { "raw": { "language": "json" } }
-            },
-            "url": {
-              "raw": "{{supabaseUrl}}/auth/v1/token?grant_type=password",
-              "host": ["{{supabaseUrl}}"],
-              "path": ["auth", "v1", "token"],
-              "query": [{ "key": "grant_type", "value": "password" }]
-            }
-          },
-          "response": []
+          ]
         },
         {
           "name": "FR-01 - Đăng nhập Parent (200)",
+          "request": {
+            "method": "POST",
+            "url": "{{supabaseUrl}}/auth/v1/token?grant_type=password",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{supabasePublishableKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{parentEmail}}\",\n  \"password\": \"{{parentPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
           "event": [
             {
               "listen": "test",
@@ -97,26 +116,7 @@
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "apikey", "value": "{{supabasePublishableKey}}", "type": "text" },
-              { "key": "Content-Type", "value": "application/json", "type": "text" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"{{parentEmail}}\",\n  \"password\": \"{{parentPassword}}\"\n}",
-              "options": { "raw": { "language": "json" } }
-            },
-            "url": {
-              "raw": "{{supabaseUrl}}/auth/v1/token?grant_type=password",
-              "host": ["{{supabaseUrl}}"],
-              "path": ["auth", "v1", "token"],
-              "query": [{ "key": "grant_type", "value": "password" }]
-            }
-          },
-          "response": []
+          ]
         }
       ]
     },
@@ -125,6 +125,21 @@
       "item": [
         {
           "name": "AC-AUTH-02 - Dữ liệu đăng ký sai (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"WrongRole\",\n  \"fullName\": \"\",\n  \"phone\": \"123\",\n  \"email\": \"abc\",\n  \"password\": \"123\",\n  \"acceptTerms\": false\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
           "event": [
             {
               "listen": "test",
@@ -132,47 +147,38 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "",
-                  "pm.test(\"HTTP 400\", function () {",
-                  "    pm.response.to.have.status(400);",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('ApiResponse lỗi đúng cấu trúc', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.errors).to.be.an('array').and.not.empty;",
                   "});",
-                  "",
-                  "pm.test(\"ApiResponse lỗi đúng cấu trúc\", function () {",
-                  "    pm.expect(body.success).to.eql(false);",
-                  "    pm.expect(body.data).to.eql(null);",
-                  "    pm.expect(body.errors).to.be.an(\"array\");",
-                  "    pm.expect(body.errors).to.not.be.empty;",
-                  "});",
-                  "",
-                  "pm.test(\"Errors chứa thông báo tiếng Việt\", function () {",
-                  "    const errorText = body.errors.join(\" \");",
-                  "    pm.expect(errorText).to.be.a(\"string\");",
-                  "    pm.expect(errorText).to.match(/[À-ỹ]/);",
+                  "pm.test('Errors chứa thông báo tiếng Việt', () => {",
+                  "  pm.expect(body.errors.join(' ')).to.match(/[À-ỹ]/);",
                   "});"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json", "type": "text" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"role\": \"WrongRole\",\n  \"fullName\": \"\",\n  \"phone\": \"123\",\n  \"email\": \"abc\",\n  \"password\": \"123\",\n  \"acceptTerms\": false\n}",
-              "options": { "raw": { "language": "json" } }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "register"]
-            }
-          },
-          "response": []
+          ]
         },
         {
           "name": "AC-AUTH-03 - Email đã tồn tại, khác hoa thường (409)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Tiền điều kiện: tài khoản test giasu.test@giasu.local đã tồn tại. Bỏ chọn request nếu môi trường chưa có tài khoản này.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Tutor\",\n  \"fullName\": \"[TEST] Email trùng\",\n  \"phone\": \"0901234567\",\n  \"email\": \"Giasu.Test@Giasu.Local\",\n  \"password\": \"TestPassword123\",\n  \"acceptTerms\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
           "event": [
             {
               "listen": "test",
@@ -181,31 +187,28 @@
                 "exec": [
                   "const body = pm.response.json();",
                   "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
-                  "pm.test('ApiResponse lỗi có message', () => { pm.expect(body.success).to.eql(false); pm.expect(body.data).to.eql(null); pm.expect(body.message).to.be.a('string').and.not.empty; });"
+                  "pm.test('ApiResponse lỗi có message', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                  "});"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json", "type": "text" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"role\": \"Tutor\",\n  \"fullName\": \"[TEST] Email trùng\",\n  \"phone\": \"0901234567\",\n  \"email\": \"Giasu.Test@Giasu.Local\",\n  \"password\": \"TestPassword123\",\n  \"acceptTerms\": true\n}",
-              "options": { "raw": { "language": "json" } }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "register"]
-            }
-          },
-          "response": []
+          ]
         },
         {
           "name": "FR-01 - Xem thông tin tài khoản của tôi (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{parentToken}}"
+              }
+            ]
+          },
           "event": [
             {
               "listen": "test",
@@ -213,76 +216,29 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "",
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                  "",
                   "pm.test('ApiResponse thành công', () => {",
-                  "    pm.expect(body.success).to.eql(true);",
-                  "    pm.expect(body.errors).to.eql(null);",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.errors).to.eql(null);",
                   "});",
-                  "",
                   "pm.test('Thông tin người dùng đầy đủ', () => {",
-                  "    pm.expect(body.data.userId).to.be.a('string');",
-                  "    pm.expect(body.data.fullName).to.be.a('string');",
-                  "    pm.expect(body.data.role).to.eql('Parent');",
+                  "  pm.expect(body.data.userId).to.be.a('string');",
+                  "  pm.expect(body.data.fullName).to.be.a('string');",
+                  "  pm.expect(body.data.role).to.eql('Parent');",
                   "});"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{parentToken}}", "type": "text" }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "me"]
-            }
-          },
-          "response": []
+          ]
         },
         {
           "name": "FR-01 - Thiếu token xác thực (401)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const body = pm.response.json();",
-                  "",
-                  "pm.test(\"HTTP 401\", function () {",
-                  "    pm.response.to.have.status(401);",
-                  "});",
-                  "",
-                  "pm.test(\"ApiResponse lỗi đúng cấu trúc\", function () {",
-                  "    pm.expect(body.success).to.eql(false);",
-                  "    pm.expect(body.data).to.eql(null);",
-                  "});",
-                  "",
-                  "pm.test(\"Có message giải thích lỗi xác thực\", function () {",
-                  "    pm.expect(body.message).to.be.a(\"string\");",
-                  "    pm.expect(body.message).to.not.be.empty;",
-                  "});"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "me"]
-            }
+            "url": "{{baseUrl}}/api/auth/me",
+            "auth": { "type": "noauth" },
+            "header": []
           },
-          "response": []
-        },
-        {
-          "name": "AC-AUTH-07 - Token không hợp lệ (401)",
           "event": [
             {
               "listen": "test",
@@ -291,26 +247,59 @@
                 "exec": [
                   "const body = pm.response.json();",
                   "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
-                  "pm.test('ApiResponse lỗi có message', () => { pm.expect(body.success).to.eql(false); pm.expect(body.data).to.eql(null); pm.expect(body.message).to.be.a('string').and.not.empty; });"
+                  "pm.test('ApiResponse báo cần đăng nhập', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.message).to.eql('Bạn cần đăng nhập để tiếp tục.');",
+                  "});"
                 ]
               }
             }
-          ],
+          ]
+        },
+        {
+          "name": "AC-AUTH-07 - Token không hợp lệ (401)",
           "request": {
             "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me",
+            "auth": { "type": "noauth" },
             "header": [
-              { "key": "Authorization", "value": "{{bearer_token_18qx}}", "type": "text" }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/me",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "me"]
-            }
+              {
+                "key": "Authorization",
+                "value": "Bearer invalid-test-token"
+              }
+            ]
           },
-          "response": []
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('ApiResponse báo token không hợp lệ', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.message).to.eql('Token không hợp lệ.');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "AC-AUTH-06 - Parent gọi API dành cho Tutor (403)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tutor-profiles/mine",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{parentToken}}"
+              }
+            ]
+          },
           "event": [
             {
               "listen": "test",
@@ -319,23 +308,15 @@
                 "exec": [
                   "const body = pm.response.json();",
                   "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
-                  "pm.test('ApiResponse lỗi có message', () => { pm.expect(body.success).to.eql(false); pm.expect(body.data).to.eql(null); pm.expect(body.message).to.be.a('string').and.not.empty; });"
+                  "pm.test('ApiResponse lỗi có message', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                  "});"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              { "key": "Authorization", "value": "Bearer {{parentToken}}", "type": "text" }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/api/tutor-profiles/mine",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "tutor-profiles", "mine"]
-            }
-          },
-          "response": []
+          ]
         }
       ]
     },
@@ -345,6 +326,21 @@
       "item": [
         {
           "name": "AC-AUTH-01 - Đăng ký Tutor mới (201)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Tutor\",\n  \"fullName\": \"[TEST] Gia sư {{$timestamp}}\",\n  \"phone\": \"0901234567\",\n  \"email\": \"test.register.{{$timestamp}}.{{$randomInt}}@giasu.local\",\n  \"password\": \"TestPassword123\",\n  \"acceptTerms\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
           "event": [
             {
               "listen": "test",
@@ -353,47 +349,902 @@
                 "exec": [
                   "const body = pm.response.json();",
                   "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
-                  "pm.test('ApiResponse thành công', () => { pm.expect(body.success).to.eql(true); pm.expect(body.errors).to.eql(null); });",
-                  "pm.test('Tạo đúng tài khoản Tutor', () => { pm.expect(body.data.role).to.eql('Tutor'); pm.expect(body.data.userId).to.be.a('string'); pm.expect(body.data.fullName).to.include('[TEST]'); });"
+                  "pm.test('ApiResponse thành công', () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.errors).to.eql(null);",
+                  "});",
+                  "pm.test('Tạo đúng tài khoản Tutor', () => {",
+                  "  pm.expect(body.data.role).to.eql('Tutor');",
+                  "  pm.expect(body.data.userId).to.be.a('string');",
+                  "  pm.expect(body.data.fullName).to.include('[TEST]');",
+                  "});"
                 ]
               }
             }
-          ],
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PROFILE — Hồ sơ gia sư (FR-03, FR-04, FR-36)",
+      "item": [
+        {
+          "name": "FR-03 - Xem danh sách hồ sơ của tôi (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tutor-profiles/mine",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tutorToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ApiResponse thành công', () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.errors).to.eql(null);",
+                  "});",
+                  "pm.test('Danh sách hồ sơ là mảng', () => pm.expect(body.data).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FR-03 - Xem danh sách môn học (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/subjects",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tutorToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ApiResponse thành công', () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.errors).to.eql(null);",
+                  "});",
+                  "pm.test('Danh sách môn học có dữ liệu', () => pm.expect(body.data).to.be.an('array').and.not.empty);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-PROFILE-01 - Tạo hồ sơ đầu tiên (201)",
           "request": {
             "method": "POST",
+            "url": "{{baseUrl}}/api/tutor-profiles",
+            "description": "Dùng Tutor test chưa có hồ sơ và database có quyền ghi. Bỏ chọn ca này trong Runner khi database chỉ đọc.",
             "header": [
-              { "key": "Content-Type", "value": "application/json", "type": "text" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tutorToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"role\": \"Tutor\",\n  \"fullName\": \"[TEST] Gia sư {{$timestamp}}\",\n  \"phone\": \"0901234567\",\n  \"email\": \"test.register.{{$timestamp}}.{{$randomInt}}@giasu.local\",\n  \"password\": \"TestPassword123\",\n  \"acceptTerms\": true\n}",
+              "raw": "{\n  \"title\": \"[TEST] Toán và Tiếng Anh THPT\",\n  \"subjectIds\": [1, 4],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\"Phường Bến Thành\", \"Phường Sài Gòn\"],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Gia sư có kinh nghiệm dạy Toán và Tiếng Anh bậc trung học phổ thông.\"\n}",
               "options": { "raw": { "language": "json" } }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "register"]
             }
           },
-          "response": []
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('ApiResponse thành công', () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.errors).to.eql(null);",
+                  "});",
+                  "pm.test('Hồ sơ mới ở trạng thái Draft', () => {",
+                  "  pm.expect(body.data).to.be.an('object');",
+                  "  pm.expect(body.data.status).to.eql('Draft');",
+                  "  pm.expect(body.data.availability).to.eql('Accepting');",
+                  "});",
+                  "pm.test('Hồ sơ đầu tiên là mặc định', () => {",
+                  "  pm.expect(body.data).to.be.an('object');",
+                  "  pm.expect(body.data.isDefault).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FR-03 - Parent không được xem hồ sơ gia sư (403)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tutor-profiles/mine",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{parentToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('ApiResponse từ chối quyền truy cập', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BR-04 - Tiêu đề dưới 10 ký tự (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tutor-profiles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tutorToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Toán\",\n  \"subjectIds\": [1, 4],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\"Phường Bến Thành\"],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Hồ sơ kiểm tra BR-04.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('ApiResponse từ chối dữ liệu không hợp lệ', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.errors).to.be.an('array').and.not.empty;",
+                  "});",
+                  "pm.test('Errors giải thích lỗi tiêu đề', () => {",
+                  "  pm.expect(body.errors.join(' ').toLowerCase()).to.include('tiêu đề');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BR-04 - Chọn quá 5 môn (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tutor-profiles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tutorToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"[TEST] Hồ sơ kiểm tra giới hạn môn học\",\n  \"subjectIds\": [1, 2, 3, 4, 5, 6],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\"Phường Bến Thành\"],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Hồ sơ kiểm tra giới hạn số môn.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('ApiResponse từ chối dữ liệu không hợp lệ', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.errors).to.be.an('array').and.not.empty;",
+                  "});",
+                  "pm.test('Errors giải thích lỗi số môn', () => {",
+                  "  pm.expect(body.errors.join(' ').toLowerCase()).to.include('chọn từ 1 đến 5 môn');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BR-04 - Học phí không chia hết cho 1.000 (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tutor-profiles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tutorToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"[TEST] Hồ sơ kiểm tra học phí\",\n  \"subjectIds\": [1, 4],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\"Phường Bến Thành\"],\n  \"expectedFeePerSession\": 200001,\n  \"description\": \"Hồ sơ kiểm tra quy tắc học phí.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('ApiResponse từ chối dữ liệu không hợp lệ', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.errors).to.be.an('array').and.not.empty;",
+                  "});",
+                  "pm.test('Errors giải thích lỗi học phí', () => {",
+                  "  pm.expect(body.errors.join(' ').toLowerCase()).to.include('học phí');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BR-04 - Học phí dưới mức tối thiểu (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tutor-profiles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tutorToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"[TEST] Hồ sơ kiểm tra học phí thấp\",\n  \"subjectIds\": [1, 4],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\"Phường Bến Thành\"],\n  \"expectedFeePerSession\": 49000,\n  \"description\": \"Hồ sơ kiểm tra học phí dưới mức tối thiểu.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('ApiResponse từ chối dữ liệu không hợp lệ', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.errors).to.be.an('array').and.not.empty;",
+                  "});",
+                  "pm.test('Errors giải thích lỗi học phí', () => {",
+                  "  pm.expect(body.errors.join(' ').toLowerCase()).to.include('học phí');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BR-04 - Dạy trực tiếp thiếu phường xã (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tutor-profiles",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tutorToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"[TEST] Hồ sơ thiếu phường xã\",\n  \"subjectIds\": [1, 4],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Offline\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Hồ sơ kiểm tra khu vực dạy trực tiếp.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('ApiResponse từ chối dữ liệu không hợp lệ', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.errors).to.be.an('array').and.not.empty;",
+                  "});",
+                  "pm.test('Errors giải thích thiếu phường xã', () => {",
+                  "  pm.expect(body.errors.join(' ').toLowerCase()).to.include('phường');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "NOTI — Thông báo (FR-32)",
+      "item": [
+        {
+          "name": "FR-32 - Xem danh sách thông báo (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications?unreadOnly=false&page=1&pageSize=20",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ApiResponse thành công', () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.errors).to.eql(null);",
+                  "});",
+                  "pm.test('Danh sách thông báo và phân trang hợp lệ', () => {",
+                  "  pm.expect(body.data.items).to.be.an('array');",
+                  "  pm.expect(body.data.totalCount).to.be.a('number');",
+                  "  pm.expect(body.data.page).to.eql(1);",
+                  "  pm.expect(body.data.pageSize).to.eql(20);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FR-32 - Đếm thông báo chưa đọc (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications/unread-count",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ApiResponse thành công', () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.errors).to.eql(null);",
+                  "});",
+                  "pm.test('Số thông báo chưa đọc là số không âm', () => {",
+                  "  pm.expect(body.data.count).to.be.a('number').and.to.be.at.least(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FR-32 - Xem cấu hình thông báo (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notification-preferences",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ApiResponse thành công', () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.errors).to.eql(null);",
+                  "});",
+                  "pm.test('Cấu hình trả về là danh sách', () => pm.expect(body.data.items).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FR-32 - Thiếu token xem thông báo (401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications",
+            "auth": { "type": "noauth" },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('ApiResponse từ chối xác thực', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-NOTI-01 - Lọc thông báo chưa đọc (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications?unreadOnly=true&page=1&pageSize=20",
+            "description": "Để xác nhận bộ lọc loại bỏ thông báo đã đọc, dùng tài khoản test có cả thông báo đã đọc và chưa đọc.",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ApiResponse thành công', () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.errors).to.eql(null);",
+                  "});",
+                  "pm.test('Mỗi thông báo trả về đều chưa đọc', () => {",
+                  "  pm.expect(body.data.items).to.be.an('array');",
+                  "  body.data.items.forEach((item) => pm.expect(item.isRead).to.eql(false));",
+                  "});",
+                  "pm.test('Thông tin phân trang hợp lệ', () => {",
+                  "  pm.expect(body.data.page).to.eql(1);",
+                  "  pm.expect(body.data.pageSize).to.eql(20);",
+                  "  pm.expect(body.data.totalCount).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-NOTI-05 - Loại thông báo không hợp lệ (400)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/notification-preferences",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [{ \"type\": \"Abc\", \"emailEnabled\": true }]\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('ApiResponse báo loại thông báo không hợp lệ', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.errors).to.be.an('array').and.not.empty;",
+                  "  pm.expect(body.errors.join(' ').toLowerCase()).to.include('loại thông báo không hợp lệ');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "VERIFY — Xác thực sinh viên (FR-02)",
+      "item": [
+        {
+          "name": "FR-02 - Admin xem danh sách yêu cầu xác thực (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/student-verifications?status=Pending&page=1&pageSize=20",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ApiResponse thành công', () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.errors).to.eql(null);",
+                  "});",
+                  "pm.test('Có danh sách và thông tin phân trang', () => {",
+                  "  pm.expect(body.data.items).to.be.an('array');",
+                  "  pm.expect(body.data.totalCount).to.be.a('number');",
+                  "  pm.expect(body.data.page).to.eql(1);",
+                  "  pm.expect(body.data.pageSize).to.eql(20);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-VERIFY-06 - Tutor không có quyền xem danh sách Admin (403)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/student-verifications?status=Pending&page=1&pageSize=20",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tutorToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('ApiResponse từ chối quyền truy cập', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-VERIFY-07 - Tutor xem yêu cầu xác thực của mình (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/student-verifications/mine",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tutorToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ApiResponse thành công', () => {",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.errors).to.eql(null);",
+                  "});",
+                  "pm.test('data là yêu cầu xác thực hoặc null', () => {",
+                  "  pm.expect(body).to.have.property('data');",
+                  "  if (body.data !== null) pm.expect(body.data).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FR-02 - Thiếu token xem danh sách xác thực (401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/student-verifications?status=Pending&page=1&pageSize=20",
+            "auth": { "type": "noauth" },
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('ApiResponse từ chối xác thực', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-VERIFY-03 - Thiếu thông tin và minh chứng (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/student-verifications",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tutorToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "university",
+                  "type": "text",
+                  "value": "A"
+                },
+                {
+                  "key": "studentCode",
+                  "type": "text",
+                  "value": "12"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('ApiResponse từ chối dữ liệu không hợp lệ', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.errors).to.be.an('array').and.not.empty;",
+                  "});",
+                  "pm.test('Errors báo cả ba lỗi đầu vào', () => {",
+                  "  const errors = body.errors.join(' ').toLowerCase();",
+                  "  pm.expect(errors).to.include('trường');",
+                  "  pm.expect(errors).to.include('sinh viên');",
+                  "  pm.expect(errors).to.include('minh chứng');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-VERIFY-03 - Tệp minh chứng sai định dạng (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/student-verifications",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tutorToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "university",
+                  "type": "text",
+                  "value": "Đại học Công nghệ"
+                },
+                {
+                  "key": "studentCode",
+                  "type": "text",
+                  "value": "24520001"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "docs/testing/fixtures/invalid-evidence.txt"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('ApiResponse từ chối dữ liệu không hợp lệ', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.errors).to.be.an('array').and.not.empty;",
+                  "});",
+                  "pm.test('Tệp minh chứng sai định dạng bị từ chối', () => {",
+                  "  pm.expect(body.errors.join(' ').toLowerCase()).to.include('không đúng định dạng');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AC-VERIFY-03 - Mã sinh viên có ký tự không hợp lệ (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/student-verifications",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tutorToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "university",
+                  "type": "text",
+                  "value": "Đại học Công nghệ"
+                },
+                {
+                  "key": "studentCode",
+                  "type": "text",
+                  "value": "2452-0001"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "docs/testing/fixtures/sample-evidence.png"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('ApiResponse từ chối dữ liệu không hợp lệ', () => {",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.data).to.eql(null);",
+                  "  pm.expect(body.errors).to.be.an('array').and.not.empty;",
+                  "});",
+                  "pm.test('Chỉ báo lỗi mã sinh viên', () => {",
+                  "  pm.expect(body.errors).to.have.lengthOf(1);",
+                  "  pm.expect(body.errors[0].toLowerCase()).to.include('mã số sinh viên');",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
       "name": "RATE LIMIT — Chạy riêng cuối collection",
-      "description": "Bỏ qua trong lượt Newman thường. Chạy riêng với --folder \"RATE LIMIT — Chạy riêng cuối collection\" --env-var runRateLimit=true -n 6. Email động để mỗi lần gọi tới Supabase.",
+      "description": "Mặc định bỏ qua. Chạy riêng với --folder \"RATE LIMIT — Chạy riêng cuối collection\" --env-var runRateLimit=true -n 6.",
       "item": [
         {
           "name": "D08 - Vượt giới hạn đăng ký (429)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"Tutor\",\n  \"fullName\": \"[TEST] Rate limit {{$timestamp}}\",\n  \"phone\": \"0911234567\",\n  \"email\": \"test.ratelimit.{{$timestamp}}.{{$randomInt}}@giasu.local\",\n  \"password\": \"TestPassword123\",\n  \"acceptTerms\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const enabled = pm.environment.get('runRateLimit') === 'true' || pm.collectionVariables.get('runRateLimit') === 'true';",
-                  "if (!enabled) pm.execution.skipRequest();",
-                  "if (pm.info.iteration === 0) pm.collectionVariables.unset('rateLimitSeen429');"
+                  "const enabled = String(pm.variables.get('runRateLimit')) === 'true';",
+                  "if (!enabled) {",
+                  "  pm.execution.skipRequest();",
+                  "} else if (pm.info.iteration === 0) {",
+                  "  pm.collectionVariables.unset('rateLimitSeen429');",
+                  "}"
                 ]
               }
             },
@@ -403,51 +1254,95 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('Trạng thái dự kiến', () => pm.expect([201, 409, 429, 503]).to.include(pm.response.code));",
+                  "pm.test('Trạng thái dự kiến', () => {",
+                  "  pm.expect([201, 409, 429, 503]).to.include(pm.response.code);",
+                  "});",
                   "if (pm.response.code === 429) {",
                   "  pm.collectionVariables.set('rateLimitSeen429', 'true');",
-                  "  pm.test('429 có ApiResponse message', () => { pm.expect(body.success).to.eql(false); pm.expect(body.data).to.eql(null); pm.expect(body.message).to.be.a('string').and.not.empty; });",
+                  "  pm.test('429 có ApiResponse message', () => {",
+                  "    pm.expect(body.success).to.eql(false);",
+                  "    pm.expect(body.data).to.eql(null);",
+                  "    pm.expect(body.message).to.be.a('string').and.not.empty;",
+                  "  });",
                   "}",
                   "if (pm.info.iteration === pm.info.iterationCount - 1) {",
-                  "  pm.test('Có ít nhất một response 429', () => pm.expect(pm.collectionVariables.get('rateLimitSeen429')).to.eql('true'));",
+                  "  pm.test('Có ít nhất một response 429', () => {",
+                  "    pm.expect(pm.collectionVariables.get('rateLimitSeen429')).to.eql('true');",
+                  "  });",
                   "}"
                 ]
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json", "type": "text" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"role\": \"Tutor\",\n  \"fullName\": \"[TEST] Rate limit {{$timestamp}}\",\n  \"phone\": \"0911234567\",\n  \"email\": \"test.ratelimit.{{$timestamp}}.{{$randomInt}}@giasu.local\",\n  \"password\": \"TestPassword123\",\n  \"acceptTerms\": true\n}",
-              "options": { "raw": { "language": "json" } }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/register",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "register"]
-            }
-          },
-          "response": []
+          ]
         }
       ]
     }
   ],
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5015", "type": "string" },
-    { "key": "supabaseUrl", "value": "", "type": "string" },
-    { "key": "supabasePublishableKey", "value": "", "type": "string" },
-    { "key": "adminEmail", "value": "admin@giasu.local", "type": "string" },
-    { "key": "tutorEmail", "value": "giasu.test@giasu.local", "type": "string" },
-    { "key": "parentEmail", "value": "phuhuynh.test@giasu.local", "type": "string" },
-    { "key": "testPassword", "value": "", "type": "string" },
-    { "key": "adminToken", "value": "", "type": "string" },
-    { "key": "tutorToken", "value": "", "type": "string" },
-    { "key": "parentToken", "value": "", "type": "string" },
-    { "key": "runRateLimit", "value": "false", "type": "string" },
-    { "key": "bearer_token_18qx", "value": "", "type": "secret" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5015",
+      "type": "string"
+    },
+    {
+      "key": "supabaseUrl",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "supabasePublishableKey",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@giasu.local",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tutorEmail",
+      "value": "giasu.test@giasu.local",
+      "type": "string"
+    },
+    {
+      "key": "tutorPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tutorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "parentEmail",
+      "value": "phuhuynh.test@giasu.local",
+      "type": "string"
+    },
+    {
+      "key": "parentPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "parentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "runRateLimit",
+      "value": "false",
+      "type": "string"
+    }
   ]
 }
