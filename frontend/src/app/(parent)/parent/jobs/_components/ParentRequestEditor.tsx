@@ -24,6 +24,9 @@ import {
   useParentRequest, useParentStudents, useSaveParentRequest,
 } from "../../_lib/parent-requests-api";
 
+import { UUID_PATTERN } from "../../_lib/parent-request-rules";
+import { useParentHistoryGuard } from "../../_lib/parent-history-guard";
+
 const JOBS_PATH = "/parent/jobs";
 const STUDENTS_PATH = "/parent/students";
 const BACK_LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline";
@@ -33,7 +36,6 @@ const SESSION_OPTIONS = Array.from({ length: 7 }, (_, index) => ({
 }));
 const EDUCATION_OPTIONS = Object.entries(EDUCATION_LEVEL_LABELS).map(([value, label]) => ({ value, label }));
 const TEACHING_OPTIONS = Object.entries(TEACHING_MODE_LABELS).map(([value, label]) => ({ value, label }));
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface RequestFields {
   studentId: string;
@@ -99,6 +101,12 @@ function RequestForm({
   const needsLocation = teachingMode === "Offline" || teachingMode === "Both";
   const readOnly = request?.status === "Hired" || request?.status === "Closed";
   const saving = isSubmitting || mutation.isPending;
+
+  useParentHistoryGuard(() => {
+    if (!isDirty || readOnly) return true;
+    if (saving) return false;
+    return window.confirm("Các thay đổi chưa lưu sẽ mất nếu bạn rời trang. Bạn có muốn rời trang?");
+  });
 
   useEffect(() => {
     if (!isDirty || readOnly) return;
