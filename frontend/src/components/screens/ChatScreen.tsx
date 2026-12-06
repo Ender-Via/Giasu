@@ -61,18 +61,28 @@ function ChatScreenContent() {
   const conversations = useMyConversations();
   const conversation = useConversation(selectedId);
 
+  const conversationError = conversation.isError ? toApiError(conversation.error) : null;
+  const isMissingConversation = conversationError?.status === 404;
+
   // ?c không tồn tại hoặc ngoài phạm vi (404): hiện message rồi bỏ ?c khỏi URL
   const [notice, setNotice] = useState<string | null>(null);
   const [handledMissingId, setHandledMissingId] = useState<string | null>(null);
-  if (selectedId && conversation.isError && handledMissingId !== selectedId) {
+  if (!selectedId && handledMissingId !== null) {
+    setHandledMissingId(null);
+  } else if (
+    selectedId &&
+    isMissingConversation &&
+    conversationError &&
+    handledMissingId !== selectedId
+  ) {
     setHandledMissingId(selectedId);
-    setNotice(toApiError(conversation.error).message);
+    setNotice(conversationError.message);
   }
   useEffect(() => {
-    if (selectedId && conversation.isError) {
+    if (selectedId && isMissingConversation) {
       router.replace(chatPath, { scroll: false });
     }
-  }, [selectedId, conversation.isError, router, chatPath]);
+  }, [selectedId, isMissingConversation, router, chatPath]);
 
   const items = conversations.data?.pages.flatMap((page) => page.items) ?? [];
   const totalCount = conversations.data?.pages[0]?.totalCount ?? 0;
@@ -84,7 +94,7 @@ function ChatScreenContent() {
     router.push(`${chatPath}?c=${id}`, { scroll: false });
   }
 
-  const hasSelection = selectedId !== null && !conversation.isError;
+  const hasSelection = selectedId !== null && !isMissingConversation;
 
   return (
     <div className="py-6 space-y-4">
@@ -290,16 +300,32 @@ function ConversationPanel({
     register,
     handleSubmit,
     reset,
+    getValues,
+    setFocus,
     control,
     formState: { errors },
   } = useForm<ComposerValues>({ defaultValues: { content: "" } });
   const content = useWatch({ control, name: "content" }) ?? "";
   const [sendError, setSendError] = useState<string | null>(null);
+  const wasSendingRef = useRef(false);
+
+  useEffect(() => {
+    if (wasSendingRef.current && !sendMessage.isPending && document.activeElement === document.body) {
+      setFocus("content");
+    }
+    wasSendingRef.current = sendMessage.isPending;
+  }, [sendMessage.isPending, setFocus]);
 
   function onSubmit(values: ComposerValues) {
+    if (sendMessage.isPending) return;
     setSendError(null);
-    sendMessage.mutate(values.content.trim(), {
-      onSuccess: () => reset({ content: "" }),
+    const trimmed = values.content.trim();
+    sendMessage.mutate(trimmed, {
+      onSuccess: () => {
+        if (getValues("content").trim() === trimmed) {
+          reset({ content: "" });
+        }
+      },
       onError: (err) => setSendError(toApiError(err).message),
     });
   }
@@ -342,6 +368,10 @@ function ConversationPanel({
               {TUTOR_APPLICATION_STATUS_LABELS[detail.applicationStatus]}
             </Badge>
           </div>
+        ) : conversation.isError && !conversation.isFetching ? (
+          <p className="flex-1 py-3 text-sm font-medium text-error">
+            Không tải được cuộc trò chuyện
+          </p>
         ) : (
           <p className="flex-1 py-3 text-sm text-on-surface-variant">Đang tải...</p>
         )}
@@ -364,6 +394,19 @@ function ConversationPanel({
           </details>
         ) : null}
       </header>
+
+      {conversation.isError && !conversation.isFetching ? (
+        <div className="px-3 pt-3 sm:px-4">
+          <ErrorAlert
+            title={detail ? "Không làm mới được cuộc trò chuyện" : "Không tải được cuộc trò chuyện"}
+            message={toApiError(conversation.error).message}
+            onRetry={() => {
+              void conversation.refetch();
+              if (messages.isError) void messages.refetch();
+            }}
+          />
+        </div>
+      ) : null}
 
       {pollFailures >= POLL_FAILURES_BEFORE_WARNING ? (
         <p role="status" className="px-4 py-1.5 text-xs font-medium text-on-error-container bg-error-container/40">
@@ -482,7 +525,7 @@ function ConversationPanel({
                 placeholder="Nhập tin nhắn..."
                 rows={2}
                 maxLength={MESSAGE_MAX_LENGTH}
-                disabled={!detail}
+                disabled={!detail || sendMessage.isPending}
                 error={errors.content?.message ?? sendError ?? undefined}
                 onKeyDown={handleKeyDown}
                 {...register("content", {

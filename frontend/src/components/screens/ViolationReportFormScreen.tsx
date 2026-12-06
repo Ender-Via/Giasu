@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
@@ -25,6 +25,9 @@ import { ConfirmDialog } from "../ConfirmDialog";
 import { Textarea } from "../Form";
 import { EmptyState, ErrorAlert, LoadingSpinner } from "../StateFeedback";
 import { EvidenceFilePicker } from "./EvidenceFilePicker";
+
+// pendingHref đặc biệt: người dùng bấm Back của trình duyệt
+const BACK_NAVIGATION = "__back__";
 
 const CATEGORY_OPTIONS = Object.keys(VIOLATION_CATEGORY_LABELS) as ViolationCategory[];
 
@@ -91,6 +94,9 @@ function ViolationReportFormContent() {
   const [submitError, setSubmitError] = useState<unknown>(null);
   const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  // Bản ghi lịch sử phụ (cùng URL) đẩy lên khi form có thay đổi, để nút Back của trình duyệt chỉ
+  // bỏ bản ghi này thay vì rời form; khi đó mở hộp thoại xác nhận
+  const guardEntryActiveRef = useRef(false);
 
   const hasChanges = isDirty || files.length > 0;
   const shouldWarnLeave = hasChanges && !createReport.isSuccess;
@@ -99,6 +105,11 @@ function ViolationReportFormContent() {
   // (Báo cáo đã gửi, menu DashboardLayout, chuông thông báo) (ui-screens.md §4.3)
   useEffect(() => {
     if (!shouldWarnLeave) return;
+    if (!guardEntryActiveRef.current) {
+      // Chép state của Next.js để bấm Forward vào bản ghi này vẫn được router khôi phục bình thường
+      window.history.pushState(window.history.state, "", window.location.href);
+      guardEntryActiveRef.current = true;
+    }
     function handleBeforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault();
     }
@@ -142,9 +153,37 @@ function ViolationReportFormContent() {
     };
   }, [shouldWarnLeave]);
 
+  // Luôn lắng nghe để con trỏ bản ghi phụ không lệch khi form trở lại trống rồi bấm Back
+  const shouldWarnLeaveRef = useRef(shouldWarnLeave);
+  useEffect(() => {
+    shouldWarnLeaveRef.current = shouldWarnLeave;
+  }, [shouldWarnLeave]);
+  useEffect(() => {
+    function handlePopState() {
+      if (!guardEntryActiveRef.current) return;
+      guardEntryActiveRef.current = false;
+      if (!shouldWarnLeaveRef.current) {
+        // Form đã trống: bản ghi phụ thừa, lùi tiếp như bấm Back bình thường
+        window.history.back();
+        return;
+      }
+      // Back vừa bỏ bản ghi phụ: vẫn ở form, hỏi trước khi rời
+      setPendingHref(BACK_NAVIGATION);
+      setIsLeaveConfirmOpen(true);
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
   function leave() {
-    if (window.history.length > 1) router.back();
-    else router.push(reportsPath);
+    if (window.history.length > 1) {
+      // Còn bản ghi phụ thì lùi qua cả nó để về đúng trang trước form (ví dụ hội thoại)
+      const steps = guardEntryActiveRef.current ? 2 : 1;
+      guardEntryActiveRef.current = false;
+      window.history.go(-steps);
+    } else {
+      router.push(reportsPath);
+    }
   }
 
   function handleCancel() {
@@ -336,6 +375,11 @@ function ViolationReportFormContent() {
       <ConfirmDialog
         isOpen={isLeaveConfirmOpen}
         onClose={() => {
+          // Ở lại sau khi bấm Back: đẩy lại bản ghi phụ, giữ nguyên mô tả và tệp đã chọn
+          if (pendingHref === BACK_NAVIGATION && !guardEntryActiveRef.current) {
+            window.history.pushState(window.history.state, "", window.location.href);
+            guardEntryActiveRef.current = true;
+          }
           setIsLeaveConfirmOpen(false);
           setPendingHref(null);
         }}
@@ -343,7 +387,10 @@ function ViolationReportFormContent() {
           const targetHref = pendingHref;
           setIsLeaveConfirmOpen(false);
           setPendingHref(null);
-          if (targetHref) {
+          if (targetHref === BACK_NAVIGATION) {
+            // Bản ghi phụ đã bị Back bỏ đi, lùi thêm một bước là về trang trước form
+            window.history.back();
+          } else if (targetHref) {
             router.push(targetHref);
           } else {
             leave();

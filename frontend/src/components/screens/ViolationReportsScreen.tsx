@@ -19,6 +19,7 @@ import {
   VIOLATION_CATEGORY_LABELS,
   VIOLATION_REPORT_STATUS_LABELS,
   VIOLATION_REPORT_STATUS_TONES,
+  type SupplementViolationReportRequest,
   type ViolationReportDetail,
   type ViolationReportListItem,
 } from "@/types/violation-report";
@@ -221,11 +222,20 @@ function ReportDetailModal({
   onSupplemented: () => void;
 }) {
   const { data, isPending, error, refetch } = useViolationReportDetail(reportId);
+  const supplement = useSupplementViolationReport(reportId);
+  const isSubmitting = supplement.isPending;
+
+  function handleClose() {
+    if (!isSubmitting) onClose();
+  }
 
   return (
     <Modal
       isOpen
-      onClose={onClose}
+      onClose={handleClose}
+      closeOnBackdropClick={!isSubmitting}
+      closeOnEscape={!isSubmitting}
+      showCloseButton={!isSubmitting}
       size="xl"
       title={showSupplement ? "Bổ sung minh chứng" : "Chi tiết báo cáo"}
     >
@@ -266,10 +276,17 @@ function ReportDetailModal({
           ) : null}
 
           {data.status === "NeedMoreEvidence" ? (
-            <SupplementForm report={data} onDone={onSupplemented} />
+            <SupplementForm
+              report={data}
+              isSubmitting={isSubmitting}
+              onSubmitSupplement={async (body) => {
+                await supplement.mutateAsync(body);
+                onSupplemented();
+              }}
+            />
           ) : (
             <div className="flex justify-end">
-              <Button variant="outline" className="min-h-11 sm:min-h-0" onClick={onClose}>
+              <Button variant="outline" className="min-h-11 sm:min-h-0" onClick={handleClose}>
                 Đóng
               </Button>
             </div>
@@ -341,12 +358,13 @@ const NOTE_VALIDATE = {
 
 function SupplementForm({
   report,
-  onDone,
+  isSubmitting,
+  onSubmitSupplement,
 }: {
   report: ViolationReportDetail;
-  onDone: () => void;
+  isSubmitting: boolean;
+  onSubmitSupplement: (body: SupplementViolationReportRequest) => Promise<void>;
 }) {
-  const supplement = useSupplementViolationReport(report.id);
   const {
     register,
     handleSubmit,
@@ -360,12 +378,14 @@ function SupplementForm({
   // Tổng minh chứng của báo cáo không quá 5
   const remaining = Math.max(0, MAX_VIOLATION_EVIDENCES - report.evidences.length);
 
-  function onSubmit(values: SupplementValues) {
+  async function onSubmit(values: SupplementValues) {
+    if (isSubmitting) return;
     setSubmitError(null);
-    supplement.mutate(
-      { note: values.note.trim(), files },
-      { onSuccess: onDone, onError: (err) => setSubmitError(err) }
-    );
+    try {
+      await onSubmitSupplement({ note: values.note.trim(), files });
+    } catch (err) {
+      setSubmitError(err);
+    }
   }
 
   return (
@@ -382,6 +402,7 @@ function SupplementForm({
         maxLength={SUPPLEMENT_NOTE_MAX_LENGTH}
         showCount
         currentValue={note}
+        disabled={isSubmitting}
         error={errors.note?.message}
         {...register("note", { validate: NOTE_VALIDATE })}
       />
@@ -390,7 +411,7 @@ function SupplementForm({
         files={files}
         maxFiles={remaining}
         error={fileError}
-        disabled={supplement.isPending}
+        disabled={isSubmitting}
         onChange={setFiles}
         onError={setFileError}
       />
@@ -398,10 +419,10 @@ function SupplementForm({
         <Button
           type="submit"
           className="min-h-11 sm:min-h-0"
-          isLoading={supplement.isPending}
-          disabled={supplement.isPending}
+          isLoading={isSubmitting}
+          disabled={isSubmitting}
         >
-          {supplement.isPending ? "Đang gửi..." : "Gửi bổ sung"}
+          {isSubmitting ? "Đang gửi..." : "Gửi bổ sung"}
         </Button>
       </div>
     </form>

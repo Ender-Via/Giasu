@@ -31,21 +31,61 @@ export const messagesQueryKey = (id: string) => ["conversations", id, "messages"
 
 // Tin nhắn đã tải của một hội thoại, cũ trước mới sau. pollFailures đếm số lần polling lỗi liên
 // tiếp để chỉ hiện dải "Mất kết nối" sau 3 lần, không báo lỗi mỗi 5 giây (SCR-COM-03 trạng thái)
+// syncCursor là tin mới nhất mà một lượt GET đã đồng bộ xong. Tin vừa POST được thêm vào items
+// ngay nhưng không đẩy con trỏ, để polling không bỏ qua tin bên kia gửi trước đó.
 export interface MessagesCache {
   items: MessageItem[];
   hasMoreOlder: boolean;
   pollFailures: number;
+  syncCursor: MessageCursor | null;
 }
 
-// Gộp tin theo id, giữ thứ tự thời gian gửi (sentAtUtc, rồi id như backend)
+export interface MessageCursor {
+  sentAtUtc: string;
+  id: string;
+}
+
+function lastCursor(items: MessageItem[], fallback: MessageCursor | null): MessageCursor | null {
+  const last = items[items.length - 1];
+  return last ? { sentAtUtc: last.sentAtUtc, id: last.id } : fallback;
+}
+
+// Phân tích mốc ISO UTC giữ nguyên độ chính xác đến micro giây (backend sắp xếp sent_at
+// tới micro giây trước khi so id; Date.getTime() chỉ tới mili giây).
+function parseUtcMicroseconds(iso: string): [number, number] {
+  const match =
+    /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})?$/i.exec(
+      iso.trim()
+    );
+  if (!match) {
+    const ms = new Date(iso).getTime();
+    return [Number.isNaN(ms) ? 0 : ms, 0];
+  }
+  const [, datePart, timePart, fracPart = "", tzPart = ""] = match;
+  const normalizedTz =
+    tzPart && tzPart.length === 5 && !tzPart.includes(":")
+      ? `${tzPart.slice(0, 3)}:${tzPart.slice(3)}`
+      : tzPart || "Z";
+  const baseMs = Date.parse(`${datePart}T${timePart}${normalizedTz}`);
+  if (Number.isNaN(baseMs)) {
+    const ms = new Date(iso).getTime();
+    return [Number.isNaN(ms) ? 0 : ms, 0];
+  }
+  const micros = Number.parseInt((fracPart + "000000").slice(0, 6), 10);
+  return [baseMs, micros];
+}
+
+// Gộp tin theo id, giữ thứ tự thời gian gửi (sentAtUtc tới micro giây, rồi id như backend)
 export function mergeMessages(current: MessageItem[], incoming: MessageItem[]): MessageItem[] {
   if (incoming.length === 0) return current;
   const byId = new Map<string, MessageItem>();
   for (const item of current) byId.set(item.id, item);
   for (const item of incoming) byId.set(item.id, item);
   return Array.from(byId.values()).sort((a, b) => {
-    const diff = new Date(a.sentAtUtc).getTime() - new Date(b.sentAtUtc).getTime();
-    if (diff !== 0) return diff;
+    const [aMs, aMicros] = parseUtcMicroseconds(a.sentAtUtc);
+    const [bMs, bMicros] = parseUtcMicroseconds(b.sentAtUtc);
+    if (aMs !== bMs) return aMs - bMs;
+    if (aMicros !== bMicros) return aMicros - bMicros;
     return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
   });
 }
@@ -99,7 +139,7 @@ export function useConversation(id: string | null) {
 }
 
 // Tin nhắn của hội thoại đang mở. Lần đầu tải 50 tin mới nhất; các lần sau (polling 5 giây, D12)
-// chỉ lấy tin sau tin mới nhất đang có rồi gộp vào, loại trùng theo id. TanStack Query tự dừng
+// chỉ lấy tin sau syncCursor (tin mới nhất đã GET) rồi gộp vào, loại trùng theo id. TanStack Query tự dừng
 // polling khi tab ẩn (refetchIntervalInBackground = false) và gọi lại ngay khi tab hiện lại.
 export function useConversationMessages(id: string | null) {
   const queryClient = useQueryClient();
@@ -110,31 +150,44 @@ export function useConversationMessages(id: string | null) {
       const cached = queryClient.getQueryData<MessagesCache>(messagesQueryKey(conversationId));
       if (!cached) {
         const first = await fetchMessages(conversationId, {});
-        return { items: first.items, hasMoreOlder: first.hasMore, pollFailures: 0 };
+        return {
+          items: first.items,
+          hasMoreOlder: first.hasMore,
+          pollFailures: 0,
+          syncCursor: lastCursor(first.items, null),
+        };
       }
       try {
-        let items = cached.items;
+        let fetched: MessageItem[] = [];
+        let cursor = cached.syncCursor;
+        let hasMoreOlderFromInitialFetch: boolean | undefined;
         // Lấy tiếp khi backend báo còn tin (hasMore), tối đa vài vòng cho một lần polling
         for (let round = 0; round < 5; round += 1) {
-          const newest = items[items.length - 1];
+          const hasAfter = cursor !== null;
           const page = await fetchMessages(
             conversationId,
-            newest ? { after: newest.sentAtUtc, afterId: newest.id } : {}
+            cursor ? { after: cursor.sentAtUtc, afterId: cursor.id } : {}
           );
-          items = mergeMessages(items, page.items);
-          if (!page.hasMore) break;
+          // Chưa có mốc after: đây là 50 tin mới nhất, hasMore cho biết còn tin cũ hơn
+          if (!hasAfter) hasMoreOlderFromInitialFetch = page.hasMore;
+          fetched = mergeMessages(fetched, page.items);
+          cursor = lastCursor(fetched, cursor);
+          if (!hasAfter || !page.hasMore) break;
         }
         // Trong lúc chờ API, tin vừa gửi hoặc tin cũ hơn có thể đã được thêm vào cache: gộp lại
         const latest =
           queryClient.getQueryData<MessagesCache>(messagesQueryKey(conversationId)) ?? cached;
         return {
-          items: mergeMessages(latest.items, items),
-          hasMoreOlder: latest.hasMoreOlder,
+          items: mergeMessages(latest.items, fetched),
+          hasMoreOlder: hasMoreOlderFromInitialFetch ?? latest.hasMoreOlder,
           pollFailures: 0,
+          syncCursor: cursor,
         };
       } catch {
-        // Giữ tin đã có, chỉ tăng bộ đếm lỗi liên tiếp
-        return { ...cached, pollFailures: cached.pollFailures + 1 };
+        // Giữ tin đã có (đọc cache mới nhất để không mất tin cũ vừa tải), chỉ tăng bộ đếm lỗi
+        const latest =
+          queryClient.getQueryData<MessagesCache>(messagesQueryKey(conversationId)) ?? cached;
+        return { ...latest, pollFailures: latest.pollFailures + 1 };
       }
     },
     enabled: id !== null,
@@ -170,7 +223,7 @@ function appendMessage(queryClient: QueryClient, conversationId: string, message
   queryClient.setQueryData<MessagesCache>(messagesQueryKey(conversationId), (old) =>
     old
       ? { ...old, items: mergeMessages(old.items, [message]) }
-      : { items: [message], hasMoreOlder: false, pollFailures: 0 }
+      : { items: [message], hasMoreOlder: false, pollFailures: 0, syncCursor: null }
   );
 }
 
