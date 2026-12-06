@@ -198,6 +198,7 @@ export default function StudentVerificationDetailModal({
             <ApiErrorAlert error={detailQuery.error} />
             <div className="flex justify-end">
               <Button
+                className="min-h-11 sm:min-h-0"
                 variant="outline"
                 onClick={() => void detailQuery.refetch()}
               >
@@ -304,6 +305,7 @@ export default function StudentVerificationDetailModal({
                     Chưa tải được minh chứng. Hãy thử tải lại.
                   </p>
                   <Button
+                    className="min-h-11 sm:min-h-0"
                     variant="outline"
                     isLoading={detailQuery.isFetching}
                     onClick={() => void reloadEvidence()}
@@ -351,7 +353,7 @@ export default function StudentVerificationDetailModal({
                   rows={4}
                   disabled={isSubmitting}
                   aria-invalid={Boolean(errors.reason)}
-                  aria-describedby="rejectReason-help rejectReason-error"
+                  aria-describedby="rejectReason-help"
                   {...register("reason")}
                   className="w-full resize-y rounded-2xl border border-slate-300 bg-surface-container-lowest px-4 py-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
@@ -376,6 +378,7 @@ export default function StudentVerificationDetailModal({
 
                 <div className="flex justify-end gap-3">
                   <Button
+                    className="min-h-11 sm:min-h-0"
                     variant="outline"
                     disabled={isSubmitting}
                     onClick={() => {
@@ -386,6 +389,7 @@ export default function StudentVerificationDetailModal({
                     Hủy
                   </Button>
                   <Button
+                    className="min-h-11 sm:min-h-0"
                     type="submit"
                     variant="danger"
                     isLoading={rejectMutation.isPending}
@@ -398,6 +402,7 @@ export default function StudentVerificationDetailModal({
 
             <div className="flex flex-wrap justify-end gap-3">
               <Button
+                className="min-h-11 sm:min-h-0"
                 variant="outline"
                 disabled={isSubmitting}
                 onClick={handleClose}
@@ -408,6 +413,7 @@ export default function StudentVerificationDetailModal({
               {detail.status === "Pending" && !isRejecting && (
                 <>
                   <Button
+                    className="min-h-11 sm:min-h-0"
                     variant="danger"
                     disabled={isSubmitting}
                     onClick={() => {
@@ -418,6 +424,7 @@ export default function StudentVerificationDetailModal({
                     Từ chối
                   </Button>
                   <Button
+                    className="min-h-11 sm:min-h-0"
                     variant="primary"
                     disabled={isSubmitting}
                     onClick={() => {
