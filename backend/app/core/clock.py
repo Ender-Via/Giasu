@@ -1,4 +1,6 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+VIETNAM_TIMEZONE = timezone(timedelta(hours=7))
 
 
 def utc_now() -> datetime:

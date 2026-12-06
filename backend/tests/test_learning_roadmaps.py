@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.email_sender import LoggingEmailSender
 from app.db.models import AuditLog, LearningRoadmap, Notification
 from app.repositories.audit_logs import AuditLogRepository
+from app.repositories.class_sessions import ClassSessionRepository
 from app.repositories.learning_roadmaps import RoadmapRepository
 from app.repositories.notifications import NotificationRepository
 from app.repositories.tutor_applications import TutorApplicationRepository
@@ -334,6 +335,7 @@ async def test_tao_hai_lo_trinh_dong_thoi_chi_luu_mot(db_session, relation):
                 TutorApplicationRepository(session),
                 AuditLogService(AuditLogRepository(session)),
                 NotificationService(NotificationRepository(session), LoggingEmailSender()),
+                ClassSessionRepository(session),
             )
             start.wait()
             try:

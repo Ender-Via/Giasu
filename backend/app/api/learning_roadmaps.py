@@ -8,6 +8,7 @@ from app.api.dependencies import get_audit_log_service, require_roles
 from app.api.notifications import get_notification_service
 from app.core.constants import ROLE_PARENT, ROLE_TUTOR
 from app.db.session import get_db
+from app.repositories.class_sessions import ClassSessionRepository
 from app.repositories.learning_roadmaps import RoadmapRepository
 from app.repositories.tutor_applications import TutorApplicationRepository
 from app.schemas.auth import CurrentUserResponse
@@ -39,7 +40,11 @@ def get_roadmap_service(
     notifications: Annotated[NotificationService, Depends(get_notification_service)],
 ) -> RoadmapService:
     return RoadmapService(
-        RoadmapRepository(db), TutorApplicationRepository(db), audit, notifications
+        RoadmapRepository(db),
+        TutorApplicationRepository(db),
+        audit,
+        notifications,
+        ClassSessionRepository(db),
     )
 
 
