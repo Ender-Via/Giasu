@@ -155,6 +155,27 @@ export function formatVietnamDateTime(utcDateStr: string): string {
   }
 }
 
+// Ngày theo giờ Việt Nam (yyyy-MM-dd) của một thời điểm UTC, dùng để chia nhóm tin nhắn theo ngày
+export function getVietnamDateKey(utcIso: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: VIETNAM_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(utcIso));
+}
+
+// Thời điểm tin cuối ở danh sách hội thoại (SCR-COM-03 [1]): cùng ngày theo giờ Việt Nam thì
+// "HH:mm", hôm qua thì "Hôm qua", cũ hơn thì dd/MM/yyyy
+export function formatChatListTime(utcIso: string, now: number = Date.now()): string {
+  if (Number.isNaN(new Date(utcIso).getTime())) return utcIso;
+  const today = getVietnamDateKey(new Date(now).toISOString());
+  const day = getVietnamDateKey(utcIso);
+  if (day === today) return formatVietnamTime(utcIso);
+  if (day === addDaysToDateString(today, -1)) return "Hôm qua";
+  return formatVietnamDateFromUtc(utcIso);
+}
+
 // Thời điểm của thông báo: trong 24 giờ hiện tương đối ("Vừa xong", "5 phút trước", "3 giờ
 // trước"), cũ hơn hiện dd/MM/yyyy HH:mm (ui-screens.md §4.4)
 export function formatNotificationTime(utcIso: string, now: number = Date.now()): string {
