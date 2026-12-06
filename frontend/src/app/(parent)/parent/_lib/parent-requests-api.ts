@@ -71,7 +71,7 @@ const STUDENTS_KEY = ["students", "mine"] as const;
 const REQUESTS_KEY = ["tutor-requests", "mine"] as const;
 const requestKey = (id: string) => ["tutor-requests", "detail", id] as const;
 
-async function unwrap<T>(response: Promise<{ data: ApiResponse<T> }>): Promise<T> {
+export async function unwrap<T>(response: Promise<{ data: ApiResponse<T> }>): Promise<T> {
   const { data } = await response;
   if (!data.success || data.data == null) {
     throw new ApiError(data.message ?? "Không thể thực hiện yêu cầu.", data.errors, null);
