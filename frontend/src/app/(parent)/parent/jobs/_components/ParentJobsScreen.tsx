@@ -7,6 +7,7 @@ import {
   Badge, Button, ConfirmDialog, EmptyState, ErrorAlert, Icons, LoadingSpinner,
   NoticeBanner, Pagination, Select,
 } from "@/components";
+import { useNotice } from "@/lib/use-notice";
 import { toApiError } from "@/lib/axios";
 import { formatVietnamDateFromUtc, formatVietnamDateTime } from "@/lib/datetime";
 import { formatMoney } from "@/lib/format";
@@ -136,7 +137,7 @@ export function ParentJobsScreen({
   const [selectedStudentId, setSelectedStudentId] = useState("");
   const [page, setPage] = useState(1);
   const [selectedRequest, setSelectedRequest] = useState<ParentRequest | null>(null);
-  const [notice, setNotice] = useState<{ message: string; role: "status" | "alert" } | null>(
+  const { notice, setNotice } = useNotice(
     initialMessage ? { message: initialMessage, role: "status" } : null,
   );
   const students = useParentStudents();
@@ -233,22 +234,28 @@ export function ParentJobsScreen({
               />
             </div>
           )}
-          {expiredCount > 0 && (
+          {expiredCount > 0 && (status === "Recruiting" ? (
+            <div
+              className="flex min-h-11 w-full items-center gap-3 rounded-2xl border border-amber-200 bg-amber-100 px-4 py-3 text-left text-sm font-semibold text-amber-800"
+            >
+              <span className="shrink-0" aria-hidden="true"><Icons.Alert /></span>
+              <span>{expiredCount} tin đã quá hạn. Bạn có thể gia hạn hoặc sửa tiêu chí.</span>
+
+            </div>
+          ) : (
             <button
               type="button"
               className="flex min-h-11 w-full items-center gap-3 rounded-2xl border border-amber-200 bg-amber-100 px-4 py-3 text-left text-sm font-semibold text-amber-800 hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-amber-700"
               onClick={() => {
-                if (status !== "Recruiting") {
-                  setStatus("Recruiting");
-                  setPage(1);
-                }
+                setStatus("Recruiting");
+                setPage(1);
               }}
             >
               <span className="shrink-0" aria-hidden="true"><Icons.Alert /></span>
               <span>{expiredCount} tin đã quá hạn. Bạn có thể gia hạn hoặc sửa tiêu chí.</span>
-              {status !== "Recruiting" && <span className="ml-auto shrink-0" aria-hidden="true">→</span>}
+              <span className="ml-auto shrink-0" aria-hidden="true">→</span>
             </button>
-          )}
+          )          )}
           {requests.isError && result && (
             <ErrorAlert title="Không thể làm mới" message="Đang hiển thị danh sách tin từ lần tải trước." onRetry={() => void requests.refetch()} />
           )}
@@ -275,7 +282,7 @@ export function ParentJobsScreen({
               ) : (
                 <EmptyState title="Không có tin nào ở trạng thái này." message="Chọn trạng thái hoặc học sinh khác để xem tin." />
               )}
-              {result.totalCount > 0 && (
+              {totalPages > 1 && (
                 <Pagination
                   currentPage={result.page}
                   totalPages={totalPages}
