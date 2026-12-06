@@ -1,4 +1,4 @@
-import { Badge } from "@/components";
+import { Badge, Icons } from "@/components";
 import {
   TUTOR_APPLICATION_STATUS_LABELS,
   TUTOR_APPLICATION_STATUS_TONES,
@@ -15,7 +15,7 @@ export function CandidateStatus({ status }: { status: TutorApplicationStatus }) 
 
 export function CandidateVerification({ verified, verifiedLabel = "Đã xác thực sinh viên" }: { verified: boolean; verifiedLabel?: string }) {
   return (
-    <Badge tone={verified ? "positive" : "neutral"}>
+    <Badge icon={verified ? <Icons.Check /> : undefined} tone={verified ? "positive" : "neutral"}>
       {verified ? verifiedLabel : "Chưa xác thực sinh viên"}
     </Badge>
   );
