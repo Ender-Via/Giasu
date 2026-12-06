@@ -1,5 +1,6 @@
 "use client";
 
+import { useNotice } from "@/lib/use-notice";
 import { useState } from "react";
 
 import {
@@ -52,10 +53,7 @@ export default function AdminTutorProfilesScreen() {
     useState<AdminTutorReviewStatus>("PendingReview");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{
-    message: string;
-    role: "status" | "alert";
-  } | null>(null);
+  const { notice, setNotice } = useNotice();
 
   const query = useAdminTutorProfiles({
     status,
@@ -131,7 +129,7 @@ export default function AdminTutorProfilesScreen() {
         <Button
           variant="outline"
           icon={<Icons.Refresh />}
-          className="min-h-11"
+          className="min-h-11 sm:min-h-0"
           isLoading={query.isFetching}
           onClick={() => void query.refetch()}
         >
