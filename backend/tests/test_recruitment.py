@@ -195,6 +195,29 @@ async def test_ac_request_05_tin_sai_truong(client, parent, request_body, change
     assert mine.json()["data"]["totalCount"] == 0
 
 
+async def test_sua_tin_dang_tuyen_voi_hoc_phi_sai_khong_doi_trang_thai(  # BR-06, D33
+    client, parent, request_body, add_account
+):
+    admin = add_account(1)
+    created = await create_request(client, parent, request_body)
+    path = f"{REQUESTS}/{created['id']}"
+    approved = await client.post(f"{path}/approve", headers=admin[1])
+    assert approved.status_code == 200, approved.text
+    original = await client.get(path, headers=parent[1])
+    assert original.status_code == 200, original.text
+    assert original.json()["data"]["status"] == "Recruiting"
+
+    invalid = await client.put(
+        path, headers=parent[1], json={**request_body, "maxFee": 100_000}
+    )
+
+    assert invalid.status_code == 400, invalid.text
+    assert any("lớn hơn" in error for error in invalid.json()["errors"])
+    current = await client.get(path, headers=parent[1])
+    assert current.status_code == 200, current.text
+    assert current.json()["data"] == original.json()["data"]
+
+
 async def test_ac_request_06_online_bo_qua_khu_vuc(client, parent, request_body):
     request_body["teachingMode"] = "Online"
     no_area = {k: v for k, v in request_body.items() if k not in {"province", "ward", "address"}}

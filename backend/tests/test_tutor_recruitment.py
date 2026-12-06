@@ -1,4 +1,4 @@
-from concurrent.futures import ThreadPoolExecutor
+from asyncio import gather
 from datetime import datetime, timedelta, timezone
 from threading import Barrier
 from uuid import UUID, uuid4
@@ -7,7 +7,6 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.email_sender import LoggingEmailSender
 from app.db.models import (
     AuditLog,
     Notification,
@@ -17,15 +16,9 @@ from app.db.models import (
     TutorProfile,
     TutorRequest,
 )
-from app.repositories.audit_logs import AuditLogRepository
-from app.repositories.notifications import NotificationRepository
-from app.repositories.recruitment import RecruitmentRepository
-from app.repositories.tutor_applications import TutorApplicationRepository
+from app.db.session import get_db
+from app.main import app
 from app.repositories.tutor_profiles import TutorProfileRepository
-from app.schemas.tutor_applications import ApplyRequest
-from app.services.errors import ConflictError
-from app.services.notifications import NotificationService
-from app.services.tutor_applications import TutorApplicationService
 
 pytestmark = pytest.mark.anyio
 SEARCH = "/api/tutor-requests/search"
@@ -235,6 +228,26 @@ async def test_ac_search_03_xep_hang_truoc_phan_trang_va_diem_thanh_phan(
         assert detail.json()["data"]["matchingBreakdown"]["fee"] == expected
 
 
+async def test_d25_tin_cung_diem_xep_theo_lan_duyet_moi_nhat(
+    client, tutor, requests_factory, profile_factory
+):
+    _, create_request = requests_factory
+    profile_factory(tutor)
+    latest = create_request(reviewed_at=NOW + timedelta(days=1))
+    older = create_request(reviewed_at=NOW)
+
+    for page, expected in enumerate((latest, older), start=1):
+        result = await client.get(
+            SEARCH, headers=tutor.headers, params={"sort": "match", "pageSize": 1, "page": page}
+        )
+        assert result.status_code == 200, result.text
+        data = result.json()["data"]
+        assert data["totalCount"] == 2
+        assert [(row["id"], row["matchingScore"]) for row in data["items"]] == [
+            (str(expected.id), 100)
+        ]
+
+
 async def test_ac_search_04_ho_so_mac_dinh_chua_duyet_khong_tinh_diem(
     client, tutor, profile_factory, requests_factory
 ):
@@ -389,8 +402,12 @@ async def test_ac_apply_02_04_07_08_han_muc_trung_va_rut(
         seed_application(db_session, profile, create_request(), "Hired"),
         seed_application(db_session, profile, create_request(), "Rejected"),
     ):
+        status = row.status
         result = await client.post(f"{APPLICATIONS}/{row.id}/withdraw", headers=tutor.headers)
         assert result.status_code == 409
+        assert result.json()["message"] == "Chỉ rút được phiếu đang chờ xử lý hoặc đã xem."
+        db_session.refresh(row)
+        assert row.status == status
     assert list(db_session.scalars(select(Notification))) == []
     logs = list(db_session.scalars(select(AuditLog)))
     assert {(log.from_status, log.to_status) for log in logs} == {
@@ -435,42 +452,47 @@ async def test_ac_apply_05_06_kiem_du_lieu_trang_thai_va_nguoi_so_huu(
 
 
 async def test_ac_apply_03_hai_tin_dong_thoi_chi_tao_duoc_mot_phieu(
-    db_session, tutor, profile_factory, requests_factory
+    client, db_session, tutor, profile_factory, requests_factory, monkeypatch
 ):
-    if db_session.bind.dialect.name != "postgresql":
+    engine = db_session.get_bind()
+    if engine.dialect.name != "postgresql":
         pytest.skip("Cần PostgreSQL để kiểm khóa dòng.")
+
     _, create_request = requests_factory
     profile = profile_factory(tutor)
     other_profile = profile_factory(tutor, is_default=False)
     for _ in range(4):
         seed_application(db_session, profile, create_request(), "Pending")
-    applications = [(create_request().id, row.id) for row in (profile, other_profile)]
-    tutor_id = tutor.user_id
-    barrier = Barrier(2, timeout=5)
+    requests = [application_body(row, create_request()) for row in (profile, other_profile)]
 
-    def apply(request_id, profile_id):
-        with Session(db_session.bind, autoflush=False, expire_on_commit=False) as session:
-            service = TutorApplicationService(
-                TutorApplicationRepository(session),
-                RecruitmentRepository(session),
-                TutorProfileRepository(session),
-                AuditLogRepository(session),
-                NotificationService(NotificationRepository(session), LoggingEmailSender()),
-            )
-            barrier.wait()
-            try:
-                service.apply(
-                    tutor_id,
-                    ApplyRequest(requestId=request_id, profileId=profile_id, introduction=INTRO),
-                )
-            except ConflictError as error:
-                assert "5 phiếu" in str(error)
-                return 409
-            return 201
+    def request_db():
+        with Session(engine, autoflush=False, expire_on_commit=False) as session:
+            yield session
 
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        futures = [
-            pool.submit(apply, request_id, profile_id) for request_id, profile_id in applications
-        ]
-        assert sorted(future.result(timeout=10) for future in futures) == [201, 409]
-    assert TutorApplicationRepository(db_session).count_waiting(tutor_id) == 5
+    barrier = Barrier(2, timeout=10)
+    lock_tutor = TutorProfileRepository.lock_tutor
+
+    def wait_before_lock(repository, tutor_id):
+        barrier.wait()
+        return lock_tutor(repository, tutor_id)
+
+    monkeypatch.setitem(app.dependency_overrides, get_db, request_db)
+    monkeypatch.setattr(TutorProfileRepository, "lock_tutor", wait_before_lock)
+
+    responses = await gather(
+        *(client.post(APPLICATIONS, headers=tutor.headers, json=body) for body in requests)
+    )
+
+    assert sorted(response.status_code for response in responses) == [201, 409], [
+        response.text for response in responses
+    ]
+    conflict = next(response for response in responses if response.status_code == 409)
+    assert "5 phiếu" in conflict.json()["message"]
+    applied = next(response for response in responses if response.status_code == 201)
+    assert applied.json()["data"]["status"] == "Pending"
+    result = await client.get(f"{APPLICATIONS}/mine", headers=tutor.headers)
+    assert result.status_code == 200, result.text
+    data = result.json()["data"]
+    assert data["openCount"] == data["totalCount"] == 5
+    assert {item["status"] for item in data["items"]} == {"Pending"}
+    assert sum(item["id"] == applied.json()["data"]["id"] for item in data["items"]) == 1
