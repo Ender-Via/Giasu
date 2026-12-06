@@ -93,7 +93,7 @@ export function useSaveParentStudent() {
       unwrap(id
         ? apiClient.put<ApiResponse<Student>>("/api/students/" + id, input)
         : apiClient.post<ApiResponse<Student>>("/api/students", input)),
-    onSuccess: () => {
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: STUDENTS_KEY });
       void queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
     },
@@ -119,13 +119,15 @@ export function useParentRequest(id?: string) {
     queryKey: requestKey(id ?? ""),
     queryFn: () => unwrap(apiClient.get<ApiResponse<ParentRequest>>("/api/tutor-requests/" + id)),
     enabled: Boolean(id),
+    retry: false,
   });
 }
 
 function useRefreshParentRequests() {
   const queryClient = useQueryClient();
-  return (request: ParentRequest) => {
-    queryClient.setQueryData(requestKey(request.id), request);
+  return (request: ParentRequest | undefined) => {
+    if (request) queryClient.setQueryData(requestKey(request.id), request);
+    void queryClient.invalidateQueries({ queryKey: ["tutor-requests", "detail"] });
     void queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
     void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
   };
@@ -138,7 +140,7 @@ export function useSaveParentRequest() {
       unwrap(id
         ? apiClient.put<ApiResponse<ParentRequest>>("/api/tutor-requests/" + id, input)
         : apiClient.post<ApiResponse<ParentRequest>>("/api/tutor-requests", input)),
-    onSuccess: refresh,
+    onSettled: refresh,
   });
 }
 
@@ -147,7 +149,7 @@ export function useCloseParentRequest() {
   return useMutation({
     mutationFn: (id: string) =>
       unwrap(apiClient.post<ApiResponse<ParentRequest>>("/api/tutor-requests/" + id + "/close")),
-    onSuccess: refresh,
+    onSettled: refresh,
   });
 }
 
