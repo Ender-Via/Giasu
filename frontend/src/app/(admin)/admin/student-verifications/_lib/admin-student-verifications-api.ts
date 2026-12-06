@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiClient } from "@/lib/axios";
+import { NOTIFICATIONS_QUERY_KEY } from "@/lib/notifications-api";
 import type { ApiResponse } from "@/types/auth";
 import type {
   AdminStudentVerificationDetail,
@@ -88,6 +89,9 @@ export function useApproveStudentVerification() {
       void queryClient.invalidateQueries({
         queryKey: ["tutor-profiles"],
       });
+      void queryClient.invalidateQueries({
+        queryKey: NOTIFICATIONS_QUERY_KEY,
+      });
     },
   });
 }
@@ -121,6 +125,9 @@ export function useRejectStudentVerification() {
       });
       void queryClient.invalidateQueries({
         queryKey: ["tutor-profiles"],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: NOTIFICATIONS_QUERY_KEY,
       });
     },
   });
