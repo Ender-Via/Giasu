@@ -195,6 +195,118 @@
           "path": ["api", "assessments", "{{assessmentId}}"]
         }
       }
+    },
+    {
+      "name": "W — AC-PROGRESS-04 - Gia sư tạo báo cáo tiến độ theo khoảng ngày (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tutorToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"periodStart\": \"2026-11-23\",\n  \"periodEnd\": \"2026-12-05\",\n  \"tutorComment\": \"Học sinh nắm vững kiến thức cơ bản.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/progress-reports",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "progress-reports"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-04 - Gia sư xem danh sách báo cáo tiến độ và cảnh báo (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tutorToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/progress-reports",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "progress-reports"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-04 - Phụ huynh xem danh sách báo cáo tiến độ (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/progress-reports",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "progress-reports"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-05 - Tạo báo cáo với khoảng ngày sai (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tutorToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"periodStart\": \"2026-12-05\",\n  \"periodEnd\": \"2026-12-01\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/progress-reports",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "progress-reports"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-05 - Tạo báo cáo trên lộ trình không Active bị 409",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tutorToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"periodStart\": \"2026-12-01\",\n  \"periodEnd\": \"2026-12-05\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{nonActiveRoadmapId}}/progress-reports",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{nonActiveRoadmapId}}", "progress-reports"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-05 - Phụ huynh tạo báo cáo tiến độ bị 403",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{parentToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"periodStart\": \"2026-12-01\",\n  \"periodEnd\": \"2026-12-05\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/progress-reports",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "progress-reports"]
+        }
+      }
+    },
+    {
+      "name": "AC-PROGRESS-05 - Gia sư ngoài lộ trình xem báo cáo tiến độ bị 404",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{otherTutorToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/progress-reports",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "progress-reports"]
+        }
+      }
     }
   ]
 }
