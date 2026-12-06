@@ -5,19 +5,20 @@ import { useState } from "react";
 import {
   Badge,
   Button,
+  EmptyState,
+  ErrorAlert,
+  LoadingSpinner,
   NoticeBanner,
   Pagination,
   Table,
   TableBody,
   TableCell,
-  TableEmpty,
-  TableError,
   TableHead,
   TableHeader,
-  TableLoading,
   TableRow,
 } from "@/components";
 import { Icons } from "@/components/Icons";
+import { toApiError } from "@/lib/axios";
 import { formatVietnamDateTime } from "@/lib/datetime";
 import { formatMoney } from "@/lib/format";
 import { EDUCATION_LEVEL_LABELS } from "@/types/catalog";
@@ -63,8 +64,7 @@ export default function AdminTutorProfilesScreen() {
   });
 
   const data = query.data;
-  const columns = status === "PendingReview" ? 5 : 6;
-  const hasData = Boolean(data);
+  const hasData = data !== undefined;
   const showInitialError = query.isError && !hasData;
 
   function changeTab(nextStatus: AdminTutorReviewStatus) {
@@ -94,10 +94,9 @@ export default function AdminTutorProfilesScreen() {
       )}
 
       {query.isError && hasData && (
-        <NoticeBanner
-          message="Không thể làm mới danh sách. Dữ liệu đang hiển thị là lần tải trước."
-          role="alert"
-          onClose={() => void query.refetch()}
+        <ErrorAlert
+          title="Không thể làm mới danh sách"
+          message="Đang hiển thị dữ liệu từ lần tải trước."
         />
       )}
 
@@ -120,7 +119,7 @@ export default function AdminTutorProfilesScreen() {
               }`}
             >
               {tab.label}
-              {tab.status === "PendingReview" && data ? (
+              {status === "PendingReview" && tab.status === status && data ? (
                 <span className="ml-2 rounded-full bg-on-primary/20 px-2 py-0.5 text-xs">
                   {data.totalCount}
                 </span>
@@ -132,6 +131,7 @@ export default function AdminTutorProfilesScreen() {
         <Button
           variant="outline"
           icon={<Icons.Refresh />}
+          className="min-h-11"
           isLoading={query.isFetching}
           onClick={() => void query.refetch()}
         >
@@ -140,27 +140,16 @@ export default function AdminTutorProfilesScreen() {
       </div>
 
       {showInitialError ? (
-        <TableError
-          colSpan={columns}
-          message="Không thể tải danh sách hồ sơ gia sư."
+        <ErrorAlert
+          title="Không thể tải danh sách hồ sơ gia sư"
+          message={toApiError(query.error).message}
           onRetry={() => void query.refetch()}
+          className="[&_button]:min-h-11"
         />
       ) : query.isLoading && !hasData ? (
-        <Table>
-          <TableBody>
-            <TableLoading colSpan={columns} />
-          </TableBody>
-        </Table>
-      ) : !query.isError && data?.items.length === 0 ? (
-        <Table>
-          <TableBody>
-            <TableEmpty
-              colSpan={columns}
-              title="Không có hồ sơ"
-              message={TABS.find((tab) => tab.status === status)?.empty}
-            />
-          </TableBody>
-        </Table>
+        <LoadingSpinner label="Đang tải danh sách hồ sơ gia sư..." />
+      ) : data?.items.length === 0 ? (
+        <EmptyState title="Không có hồ sơ" message={TABS.find((tab) => tab.status === status)?.empty} />
       ) : data ? (
         <>
           <div className="space-y-3 xl:hidden">

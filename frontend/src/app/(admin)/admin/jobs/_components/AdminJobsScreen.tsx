@@ -4,19 +4,20 @@ import { useState } from "react";
 
 import {
   Button,
+  EmptyState,
+  ErrorAlert,
+  LoadingSpinner,
   NoticeBanner,
   Pagination,
   Table,
   TableBody,
   TableCell,
-  TableEmpty,
-  TableError,
   TableHead,
   TableHeader,
-  TableLoading,
   TableRow,
 } from "@/components";
 import { Icons } from "@/components/Icons";
+import { toApiError } from "@/lib/axios";
 import { formatVietnamDateTime } from "@/lib/datetime";
 import { formatMoney } from "@/lib/format";
 import { EDUCATION_LEVEL_LABELS } from "@/types/catalog";
@@ -72,9 +73,7 @@ export default function AdminJobsScreen() {
   });
 
   const data = query.data;
-  const columns =
-    status === "PendingReview" ? 6 : status === "Recruiting" ? 8 : 7;
-  const hasData = Boolean(data);
+  const hasData = data !== undefined;
   const showInitialError = query.isError && !hasData;
 
   function changeTab(nextStatus: AdminJobReviewStatus) {
@@ -112,10 +111,9 @@ export default function AdminJobsScreen() {
       )}
 
       {query.isError && hasData && (
-        <NoticeBanner
-          message="Không thể làm mới danh sách. Dữ liệu đang hiển thị là lần tải trước."
-          role="alert"
-          onClose={() => void query.refetch()}
+        <ErrorAlert
+          title="Không thể làm mới danh sách"
+          message="Đang hiển thị dữ liệu từ lần tải trước."
         />
       )}
 
@@ -138,7 +136,7 @@ export default function AdminJobsScreen() {
               }`}
             >
               {tab.label}
-              {tab.status === "PendingReview" && data ? (
+              {status === "PendingReview" && tab.status === status && data ? (
                 <span className="ml-2 rounded-full bg-on-primary/20 px-2 py-0.5 text-xs">
                   {data.totalCount}
                 </span>
@@ -150,6 +148,7 @@ export default function AdminJobsScreen() {
         <Button
           variant="outline"
           icon={<Icons.Refresh />}
+          className="min-h-11"
           isLoading={query.isFetching}
           onClick={() => void query.refetch()}
         >
@@ -158,27 +157,16 @@ export default function AdminJobsScreen() {
       </div>
 
       {showInitialError ? (
-        <TableError
-          colSpan={columns}
-          message="Không thể tải danh sách tin."
+        <ErrorAlert
+          title="Không thể tải danh sách tin"
+          message={toApiError(query.error).message}
           onRetry={() => void query.refetch()}
+          className="[&_button]:min-h-11"
         />
       ) : query.isLoading && !hasData ? (
-        <Table>
-          <TableBody>
-            <TableLoading colSpan={columns} />
-          </TableBody>
-        </Table>
-      ) : !query.isError && data?.items.length === 0 ? (
-        <Table>
-          <TableBody>
-            <TableEmpty
-              colSpan={columns}
-              title="Không có tin"
-              message={TABS.find((tab) => tab.status === status)?.empty}
-            />
-          </TableBody>
-        </Table>
+        <LoadingSpinner label="Đang tải danh sách tin..." />
+      ) : data?.items.length === 0 ? (
+        <EmptyState title="Không có tin" message={TABS.find((tab) => tab.status === status)?.empty} />
       ) : data ? (
         <>
           <div className="space-y-3 xl:hidden">

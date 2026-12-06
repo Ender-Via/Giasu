@@ -5,19 +5,20 @@ import { useState } from "react";
 import {
   Badge,
   Button,
+  EmptyState,
+  ErrorAlert,
+  LoadingSpinner,
   NoticeBanner,
   Pagination,
   Table,
   TableBody,
   TableCell,
-  TableEmpty,
-  TableError,
   TableHead,
   TableHeader,
-  TableLoading,
   TableRow,
 } from "@/components";
 import { Icons } from "@/components/Icons";
+import { toApiError } from "@/lib/axios";
 import { formatVietnamDateTime } from "@/lib/datetime";
 import {
   VERIFICATION_STATUS_LABELS,
@@ -37,7 +38,7 @@ const TABS: Array<{
 }> = [
   {
     status: "Pending",
-    label: "Chờ duyệt",
+    label: "Chờ xác thực",
   },
   {
     status: "Verified",
@@ -45,7 +46,7 @@ const TABS: Array<{
   },
   {
     status: "Rejected",
-    label: "Đã từ chối",
+    label: "Bị từ chối",
   },
 ];
 
@@ -80,8 +81,7 @@ export default function AdminStudentVerificationsScreen() {
     1,
     Math.ceil((result?.totalCount ?? 0) / PAGE_SIZE)
   );
-  const columnCount = status === "Pending" ? 5 : 6;
-  const hasData = Boolean(result);
+  const hasData = result !== undefined;
   const showInitialError = verificationQuery.isError && !hasData;
 
   function handleTabChange(nextStatus: StudentVerificationStatus) {
@@ -118,10 +118,9 @@ export default function AdminStudentVerificationsScreen() {
       ) : null}
 
       {verificationQuery.isError && hasData ? (
-        <NoticeBanner
-          message="Không thể làm mới danh sách. Dữ liệu đang hiển thị là lần tải trước."
-          role="alert"
-          onClose={() => void verificationQuery.refetch()}
+        <ErrorAlert
+          title="Không thể làm mới danh sách"
+          message="Đang hiển thị dữ liệu từ lần tải trước."
         />
       ) : null}
 
@@ -147,7 +146,7 @@ export default function AdminStudentVerificationsScreen() {
                 }`}
               >
                 {tab.label}
-                {tab.status === "Pending" && result ? (
+                {status === "Pending" && tab.status === status && result ? (
                   <span className="ml-2 rounded-full bg-on-primary/20 px-2 py-0.5 text-xs">
                     {result.totalCount}
                   </span>
@@ -160,6 +159,7 @@ export default function AdminStudentVerificationsScreen() {
         <Button
           variant="outline"
           icon={<Icons.Refresh />}
+          className="min-h-11"
           isLoading={verificationQuery.isFetching}
           onClick={() => void verificationQuery.refetch()}
         >
@@ -168,27 +168,16 @@ export default function AdminStudentVerificationsScreen() {
       </div>
 
       {showInitialError ? (
-        <TableError
-          colSpan={columnCount}
-          message="Không thể tải danh sách xác thực sinh viên."
+        <ErrorAlert
+          title="Không thể tải danh sách xác thực sinh viên"
+          message={toApiError(verificationQuery.error).message}
           onRetry={() => void verificationQuery.refetch()}
+          className="[&_button]:min-h-11"
         />
       ) : verificationQuery.isLoading && !hasData ? (
-        <Table>
-          <TableBody>
-            <TableLoading colSpan={columnCount} rowCount={5} />
-          </TableBody>
-        </Table>
-      ) : !verificationQuery.isError && result?.items.length === 0 ? (
-        <Table>
-          <TableBody>
-            <TableEmpty
-              colSpan={columnCount}
-              title="Không có yêu cầu"
-              message={EMPTY_MESSAGES[status]}
-            />
-          </TableBody>
-        </Table>
+        <LoadingSpinner label="Đang tải danh sách xác thực sinh viên..." />
+      ) : result?.items.length === 0 ? (
+        <EmptyState title="Không có yêu cầu" message={EMPTY_MESSAGES[status]} />
       ) : result ? (
         <>
           <div className="space-y-3 xl:hidden">
