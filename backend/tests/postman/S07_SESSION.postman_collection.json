@@ -1,0 +1,819 @@
+{
+  "info": {
+    "name": "SESSION — Buổi học, xác nhận và đổi lịch (S07-03)",
+    "description": "Chạy trên dữ liệu kiểm thử mới cho mỗi lượt. Điền tutorToken và parentToken của cùng hai lộ trình, otherParentToken của phụ huynh ngoài phạm vi, pendingRoadmapId cho lộ trình PendingParent còn ít nhất 28 ngày với lịch tuần, activeRoadmapId cho lộ trình Active bắt đầu từ hôm qua hoặc sớm hơn và kết thúc ít nhất 3 ngày tới. Điền pastSessionId cho một buổi Scheduled đã kết thúc hơn 6 giờ trước thuộc lộ trình Active. Lộ trình Active cần trống tại các khung giờ kiểm thử từ 5 giờ trước đến 37 giờ sau khi chạy. Collection thay đổi trạng thái lộ trình và buổi học dùng làm dữ liệu kiểm thử.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{tutorToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5015",
+      "type": "string"
+    },
+    {
+      "key": "tutorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "parentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otherParentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pendingRoadmapId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "activeRoadmapId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pastSessionId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "AC-SESSION-01 — Phụ huynh duyệt lộ trình",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{pendingRoadmapId}}/approve",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const now = Date.now();",
+              "const setHours = (key, hours) => pm.collectionVariables.set(key, new Date(now + hours * 3600000).toISOString());",
+              "setHours(\"futureStart\", 12);",
+              "setHours(\"futureEnd\", 13);",
+              "setHours(\"proposedStart\", 36);",
+              "setHours(\"proposedEnd\", 37);",
+              "setHours(\"pastStart\", -5);",
+              "setHours(\"pastEnd\", -4);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Lộ trình Active\", () => pm.expect(pm.response.json().data.status).to.eql(\"Active\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-01 — Xem các buổi tự sinh",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{pendingRoadmapId}}/sessions?status=Scheduled"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Đã sinh lịch khi duyệt\", () => pm.expect(pm.response.json().data.totalCount).to.be.above(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-01 — Sinh lịch 4 tuần tiếp theo",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{pendingRoadmapId}}/sessions/generate"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Có kết quả sinh lịch\", () => pm.expect(pm.response.json().data.createdCount).to.be.at.least(0));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-01 — Lên lịch bổ sung",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{activeRoadmapId}}/sessions/schedule",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"scheduledStartAtUtc\": \"{{futureStart}}\",\n  \"scheduledEndAtUtc\": \"{{futureEnd}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Buổi đã lên lịch\", () => pm.expect(pm.response.json().data.status).to.eql(\"Scheduled\"));",
+              "pm.collectionVariables.set(\"upcomingSessionId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-01 — Lên lịch trùng giờ",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{activeRoadmapId}}/sessions/schedule",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"scheduledStartAtUtc\": \"{{futureStart}}\",\n  \"scheduledEndAtUtc\": \"{{futureEnd}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-03 — Giờ kết thúc sai",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{activeRoadmapId}}/sessions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"taughtContent\": \"Ôn tập phương trình bậc hai.\",\n  \"homework\": \"Làm bài tập số 1.\",\n  \"understandingLevel\": 4,\n  \"tutorNote\": \"Hiểu cách giải.\",\n  \"status\": \"Completed\",\n  \"scheduledStartAtUtc\": \"{{pastStart}}\",\n  \"scheduledEndAtUtc\": \"{{pastStart}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"Báo đúng trường giờ kết thúc\", () => pm.expect(pm.response.json().errors.some(error => error.includes(\"scheduledEndAtUtc\"))).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-03 — Buổi đã lên lịch chưa kết thúc",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/class-sessions/{{upcomingSessionId}}/record",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"taughtContent\": \"Ôn tập phương trình bậc hai.\",\n  \"homework\": \"Làm bài tập số 1.\",\n  \"understandingLevel\": 4,\n  \"tutorNote\": \"Hiểu cách giải.\",\n  \"status\": \"Completed\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-10 — Phụ huynh không có quyền ghi nhận",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{activeRoadmapId}}/sessions",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"taughtContent\": \"Ôn tập phương trình bậc hai.\",\n  \"homework\": \"Làm bài tập số 1.\",\n  \"understandingLevel\": 4,\n  \"tutorNote\": \"Hiểu cách giải.\",\n  \"status\": \"Completed\",\n  \"scheduledStartAtUtc\": \"{{pastStart}}\",\n  \"scheduledEndAtUtc\": \"{{pastEnd}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-10 — Phụ huynh ngoài lộ trình",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{activeRoadmapId}}/sessions",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{otherParentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-07 — Gia sư đề nghị đổi lịch",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/class-sessions/{{upcomingSessionId}}/reschedule-requests",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proposedStartAtUtc\": \"{{proposedStart}}\",\n  \"proposedEndAtUtc\": \"{{proposedEnd}}\",\n  \"reason\": \"Trùng lịch thi.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Đề nghị chờ phản hồi\", () => pm.expect(pm.response.json().data.outcome).to.eql(\"Pending\"));",
+              "pm.collectionVariables.set(\"rescheduleId\", pm.response.json().data.request.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-08 — Gia sư tự phản hồi đề nghị",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/reschedule-requests/{{rescheduleId}}/accept"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-07 — Phụ huynh thấy nút phản hồi",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{activeRoadmapId}}/sessions?status=Scheduled",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const item = pm.response.json().data.items.find(session => session.id === pm.collectionVariables.get(\"upcomingSessionId\"));",
+              "pm.test(\"Bên còn lại có thể phản hồi\", () => pm.expect(item.rescheduleRequests[0].canRespond).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-07 — Phụ huynh chấp nhận đổi lịch",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/reschedule-requests/{{rescheduleId}}/accept",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Đã chấp nhận\", () => pm.expect(pm.response.json().data.status).to.eql(\"Accepted\"));",
+              "pm.test(\"Buổi học chuyển sang giờ mới\", () => pm.expect(Date.parse(pm.response.json().data.scheduledStartAtUtc)).to.eql(Date.parse(pm.collectionVariables.get(\"proposedStart\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-07 — Chặn phản hồi lặp",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/reschedule-requests/{{rescheduleId}}/reject",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-08 — Phụ huynh dùng lượt đổi lịch của mình",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/class-sessions/{{upcomingSessionId}}/reschedule-requests",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proposedStartAtUtc\": \"{{futureStart}}\",\n  \"proposedEndAtUtc\": \"{{futureEnd}}\",\n  \"reason\": \"Xin chuyển về lịch ban đầu.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"secondRescheduleId\", pm.response.json().data.request.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-08 — Gia sư từ chối đề nghị",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/reschedule-requests/{{secondRescheduleId}}/reject"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Đã từ chối\", () => pm.expect(pm.response.json().data.status).to.eql(\"Rejected\"));",
+              "pm.test(\"Giữ trạng thái đã lên lịch\", () => pm.expect(pm.response.json().data.sessionStatus).to.eql(\"Scheduled\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-08 — Gia sư đề nghị lần hai làm hủy buổi",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/class-sessions/{{upcomingSessionId}}/reschedule-requests",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"proposedStartAtUtc\": \"{{proposedStart}}\",\n  \"proposedEndAtUtc\": \"{{proposedEnd}}\",\n  \"reason\": \"Trùng lịch thi.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Buổi học bị hủy\", () => pm.expect(pm.response.json().data.outcome).to.eql(\"SessionCancelled\"));",
+              "pm.test(\"Không tạo đề nghị\", () => pm.expect(pm.response.json().data.request).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-02 — Ghi nhận buổi đã lên lịch",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/class-sessions/{{pastSessionId}}/record",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"taughtContent\": \"Ôn tập phương trình bậc hai.\",\n  \"homework\": \"Làm bài tập số 1.\",\n  \"understandingLevel\": 4,\n  \"tutorNote\": \"Hiểu cách giải.\",\n  \"status\": \"Completed\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Chờ xác nhận\", () => pm.expect(pm.response.json().data.status).to.eql(\"PendingConfirm\"));",
+              "pm.test(\"Chưa có thời điểm xác nhận\", () => pm.expect(pm.response.json().data.confirmedAtUtc).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-04 — Phụ huynh xác nhận",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/class-sessions/{{pastSessionId}}/confirm",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Đã hoàn thành\", () => pm.expect(pm.response.json().data.status).to.eql(\"Completed\"));",
+              "pm.test(\"Có thời điểm xác nhận\", () => pm.expect(pm.response.json().data.confirmedAtUtc).to.be.a(\"string\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-04 — Chặn xác nhận lặp",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/class-sessions/{{pastSessionId}}/confirm",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-02 — Ghi nhận trực tiếp buổi đã dạy",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{activeRoadmapId}}/sessions",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"taughtContent\": \"Ôn tập phương trình bậc hai.\",\n  \"homework\": \"Làm bài tập số 1.\",\n  \"understandingLevel\": 4,\n  \"tutorNote\": \"Hiểu cách giải.\",\n  \"status\": \"Completed\",\n  \"scheduledStartAtUtc\": \"{{pastStart}}\",\n  \"scheduledEndAtUtc\": \"{{pastEnd}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Chờ xác nhận\", () => pm.expect(pm.response.json().data.status).to.eql(\"PendingConfirm\"));",
+              "pm.collectionVariables.set(\"recordedSessionId\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-06 — Khiếu nại cần lý do",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/class-sessions/{{recordedSessionId}}/dispute",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \" \"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-06 — Phụ huynh khiếu nại",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/class-sessions/{{recordedSessionId}}/dispute",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"Buổi học kết thúc giữa chừng.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Đang khiếu nại\", () => pm.expect(pm.response.json().data.status).to.eql(\"Disputed\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-SESSION-06 — Gia sư hủy buổi đang khiếu nại",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/class-sessions/{{recordedSessionId}}/cancel"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Buổi học bị hủy\", () => pm.expect(pm.response.json().data.status).to.eql(\"Cancelled\"));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

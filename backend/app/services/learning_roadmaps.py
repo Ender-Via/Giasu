@@ -1,10 +1,11 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from uuid import UUID, uuid4
 
-from app.core.clock import as_utc, as_utc_or_none, utc_now
+from app.core.clock import VIETNAM_TIMEZONE, as_utc, as_utc_or_none, utc_now
 from app.core.constants import NotificationType
 from app.core.recruitment_status import TutorApplicationStatus
 from app.db.models import LearningRoadmap, RoadmapPlanItem
+from app.repositories.class_sessions import ClassSessionRepository
 from app.repositories.learning_roadmaps import RoadmapRepository
 from app.repositories.tutor_applications import TutorApplicationRepository
 from app.schemas.learning_roadmaps import (
@@ -25,13 +26,13 @@ from app.schemas.learning_roadmaps import (
 from app.services.audit_logs import AuditLogService
 from app.services.errors import ConflictError, InvalidInputError, NotFoundError
 from app.services.notifications import NotificationService
+from app.services.session_scheduling import generate_session_window
 from app.services.tutor_applications import APPLICATION_NOT_FOUND
 
 NOT_FOUND = "Không tìm thấy lộ trình."
 DRAFT_REQUIRED = "Chỉ sửa được lộ trình ở trạng thái Nháp."
 PENDING_REQUIRED = "Lộ trình không ở trạng thái chờ phụ huynh duyệt."
 ACTIVE_REQUIRED = "Chỉ đánh dấu được kế hoạch của lộ trình đang học."
-VIETNAM_TIMEZONE = timezone(timedelta(hours=7))
 
 
 def _plan_item(item: RoadmapPlanItem) -> PlanItem:
@@ -104,11 +105,13 @@ class RoadmapService:
         applications: TutorApplicationRepository,
         audit: AuditLogService,
         notifications: NotificationService,
+        sessions: ClassSessionRepository,
     ) -> None:
         self.roadmaps = roadmaps
         self.applications = applications
         self.audit = audit
         self.notifications = notifications
+        self.sessions = sessions
 
     def list_mine(self, user_id: UUID, query: RoadmapQuery, *, is_tutor: bool) -> RoadmapPage:
         rows, total = self.roadmaps.list_mine(user_id, is_tutor=is_tutor, query=query)
@@ -196,6 +199,7 @@ class RoadmapService:
         if roadmap.status != "PendingParent":
             raise ConflictError(PENDING_REQUIRED)
         now = utc_now()
+        generate_session_window(roadmap, self.sessions, self.audit, parent_id, now)
         return self._change_status(
             roadmap,
             "Active",

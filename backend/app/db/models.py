@@ -324,6 +324,7 @@ class LearningRoadmap(Base):
     fee_per_session: Mapped[int] = mapped_column(Integer)
     start_date: Mapped[date] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)
+    sessions_generated_through: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(Text, server_default="Draft")
     parent_feedback: Mapped[str | None] = mapped_column(Text)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -363,6 +364,98 @@ class RoadmapPlanItem(Base):
     planned_content: Mapped[str] = mapped_column(Text)
     planned_sessions: Mapped[int] = mapped_column(SmallInteger)
     is_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+
+
+class ClassSession(Base):
+    __tablename__ = "class_sessions"
+    __table_args__ = (
+        Index("ix_class_sessions_roadmap_start", "roadmap_id", "scheduled_start_at"),
+        Index(
+            "ix_class_sessions_upcoming_reminders",
+            "scheduled_start_at",
+            postgresql_where=text("status = 'Scheduled' AND reminder_sent_at IS NULL"),
+        ),
+        CheckConstraint(
+            "status IN ('Scheduled', 'PendingConfirm', 'Completed', 'Disputed', 'Cancelled')",
+            name="ck_class_sessions_status",
+        ),
+        CheckConstraint(
+            "scheduled_end_at > scheduled_start_at", name="ck_class_sessions_time_order"
+        ),
+        CheckConstraint(
+            "length(trim(taught_content)) BETWEEN 5 AND 2000", name="ck_class_sessions_content"
+        ),
+        CheckConstraint("length(trim(homework)) <= 1000", name="ck_class_sessions_homework"),
+        CheckConstraint(
+            "understanding_level BETWEEN 1 AND 5", name="ck_class_sessions_understanding"
+        ),
+        CheckConstraint("length(trim(tutor_note)) <= 1000", name="ck_class_sessions_note"),
+        CheckConstraint(
+            "length(trim(dispute_reason)) BETWEEN 1 AND 500",
+            name="ck_class_sessions_dispute_reason",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    roadmap_id: Mapped[UUID] = mapped_column(
+        ForeignKey("learning_roadmaps.id", name="fk_class_sessions_roadmap_id", ondelete="RESTRICT")
+    )
+    scheduled_start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    scheduled_end_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(Text, server_default="Scheduled")
+    taught_content: Mapped[str | None] = mapped_column(Text)
+    homework: Mapped[str | None] = mapped_column(Text)
+    understanding_level: Mapped[int | None] = mapped_column(SmallInteger)
+    tutor_note: Mapped[str | None] = mapped_column(Text)
+    recorded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    dispute_reason: Mapped[str | None] = mapped_column(Text)
+    reminder_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    reschedule_requests: Mapped[list["RescheduleRequest"]] = relationship(
+        order_by=lambda: (RescheduleRequest.created_at, RescheduleRequest.id)
+    )
+
+
+class RescheduleRequest(Base):
+    __tablename__ = "reschedule_requests"
+    __table_args__ = (
+        UniqueConstraint("session_id", "requested_by", name="uq_reschedule_requests_actor"),
+        Index(
+            "uq_reschedule_requests_pending",
+            "session_id",
+            unique=True,
+            postgresql_where=text("status = 'Pending'"),
+            sqlite_where=text("status = 'Pending'"),
+        ),
+        CheckConstraint(
+            "status IN ('Pending', 'Accepted', 'Rejected')", name="ck_reschedule_requests_status"
+        ),
+        CheckConstraint(
+            "proposed_end_at > proposed_start_at", name="ck_reschedule_requests_time_order"
+        ),
+        CheckConstraint(
+            "length(trim(reason)) BETWEEN 1 AND 500", name="ck_reschedule_requests_reason"
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    session_id: Mapped[UUID] = mapped_column(
+        ForeignKey(
+            "class_sessions.id", name="fk_reschedule_requests_session_id", ondelete="RESTRICT"
+        )
+    )
+    requested_by: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", name="fk_reschedule_requests_requested_by", ondelete="RESTRICT")
+    )
+    proposed_start_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    proposed_end_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reason: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default="Pending")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Assessment(Base):
