@@ -1,5 +1,6 @@
 "use client";
 
+import { useNotice } from "@/lib/use-notice";
 import { useState } from "react";
 
 import {
@@ -56,10 +57,6 @@ const EMPTY_MESSAGES: Record<StudentVerificationStatus, string> = {
   Rejected: "Chưa có yêu cầu nào bị từ chối.",
 };
 
-interface ScreenNotice {
-  message: string;
-  role: "status" | "alert";
-}
 
 export default function AdminStudentVerificationsScreen() {
   const [status, setStatus] =
@@ -67,8 +64,7 @@ export default function AdminStudentVerificationsScreen() {
   const [page, setPage] = useState(1);
   const [selectedVerificationId, setSelectedVerificationId] =
     useState<string | null>(null);
-  const [notice, setNotice] =
-    useState<ScreenNotice | null>(null);
+  const { notice, setNotice } = useNotice();
 
   const verificationQuery = useAdminStudentVerifications({
     status,
@@ -159,7 +155,7 @@ export default function AdminStudentVerificationsScreen() {
         <Button
           variant="outline"
           icon={<Icons.Refresh />}
-          className="min-h-11"
+          className="min-h-11 sm:min-h-0"
           isLoading={verificationQuery.isFetching}
           onClick={() => void verificationQuery.refetch()}
         >
