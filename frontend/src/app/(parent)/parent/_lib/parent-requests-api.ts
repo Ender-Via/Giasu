@@ -174,6 +174,7 @@ export function useExtendParentRequest() {
       );
     },
     onSettled: (extension, error, id) => {
+      void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
       const status = error ? toApiError(error).status : null;
       if (extension || status === 409 || status === 404) {
         void queryClient.invalidateQueries({ queryKey: requestKey(id), exact: true });
