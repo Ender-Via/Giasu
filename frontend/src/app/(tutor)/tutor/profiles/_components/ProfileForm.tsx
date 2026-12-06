@@ -24,7 +24,7 @@ import {
   type EducationLevel,
   type TeachingMode,
 } from "@/types/catalog";
-import { useSubjects } from "../_lib/subjects-api";
+import { useSubjects } from "@/lib/subjects-api";
 import {
   DESCRIPTION_VALIDATE,
   EDUCATION_LEVEL_VALIDATE,

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Button, Input, Select } from "@/components";
 import { PROVINCES } from "@/lib/provinces";
 import { EDUCATION_LEVEL_LABELS, type EducationLevel } from "@/types/catalog";
-import { useSubjects } from "../../profiles/_lib/subjects-api";
+import { useSubjects } from "@/lib/subjects-api";
 import {
   countActiveFilters,
   EMPTY_JOB_FILTERS,
