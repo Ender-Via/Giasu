@@ -90,18 +90,57 @@ function ViolationReportFormContent() {
   const [pendingValues, setPendingValues] = useState<ReportFormValues | null>(null);
   const [submitError, setSubmitError] = useState<unknown>(null);
   const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
 
   const hasChanges = isDirty || files.length > 0;
+  const shouldWarnLeave = hasChanges && !createReport.isSuccess;
 
-  // Rời trang khi có thay đổi chưa lưu → trình duyệt hỏi lại (ui-screens.md §4.3)
+  // Rời trang khi có thay đổi chưa lưu → hỏi lại khi đóng tab/tải lại hoặc bấm liên kết nội bộ
+  // (Báo cáo đã gửi, menu DashboardLayout, chuông thông báo) (ui-screens.md §4.3)
   useEffect(() => {
-    if (!hasChanges || createReport.isSuccess) return;
+    if (!shouldWarnLeave) return;
     function handleBeforeUnload(event: BeforeUnloadEvent) {
       event.preventDefault();
     }
+    function handleClickCapture(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const targetEl = event.target instanceof Element ? event.target : null;
+      const anchor = targetEl?.closest("a[href]");
+      if (
+        !(anchor instanceof HTMLAnchorElement) ||
+        (anchor.target && anchor.target !== "_self") ||
+        anchor.hasAttribute("download")
+      ) {
+        return;
+      }
+      const targetUrl = new URL(anchor.href, window.location.href);
+      if (targetUrl.origin !== window.location.origin) return;
+      if (
+        targetUrl.pathname + targetUrl.search ===
+        window.location.pathname + window.location.search
+      ) {
+        return;
+      }
+      event.preventDefault();
+      setPendingHref(targetUrl.pathname + targetUrl.search + targetUrl.hash);
+      setIsLeaveConfirmOpen(true);
+    }
     window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [hasChanges, createReport.isSuccess]);
+    window.addEventListener("click", handleClickCapture, true);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("click", handleClickCapture, true);
+    };
+  }, [shouldWarnLeave]);
 
   function leave() {
     if (window.history.length > 1) router.back();
@@ -109,8 +148,12 @@ function ViolationReportFormContent() {
   }
 
   function handleCancel() {
-    if (hasChanges) setIsLeaveConfirmOpen(true);
-    else leave();
+    if (shouldWarnLeave) {
+      setPendingHref(null);
+      setIsLeaveConfirmOpen(true);
+    } else {
+      leave();
+    }
   }
 
   async function confirmSend() {
@@ -292,10 +335,19 @@ function ViolationReportFormContent() {
 
       <ConfirmDialog
         isOpen={isLeaveConfirmOpen}
-        onClose={() => setIsLeaveConfirmOpen(false)}
-        onConfirm={() => {
+        onClose={() => {
           setIsLeaveConfirmOpen(false);
-          leave();
+          setPendingHref(null);
+        }}
+        onConfirm={() => {
+          const targetHref = pendingHref;
+          setIsLeaveConfirmOpen(false);
+          setPendingHref(null);
+          if (targetHref) {
+            router.push(targetHref);
+          } else {
+            leave();
+          }
         }}
         title="Rời trang?"
         message="Bạn có thay đổi chưa lưu. Rời trang?"
