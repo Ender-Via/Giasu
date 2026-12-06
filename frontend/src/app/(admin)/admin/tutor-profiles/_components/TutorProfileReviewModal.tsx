@@ -195,6 +195,7 @@ export default function TutorProfileReviewModal({
             <ApiErrorAlert error={query.error} />
             <div className="flex justify-end">
               <Button
+                className="min-h-11 sm:min-h-0"
                 variant="outline"
                 onClick={() => void query.refetch()}
               >
@@ -326,6 +327,7 @@ export default function TutorProfileReviewModal({
                         Không tải được tệp minh chứng.
                       </span>
                       <Button
+                        className="min-h-11 sm:min-h-0"
                         size="sm"
                         variant="outline"
                         isLoading={query.isFetching}
@@ -414,6 +416,7 @@ export default function TutorProfileReviewModal({
 
                 <div className="flex justify-end gap-3">
                   <Button
+                    className="min-h-11 sm:min-h-0"
                     variant="outline"
                     onClick={() => {
                       setRejecting(false);
@@ -423,6 +426,7 @@ export default function TutorProfileReviewModal({
                     Hủy
                   </Button>
                   <Button
+                    className="min-h-11 sm:min-h-0"
                     type="submit"
                     variant="danger"
                     isLoading={reject.isPending}
@@ -435,6 +439,7 @@ export default function TutorProfileReviewModal({
 
             <div className="flex flex-wrap justify-end gap-3">
               <Button
+                className="min-h-11 sm:min-h-0"
                 variant="outline"
                 disabled={submitting}
                 onClick={close}
@@ -445,6 +450,7 @@ export default function TutorProfileReviewModal({
               {item.status === "PendingReview" && !rejecting && (
                 <>
                   <Button
+                    className="min-h-11 sm:min-h-0"
                     variant="danger"
                     disabled={submitting}
                     onClick={() => {
@@ -455,6 +461,7 @@ export default function TutorProfileReviewModal({
                     Từ chối
                   </Button>
                   <Button
+                    className="min-h-11 sm:min-h-0"
                     variant="primary"
                     disabled={submitting}
                     onClick={() => {
