@@ -29,6 +29,11 @@ import { EvidenceFilePicker } from "./EvidenceFilePicker";
 // pendingHref đặc biệt: người dùng bấm Back của trình duyệt
 const BACK_NAVIGATION = "__back__";
 
+type PendingHistoryNavigation = {
+  type: "push" | "replace";
+  href: string;
+};
+
 const CATEGORY_OPTIONS = Object.keys(VIOLATION_CATEGORY_LABELS) as ViolationCategory[];
 
 interface ReportFormValues {
@@ -76,7 +81,7 @@ function ViolationReportFormContent() {
   const isParent = user?.role === "Parent";
   const basePath = user ? `/${user.role.toLowerCase()}` : "";
   const reportsPath = `${basePath}/reports`;
-  const applicationId = searchParams.get("applicationId");
+  const applicationId = searchParams.get("applicationId")?.trim() || null;
 
   const target = useReportTargetApplication(applicationId);
   const createReport = useCreateViolationReport();
@@ -97,14 +102,27 @@ function ViolationReportFormContent() {
   // Bản ghi lịch sử phụ (cùng URL) đẩy lên khi form có thay đổi, để nút Back của trình duyệt chỉ
   // bỏ bản ghi này thay vì rời form; khi đó mở hộp thoại xác nhận
   const guardEntryActiveRef = useRef(false);
+  // Ghi nhận trước khi pushState bản ghi phụ xem tab này có trang trước để lùi về không
+  const hadPriorHistoryRef = useRef<boolean | null>(null);
+  const isLeavingRef = useRef(false);
+  const pendingNavigateRef = useRef<PendingHistoryNavigation | null>(null);
 
   const hasChanges = isDirty || files.length > 0;
   const shouldWarnLeave = hasChanges && !createReport.isSuccess;
 
+  useEffect(() => {
+    if (hadPriorHistoryRef.current === null) {
+      hadPriorHistoryRef.current = window.history.length > 1;
+    }
+  }, []);
+
   // Rời trang khi có thay đổi chưa lưu → hỏi lại khi đóng tab/tải lại hoặc bấm liên kết nội bộ
   // (Báo cáo đã gửi, menu DashboardLayout, chuông thông báo) (ui-screens.md §4.3)
   useEffect(() => {
-    if (!shouldWarnLeave) return;
+    if (!shouldWarnLeave || isLeavingRef.current) return;
+    if (hadPriorHistoryRef.current === null) {
+      hadPriorHistoryRef.current = window.history.length > 1;
+    }
     if (!guardEntryActiveRef.current) {
       // Chép state của Next.js để bấm Forward vào bản ghi này vẫn được router khôi phục bình thường
       window.history.pushState(window.history.state, "", window.location.href);
@@ -154,17 +172,43 @@ function ViolationReportFormContent() {
   }, [shouldWarnLeave]);
 
   // Luôn lắng nghe để con trỏ bản ghi phụ không lệch khi form trở lại trống rồi bấm Back
+  // hoặc khi cần dọn bản ghi phụ trước lúc chuyển trang
   const shouldWarnLeaveRef = useRef(shouldWarnLeave);
+  const reportsPathRef = useRef(reportsPath);
+  const routerRef = useRef(router);
   useEffect(() => {
     shouldWarnLeaveRef.current = shouldWarnLeave;
   }, [shouldWarnLeave]);
   useEffect(() => {
+    reportsPathRef.current = reportsPath;
+  }, [reportsPath]);
+  useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
+
+  useEffect(() => {
     function handlePopState() {
+      const pendingNav = pendingNavigateRef.current;
+      if (pendingNav) {
+        pendingNavigateRef.current = null;
+        guardEntryActiveRef.current = false;
+        if (pendingNav.type === "replace") {
+          routerRef.current.replace(pendingNav.href);
+        } else {
+          routerRef.current.push(pendingNav.href);
+        }
+        return;
+      }
       if (!guardEntryActiveRef.current) return;
       guardEntryActiveRef.current = false;
       if (!shouldWarnLeaveRef.current) {
-        // Form đã trống: bản ghi phụ thừa, lùi tiếp như bấm Back bình thường
-        window.history.back();
+        // Form đã trống: bản ghi phụ thừa, lùi tiếp về trang trước hoặc fallback sang danh sách
+        isLeavingRef.current = true;
+        if (hadPriorHistoryRef.current) {
+          window.history.back();
+        } else {
+          routerRef.current.replace(reportsPathRef.current);
+        }
         return;
       }
       // Back vừa bỏ bản ghi phụ: vẫn ở form, hỏi trước khi rời
@@ -175,14 +219,28 @@ function ViolationReportFormContent() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
+  function navigateAfterPoppingGuard(type: "push" | "replace", href: string) {
+    isLeavingRef.current = true;
+    if (guardEntryActiveRef.current) {
+      guardEntryActiveRef.current = false;
+      pendingNavigateRef.current = { type, href };
+      window.history.back();
+    } else if (type === "replace") {
+      router.replace(href);
+    } else {
+      router.push(href);
+    }
+  }
+
   function leave() {
-    if (window.history.length > 1) {
+    isLeavingRef.current = true;
+    if (hadPriorHistoryRef.current) {
       // Còn bản ghi phụ thì lùi qua cả nó để về đúng trang trước form (ví dụ hội thoại)
       const steps = guardEntryActiveRef.current ? 2 : 1;
       guardEntryActiveRef.current = false;
       window.history.go(-steps);
     } else {
-      router.push(reportsPath);
+      navigateAfterPoppingGuard("replace", reportsPath);
     }
   }
 
@@ -206,7 +264,7 @@ function ViolationReportFormContent() {
         files,
       });
       setPendingValues(null);
-      router.replace(`${reportsPath}?sent=1`);
+      navigateAfterPoppingGuard("replace", `${reportsPath}?sent=1`);
     } catch (err) {
       setPendingValues(null);
       setSubmitError(err);
@@ -215,6 +273,7 @@ function ViolationReportFormContent() {
 
   const backToApplications = isParent ? "/parent/jobs" : "/tutor/applications";
   const targetStatus = target.isError ? toApiError(target.error).status : null;
+  const canRetryTarget = targetStatus !== 400 && targetStatus !== 422;
 
   // Mở form không có applicationId, hoặc phiếu không thuộc mình (404)
   if (applicationId === null || targetStatus === 404) {
@@ -261,7 +320,7 @@ function ViolationReportFormContent() {
         <ErrorAlert
           title="Không tải được phiếu ứng tuyển"
           message={toApiError(target.error).message}
-          onRetry={() => void target.refetch()}
+          onRetry={canRetryTarget ? () => void target.refetch() : undefined}
         />
       ) : (
         <form
@@ -388,10 +447,15 @@ function ViolationReportFormContent() {
           setIsLeaveConfirmOpen(false);
           setPendingHref(null);
           if (targetHref === BACK_NAVIGATION) {
-            // Bản ghi phụ đã bị Back bỏ đi, lùi thêm một bước là về trang trước form
-            window.history.back();
+            isLeavingRef.current = true;
+            if (hadPriorHistoryRef.current) {
+              // Bản ghi phụ đã bị Back bỏ đi, lùi thêm một bước là về trang trước form
+              window.history.back();
+            } else {
+              router.replace(reportsPath);
+            }
           } else if (targetHref) {
-            router.push(targetHref);
+            navigateAfterPoppingGuard("push", targetHref);
           } else {
             leave();
           }

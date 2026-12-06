@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Badge, Button, Icons } from "@/components";
+import { Badge, Button, Icons, OverflowMenu } from "@/components";
 import { formatVietnamDateTime } from "@/lib/datetime";
 import { EDUCATION_LEVEL_LABELS } from "@/types/catalog";
 import {
@@ -156,22 +156,17 @@ export function ApplicationCard({
 
         {/* Menu phụ: Báo cáo vi phạm có ở mọi phiếu (SCR-TUT-06 hành vi 1, SCR-COM-04).
             Tạo lộ trình (SCR-TUT-07, S07) ẩn cho tới khi màn hình đó có */}
-        <details className="relative ml-auto">
-          <summary
-            aria-label="Thao tác khác"
-            className="list-none inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full text-lg font-bold text-on-surface-variant hover:bg-surface-container-low cursor-pointer [&::-webkit-details-marker]:hidden"
+        <OverflowMenu
+          className="relative ml-auto"
+          summaryClassName="list-none inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full text-lg font-bold text-on-surface-variant hover:bg-surface-container-low cursor-pointer [&::-webkit-details-marker]:hidden"
+        >
+          <Link
+            href={`/tutor/reports/new?applicationId=${application.id}`}
+            className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-error hover:bg-surface-container-low"
           >
-            ⋯
-          </summary>
-          <div className="absolute right-0 z-10 mt-1 w-48 rounded-2xl border border-slate-200/90 bg-surface-container-lowest p-1 shadow-lg">
-            <Link
-              href={`/tutor/reports/new?applicationId=${application.id}`}
-              className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-error hover:bg-surface-container-low"
-            >
-              Báo cáo vi phạm
-            </Link>
-          </div>
-        </details>
+            Báo cáo vi phạm
+          </Link>
+        </OverflowMenu>
       </div>
     </article>
   );

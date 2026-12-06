@@ -297,7 +297,8 @@ function ReportDetailModal({
   );
 }
 
-// Minh chứng: ảnh hiện thẳng, PDF mở tab mới. Ảnh lỗi (thường do URL ký hết hạn) thì lấy URL mới
+// Minh chứng: ảnh hiện thẳng, PDF mở tab mới. Ảnh lỗi (thường do URL ký hết hạn) thì thử làm
+// mới URL tối đa 1 lần cho mỗi minh chứng; nếu vẫn lỗi thì hiện thông báo thay thế
 function EvidenceList({
   report,
   onExpired,
@@ -305,6 +306,20 @@ function EvidenceList({
   report: ViolationReportDetail;
   onExpired: () => void;
 }) {
+  const [imageStates, setImageStates] = useState<
+    Record<string, { retriedUrl: string; failed: boolean }>
+  >({});
+
+  function handleImageError(evidenceId: string, url: string) {
+    const existing = imageStates[evidenceId];
+    if (!existing) {
+      setImageStates((prev) => ({ ...prev, [evidenceId]: { retriedUrl: url, failed: false } }));
+      onExpired();
+      return;
+    }
+    setImageStates((prev) => ({ ...prev, [evidenceId]: { retriedUrl: url, failed: true } }));
+  }
+
   if (report.evidences.length === 0) {
     return <DetailField label="Minh chứng">Không có minh chứng.</DetailField>;
   }
@@ -312,34 +327,42 @@ function EvidenceList({
     <div className="space-y-1.5">
       <p className="text-xs font-semibold text-on-surface-variant">Minh chứng</p>
       <ul className="grid gap-3 sm:grid-cols-2">
-        {report.evidences.map((evidence) => (
-          <li key={evidence.id} className="rounded-2xl border border-slate-200/90 p-2 space-y-1">
-            {evidence.url === null ? (
-              <p className="text-sm text-on-surface-variant">{evidence.fileName} (không xem được)</p>
-            ) : isPdfFileName(evidence.fileName) ? (
-              <a
-                href={evidence.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-11 sm:min-h-0 items-center gap-2 text-sm font-semibold text-primary hover:underline break-all"
-              >
-                <Icons.FileText />
-                {evidence.fileName}
-              </a>
-            ) : (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element -- URL ký động của kho minh chứng riêng */}
-                <img
-                  src={evidence.url}
-                  alt={evidence.fileName}
-                  className="max-h-64 w-full rounded-xl object-contain bg-surface-container-low"
-                  onError={onExpired}
-                />
-                <p className="truncate text-xs text-on-surface-variant">{evidence.fileName}</p>
-              </>
-            )}
-          </li>
-        ))}
+        {report.evidences.map((evidence) => {
+          const imageFailed = imageStates[evidence.id]?.failed ?? false;
+          const evidenceUrl = evidence.url;
+          return (
+            <li key={evidence.id} className="rounded-2xl border border-slate-200/90 p-2 space-y-1">
+              {evidenceUrl === null ? (
+                <p className="text-sm text-on-surface-variant">{evidence.fileName} (không xem được)</p>
+              ) : isPdfFileName(evidence.fileName) ? (
+                <a
+                  href={evidenceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 sm:min-h-0 items-center gap-2 text-sm font-semibold text-primary hover:underline break-all"
+                >
+                  <Icons.FileText />
+                  {evidence.fileName}
+                </a>
+              ) : imageFailed ? (
+                <p className="text-sm text-on-surface-variant">
+                  {evidence.fileName} (không tải được ảnh)
+                </p>
+              ) : (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- URL ký động của kho minh chứng riêng */}
+                  <img
+                    src={evidenceUrl}
+                    alt={evidence.fileName}
+                    className="max-h-64 w-full rounded-xl object-contain bg-surface-container-low"
+                    onError={() => handleImageError(evidence.id, evidenceUrl)}
+                  />
+                  <p className="truncate text-xs text-on-surface-variant">{evidence.fileName}</p>
+                </>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

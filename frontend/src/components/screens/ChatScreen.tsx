@@ -34,6 +34,7 @@ import { ROLE_VIETNAMESE_LABELS } from "../DashboardLayout";
 import { Textarea } from "../Form";
 import { Icons } from "../Icons";
 import { NoticeBanner } from "../NoticeBanner";
+import { OverflowMenu } from "../OverflowMenu";
 import { EmptyState, ErrorAlert, LoadingSpinner } from "../StateFeedback";
 
 // SCR-COM-03 — Tin nhắn (FR-14, UC-05). page.tsx của Gia sư và Phụ huynh chỉ render component
@@ -48,6 +49,13 @@ export default function ChatScreen() {
 
 function requestSummaryText(request: ConversationRequestSummary): string {
   return `${request.subjectName} · ${EDUCATION_LEVEL_LABELS[request.educationLevel] ?? request.educationLevel} — lớp ${request.studentGradeLevel}`;
+}
+
+function findMessageElement(container: HTMLElement, id: string): HTMLElement | null {
+  for (const child of container.querySelectorAll<HTMLElement>("[data-message-id]")) {
+    if (child.dataset.messageId === id) return child;
+  }
+  return null;
 }
 
 function ChatScreenContent() {
@@ -254,17 +262,25 @@ function ConversationPanel({
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const atBottomRef = useRef(true);
-  const previousRef = useRef<{ first?: string; last?: string; height: number }>({ height: 0 });
+  const previousRef = useRef<{ first?: string; last?: string; height: number; firstTop: number }>({
+    height: 0,
+    firstTop: 0,
+  });
   const [atBottom, setAtBottom] = useState(true);
   const [seenLastId, setSeenLastId] = useState<string | undefined>(undefined);
 
   const messageItems = useMemo(() => messages.data?.items ?? [], [messages.data]);
   const lastItem = messageItems[messageItems.length - 1];
   const lastId = lastItem?.id;
+
+  // Đồng bộ mốc đã xem ngay khi đang ở cuối danh sách (kể cả lúc mới mở hội thoại)
+  if (atBottom && lastId !== undefined && seenLastId !== lastId) {
+    setSeenLastId(lastId);
+  }
   const hasNewBelow = !atBottom && lastId !== undefined && lastId !== seenLastId;
 
-  // Giữ vị trí cuộn: lần đầu xuống cuối; chèn tin cũ thì giữ nguyên chỗ đang đọc; tin mới tới mà
-  // đang ở cuối (hoặc tin của mình) thì tự cuộn xuống, không thì hiện nút "Có tin mới ↓"
+  // Giữ vị trí cuộn: lần đầu xuống cuối; chèn tin cũ thì giữ nguyên vị trí dòng neo kể cả khi
+  // trùng nhịp poll tin mới; tin mới tới mà đang ở cuối (hoặc tin của mình) thì tự cuộn xuống
   useLayoutEffect(() => {
     const element = scrollRef.current;
     if (!element) return;
@@ -273,13 +289,25 @@ function ConversationPanel({
     const previous = previousRef.current;
     if (previous.first === undefined && previous.last === undefined) {
       element.scrollTop = element.scrollHeight;
-    } else if (first !== previous.first && last === previous.last) {
-      element.scrollTop += element.scrollHeight - previous.height;
-    } else if (last !== previous.last) {
-      const lastIsMine = messageItems[messageItems.length - 1]?.isMine ?? false;
-      if (atBottomRef.current || lastIsMine) element.scrollTop = element.scrollHeight;
+    } else {
+      if (previous.first !== undefined && first !== previous.first) {
+        const anchor = findMessageElement(element, previous.first);
+        if (anchor) {
+          element.scrollTop += anchor.offsetTop - previous.firstTop;
+        } else {
+          element.scrollTop += element.scrollHeight - previous.height;
+        }
+      }
+      if (last !== previous.last) {
+        const lastIsMine = messageItems[messageItems.length - 1]?.isMine ?? false;
+        if (atBottomRef.current || lastIsMine) {
+          element.scrollTop = element.scrollHeight;
+          atBottomRef.current = true;
+        }
+      }
     }
-    previousRef.current = { first, last, height: element.scrollHeight };
+    const firstTop = first ? (findMessageElement(element, first)?.offsetTop ?? 0) : 0;
+    previousRef.current = { first, last, height: element.scrollHeight, firstTop };
   }, [messageItems]);
 
   function handleScroll() {
@@ -376,22 +404,14 @@ function ConversationPanel({
           <p className="flex-1 py-3 text-sm text-on-surface-variant">Đang tải...</p>
         )}
         {detail ? (
-          <details className="relative shrink-0">
-            <summary
-              aria-label="Thao tác khác"
-              className="list-none inline-flex h-11 w-11 items-center justify-center rounded-full text-lg font-bold text-on-surface-variant hover:bg-surface-container-low cursor-pointer [&::-webkit-details-marker]:hidden"
+          <OverflowMenu>
+            <Link
+              href={`${basePath}/reports/new?applicationId=${detail.applicationId}`}
+              className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-error hover:bg-surface-container-low"
             >
-              ⋯
-            </summary>
-            <div className="absolute right-0 z-10 mt-1 w-48 rounded-2xl border border-slate-200/90 bg-surface-container-lowest p-1 shadow-lg">
-              <Link
-                href={`${basePath}/reports/new?applicationId=${detail.applicationId}`}
-                className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-error hover:bg-surface-container-low"
-              >
-                Báo cáo vi phạm
-              </Link>
-            </div>
-          </details>
+              Báo cáo vi phạm
+            </Link>
+          </OverflowMenu>
         ) : null}
       </header>
 
@@ -400,10 +420,15 @@ function ConversationPanel({
           <ErrorAlert
             title={detail ? "Không làm mới được cuộc trò chuyện" : "Không tải được cuộc trò chuyện"}
             message={toApiError(conversation.error).message}
-            onRetry={() => {
-              void conversation.refetch();
-              if (messages.isError) void messages.refetch();
-            }}
+            onRetry={
+              toApiError(conversation.error).status === 400 ||
+              toApiError(conversation.error).status === 422
+                ? undefined
+                : () => {
+                    void conversation.refetch();
+                    if (messages.isError) void messages.refetch();
+                  }
+            }
           />
         </div>
       ) : null}
@@ -419,7 +444,7 @@ function ConversationPanel({
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="h-full overflow-y-auto px-3 py-4 sm:px-5 space-y-2"
+          className="relative h-full overflow-y-auto px-3 py-4 sm:px-5 space-y-2"
           aria-live="polite"
         >
           {messages.isPending ? (
@@ -468,7 +493,10 @@ function ConversationPanel({
                         <span className="h-px flex-1 bg-slate-200" />
                       </div>
                     ) : null}
-                    <div className={`flex ${message.isMine ? "justify-end" : "justify-start"}`}>
+                    <div
+                      data-message-id={message.id}
+                      className={`flex ${message.isMine ? "justify-end" : "justify-start"}`}
+                    >
                       <div
                         className={`max-w-[85%] sm:max-w-[70%] rounded-2xl px-3.5 py-2 shadow-sm ${
                           message.isMine

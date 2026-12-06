@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { FILE_INPUT_ACCEPT, formatFileSize, validateFileTypesAndSizes } from "@/lib/files";
+import { MAX_VIOLATION_EVIDENCES } from "@/lib/violation-reports-api";
 import { Button } from "../Button";
 
 // Chọn nhiều tệp minh chứng cho báo cáo vi phạm (SCR-COM-04 [4], [7]): kiểm loại, dung lượng và
@@ -32,7 +33,13 @@ export function EvidenceFilePicker({
     if (selected.length === 0) return;
     const next = [...files, ...selected];
     if (next.length > maxFiles) {
-      onError("Tối đa 5 tệp minh chứng");
+      onError(
+        maxFiles <= 0
+          ? `Báo cáo đã đủ ${MAX_VIOLATION_EVIDENCES} tệp minh chứng.`
+          : maxFiles < MAX_VIOLATION_EVIDENCES
+            ? `Chỉ thêm được tối đa ${maxFiles} tệp nữa`
+            : `Tối đa ${MAX_VIOLATION_EVIDENCES} tệp minh chứng`
+      );
       return;
     }
     const errors = validateFileTypesAndSizes(selected);
@@ -79,9 +86,11 @@ export function EvidenceFilePicker({
           + Chọn tệp
         </label>
         <span id={`${inputId}-help`} className="text-xs text-on-surface-variant">
-          {maxFiles === 0
-            ? "Báo cáo đã đủ 5 tệp minh chứng."
-            : `JPG, PNG, PDF · tối đa ${maxFiles} tệp, 5 MB mỗi tệp`}
+          {maxFiles <= 0
+            ? `Báo cáo đã đủ ${MAX_VIOLATION_EVIDENCES} tệp minh chứng.`
+            : maxFiles < MAX_VIOLATION_EVIDENCES
+              ? `JPG, PNG, PDF · thêm tối đa ${maxFiles} tệp, 5 MB mỗi tệp`
+              : `JPG, PNG, PDF · tối đa ${maxFiles} tệp, 5 MB mỗi tệp`}
         </span>
       </div>
       {files.length > 0 ? (
