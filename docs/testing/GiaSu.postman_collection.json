@@ -429,54 +429,6 @@
           ]
         },
         {
-          "name": "AC-PROFILE-01 - Tạo hồ sơ đầu tiên (201)",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/tutor-profiles",
-            "description": "Dùng Tutor test chưa có hồ sơ và database có quyền ghi. Bỏ chọn ca này trong Runner khi database chỉ đọc.",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{tutorToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"title\": \"[TEST] Toán và Tiếng Anh THPT\",\n  \"subjectIds\": [1, 4],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\"Phường Bến Thành\", \"Phường Sài Gòn\"],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Gia sư có kinh nghiệm dạy Toán và Tiếng Anh bậc trung học phổ thông.\"\n}",
-              "options": { "raw": { "language": "json" } }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const body = pm.response.json();",
-                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
-                  "pm.test('ApiResponse thành công', () => {",
-                  "  pm.expect(body.success).to.eql(true);",
-                  "  pm.expect(body.errors).to.eql(null);",
-                  "});",
-                  "pm.test('Hồ sơ mới ở trạng thái Draft', () => {",
-                  "  pm.expect(body.data).to.be.an('object');",
-                  "  pm.expect(body.data.status).to.eql('Draft');",
-                  "  pm.expect(body.data.availability).to.eql('Accepting');",
-                  "});",
-                  "pm.test('Hồ sơ đầu tiên là mặc định', () => {",
-                  "  pm.expect(body.data).to.be.an('object');",
-                  "  pm.expect(body.data.isDefault).to.eql(true);",
-                  "});"
-                ]
-              }
-            }
-          ]
-        },
-        {
           "name": "FR-03 - Parent không được xem hồ sơ gia sư (403)",
           "request": {
             "method": "GET",
@@ -524,7 +476,11 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"Toán\",\n  \"subjectIds\": [1, 4],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\"Phường Bến Thành\"],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Hồ sơ kiểm tra BR-04.\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -566,7 +522,11 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"[TEST] Hồ sơ kiểm tra giới hạn môn học\",\n  \"subjectIds\": [1, 2, 3, 4, 5, 6],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\"Phường Bến Thành\"],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Hồ sơ kiểm tra giới hạn số môn.\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -608,7 +568,11 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"[TEST] Hồ sơ kiểm tra học phí\",\n  \"subjectIds\": [1, 4],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\"Phường Bến Thành\"],\n  \"expectedFeePerSession\": 200001,\n  \"description\": \"Hồ sơ kiểm tra quy tắc học phí.\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -650,7 +614,11 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"[TEST] Hồ sơ kiểm tra học phí thấp\",\n  \"subjectIds\": [1, 4],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\"Phường Bến Thành\"],\n  \"expectedFeePerSession\": 49000,\n  \"description\": \"Hồ sơ kiểm tra học phí dưới mức tối thiểu.\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -692,7 +660,11 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"[TEST] Hồ sơ thiếu phường xã\",\n  \"subjectIds\": [1, 4],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Offline\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Hồ sơ kiểm tra khu vực dạy trực tiếp.\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -1213,8 +1185,8 @@
       ]
     },
     {
-      "name": "Postman PROFILE, VERIFY, NOTI — Dữ liệu test riêng",
-      "description": "Chạy folder này trên API localhost nối database test riêng. Bật runFixtureFlows=true trong environment. Dùng Tutor A mới, Tutor B và C chưa có xác thực, Parent, hai Admin và hai Tutor NOTI riêng. Chạy từ thư mục gốc repo; đặt oversize-evidence.png (6 MiB) trong working directory. Seed Tutor NOTI A 25 thông báo (3 chưa đọc, tiêu đề [TEST] NOTI A #1 đến #25 theo thứ tự thời gian), Tutor NOTI B có [TEST] NOTI B #1 chưa đọc. AC-NOTI-04 cần đối chiếu log Backend. Dùng dữ liệu mới cho mỗi lượt; chạy các nhóm theo thứ tự PROFILE, VERIFY, NOTI. Token: tutorToken (A), otherTutorToken (B), emptyTutorToken (C), parentToken, adminToken, secondAdminToken, notiTutorToken và notiOtherToken. Tạo tệp kiểm quá cỡ bằng Python: from pathlib import Path; Path('oversize-evidence.png').write_bytes(bytes.fromhex('89504e470d0a1a0a') + bytes(6 * 1024**2 - 8)).",
+      "name": "W — Postman PROFILE, VERIFY, NOTI với dữ liệu test riêng",
+      "description": "Chạy folder này trên API localhost nối database test riêng. Bật runFixtureFlows=true trong environment. Dùng Tutor A mới, Tutor B và C chưa có xác thực, Parent, hai Admin và hai Tutor NOTI riêng. Chạy từ thư mục gốc repo; đặt oversize-evidence.png (6 MiB) trong working directory. Seed Tutor NOTI A 25 thông báo (3 chưa đọc, tiêu đề [TEST] NOTI A #1 đến #25 theo thứ tự thời gian), Tutor NOTI B có [TEST] NOTI B #1 chưa đọc. AC-NOTI-04 cần đối chiếu log Backend. Dùng dữ liệu mới cho mỗi lượt; chạy các nhóm theo thứ tự PROFILE, VERIFY, NOTI. Token: tutorToken (A), otherTutorToken (B), emptyTutorToken (C), parentToken, adminToken, secondAdminToken, notiTutorToken và notiOtherToken. Tạo tệp kiểm quá cỡ bằng Python: from pathlib import Path; Path('oversize-evidence.png').write_bytes(bytes.fromhex('89504e470d0a1a0a') + bytes(6 * 1024**2 - 8)). AC-PROFILE-01 nằm trong nhóm ghi này. Khởi tạo lại dữ liệu hoặc dùng bộ tài khoản test mới trước mỗi lượt; Tutor A phải chưa có hồ sơ.",
       "event": [
         {
           "listen": "prerequest",
@@ -1232,6 +1204,35 @@
         {
           "name": "PROFILE — Luồng hồ sơ có dữ liệu test",
           "item": [
+            {
+              "name": "AC-PROFILE-01 - Kiểm tra Tutor test chưa có hồ sơ (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/mine"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  const body = pm.response.json();",
+                      "  const ready = pm.response.code === 200 && Array.isArray(body.data) && body.data.length === 0;",
+                      "  if (!ready) pm.execution.setNextRequest(null);",
+                      "  pm.test(\"Tutor test chưa có hồ sơ; dùng tài khoản mới nếu đã có\", () => pm.expect(ready).to.eql(true));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
             {
               "name": "AC-PROFILE-01 - Tạo hồ sơ đầu tiên (201)",
               "request": {
