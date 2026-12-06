@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   Badge, Button, ConfirmDialog, EmptyState, ErrorAlert, Icons, LoadingSpinner,
@@ -140,6 +140,16 @@ export function ParentJobsScreen({
   const { notice, setNotice } = useNotice(
     initialMessage ? { message: initialMessage, role: "status" } : null,
   );
+  useEffect(() => {
+    if (!initialMessage) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("result")) {
+      url.searchParams.delete("result");
+      // Giữ bộ lọc, hash và state của Next; không remount làm mất banner vừa hiện.
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
+  }, [initialMessage]);
+
   const students = useParentStudents();
   const studentId = students.data?.some((student) => student.id === selectedStudentId) ? selectedStudentId : "";
   const hasStudents = Boolean(students.data?.length);
