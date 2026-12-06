@@ -193,8 +193,10 @@ async def test_ac_request_11_nhac_tin_den_han_dung_mot_lan(  # AC-REQUEST-11, FR
         force=True,
     )
 
-    assert [r.processed for r in first_run] == [1]
-    assert [r.processed for r in second_run] == [0]
+    assert {r.name: r.processed for r in first_run}["request-expiry-reminder"] == 1
+    assert all(r.succeeded for r in first_run)
+    assert {r.name: r.processed for r in second_run}["request-expiry-reminder"] == 0
+    assert all(r.succeeded and r.processed == 0 for r in second_run)
 
     db_session.expire_all()
     refreshed_t1 = db_session.get(TutorRequest, t1.id)
