@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { ApiError, apiClient } from "@/lib/axios";
+import { ApiError, apiClient, toApiError } from "@/lib/axios";
 import { NOTIFICATIONS_QUERY_KEY } from "@/lib/notifications-api";
 import type { ApiResponse } from "@/types/auth";
 import type { EducationLevel, TeachingMode } from "@/types/catalog";
@@ -44,9 +44,14 @@ export interface ParentRequest extends Omit<RequestInput, "title" | "province" |
   openApplicationCount: number;
   rejectReason: string | null;
   expiresAtUtc: string | null;
+  canExtend: boolean;
   submittedAtUtc: string;
   reviewedAtUtc: string | null;
 }
+
+type RequestExtension = Pick<ParentRequest, "id" | "status" | "canExtend"> & {
+  expiresAtUtc: string;
+};
 
 interface RequestPage {
   items: ParentRequest[];
@@ -143,5 +148,35 @@ export function useCloseParentRequest() {
     mutationFn: (id: string) =>
       unwrap(apiClient.post<ApiResponse<ParentRequest>>("/api/tutor-requests/" + id + "/close")),
     onSuccess: refresh,
+  });
+}
+
+export function useExtendParentRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(apiClient.post<ApiResponse<RequestExtension>>("/api/tutor-requests/" + id + "/extend")),
+    onSuccess: (extension) => {
+      queryClient.setQueryData<ParentRequest>(requestKey(extension.id), (request) =>
+        request ? { ...request, ...extension } : undefined,
+      );
+      queryClient.setQueriesData<RequestPage>({ queryKey: REQUESTS_KEY }, (page) =>
+        page?.items.some((request) => request.id === extension.id)
+          ? {
+              ...page,
+              items: page.items.map((request) =>
+                request.id === extension.id ? { ...request, ...extension } : request,
+              ),
+            }
+          : page,
+      );
+    },
+    onSettled: (extension, error, id) => {
+      const status = error ? toApiError(error).status : null;
+      if (extension || status === 409 || status === 404) {
+        void queryClient.invalidateQueries({ queryKey: requestKey(id), exact: true });
+        return queryClient.invalidateQueries({ queryKey: REQUESTS_KEY });
+      }
+    },
   });
 }
