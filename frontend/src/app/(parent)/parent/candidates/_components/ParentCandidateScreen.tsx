@@ -8,6 +8,7 @@ import {
   ApiErrorAlert, Button, ConfirmDialog, EmptyState, ErrorAlert, Input,
   LoadingSpinner, Modal, NoticeBanner, Textarea,
 } from "@/components";
+import { useNotice } from "@/lib/use-notice";
 import { toApiError } from "@/lib/axios";
 import { formatVietnamDateTime, getNowVietnamDateTimeLocal, toVietnamIsoString } from "@/lib/datetime";
 import { formatMoney } from "@/lib/format";
@@ -33,7 +34,6 @@ const SUCCESS_MESSAGES: Record<CandidateDecision["action"], string> = {
 };
 
 type FormAction = Exclude<CandidateDecision["action"], "hire">;
-type Notice = { message: string; role: "status" | "alert" };
 
 function validateTrialTime(value: string) {
   if (!value) return "Vui lòng chọn thời gian dạy thử";
@@ -102,6 +102,7 @@ function DecisionForm({
           {isTrial && (
             <Input
               type="datetime-local"
+              autoFocus
               label="Thời gian dạy thử"
               helperText="Giờ Việt Nam (UTC+7)"
               min={getNowVietnamDateTimeLocal(1)}
@@ -112,6 +113,7 @@ function DecisionForm({
             />
           )}
           <Textarea
+            autoFocus={!isTrial}
             label={isTrial ? "Ghi chú (không bắt buộc)" : "Lý do (không bắt buộc)"}
             helperText={isTrial ? "Địa điểm, nội dung buổi thử." : "Lý do được gửi cho gia sư."}
             rows={4}
@@ -165,7 +167,7 @@ export function ParentCandidateScreen({ applicationId }: { applicationId: string
   const query = useParentCandidate(applicationId);
   const decision = useCandidateDecision(applicationId);
   const [action, setAction] = useState<CandidateDecision["action"] | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const { notice, setNotice } = useNotice();
   const candidate = query.data;
   const missing = !UUID_PATTERN.test(applicationId) || (query.isError && toApiError(query.error).status === 404);
 
