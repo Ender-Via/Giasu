@@ -94,11 +94,18 @@ function RequestCard({ request, onClose, onExtend, isExtending, disableExtend }:
       {request.status === "Recruiting" && request.openApplicationCount > 0 && (
         <p className="text-sm text-on-surface-variant">{request.openApplicationCount} ứng viên đang chờ</p>
       )}
-      {canEdit && (
+      {canEdit || request.status === "Hired" ? (
         <div className="flex flex-wrap gap-2">
-          <Link className={ACTION_LINK} href={"/parent/jobs/" + request.id + "/edit"}>
-            {request.status === "Rejected" ? "Sửa và gửi lại" : "Sửa"}
-          </Link>
+          {(request.status === "Recruiting" || request.status === "Hired") && (
+            <Link className={ACTION_LINK} href={"/parent/jobs/" + request.id}>
+              Xem ứng viên
+            </Link>
+          )}
+          {canEdit && (
+            <Link className={ACTION_LINK} href={"/parent/jobs/" + request.id + "/edit"}>
+              {request.status === "Rejected" ? "Sửa và gửi lại" : "Sửa"}
+            </Link>
+          )}
           {request.canExtend && (
             <Button
               className="min-h-11"
@@ -114,7 +121,7 @@ function RequestCard({ request, onClose, onExtend, isExtending, disableExtend }:
             <Button variant="danger" className="min-h-11" onClick={onClose}>Đóng tin</Button>
           )}
         </div>
-      )}
+      ) : null}
     </article>
   );
 }
