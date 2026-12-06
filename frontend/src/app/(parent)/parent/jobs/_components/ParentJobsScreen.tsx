@@ -4,24 +4,30 @@ import Link from "next/link";
 import { useState } from "react";
 
 import {
-  Badge, Button, ConfirmDialog, EmptyState, ErrorAlert, LoadingSpinner,
+  Badge, Button, ConfirmDialog, EmptyState, ErrorAlert, Icons, LoadingSpinner,
   NoticeBanner, Pagination, Select,
 } from "@/components";
 import { toApiError } from "@/lib/axios";
-import { formatVietnamDateTime } from "@/lib/datetime";
+import { formatVietnamDateFromUtc, formatVietnamDateTime } from "@/lib/datetime";
 import { formatMoney } from "@/lib/format";
 import { TEACHING_MODE_LABELS } from "@/types/catalog";
 
 import { ACTION_LINK, PRIMARY_LINK, REQUEST_STATUS, requestHeading } from "../../_lib/parent-request-display";
 import {
   type ParentRequest, type RequestStatus, useCloseParentRequest,
-  useParentRequests, useParentStudents,
+  useExtendParentRequest, useParentRequests, useParentStudents,
 } from "../../_lib/parent-requests-api";
 
 const PAGE_SIZE = 20;
 const STATUSES = Object.keys(REQUEST_STATUS) as RequestStatus[];
 
-function RequestCard({ request, onClose }: { request: ParentRequest; onClose: () => void }) {
+function RequestCard({ request, onClose, onExtend, isExtending, disableExtend }: {
+  request: ParentRequest;
+  onClose: () => void;
+  onExtend: () => void;
+  isExtending: boolean;
+  disableExtend: boolean;
+}) {
   const state = REQUEST_STATUS[request.status];
   const canEdit = request.status === "PendingReview"
     || request.status === "Rejected"
@@ -75,6 +81,11 @@ function RequestCard({ request, onClose }: { request: ParentRequest; onClose: ()
           </div>
         )}
       </dl>
+      {request.canExtend && request.expiresAtUtc && (
+        <p className="text-sm font-semibold text-amber-800">
+          Đã quá hạn từ {formatVietnamDateFromUtc(request.expiresAtUtc)}
+        </p>
+      )}
       {request.status === "Rejected" && request.rejectReason && (
         <p className="whitespace-pre-wrap break-words rounded-2xl bg-error-container/40 p-3 text-sm text-on-error-container">
           Lý do từ chối: {request.rejectReason}
@@ -88,6 +99,17 @@ function RequestCard({ request, onClose }: { request: ParentRequest; onClose: ()
           <Link className={ACTION_LINK} href={"/parent/jobs/" + request.id + "/edit"}>
             {request.status === "Rejected" ? "Sửa và gửi lại" : "Sửa"}
           </Link>
+          {request.canExtend && (
+            <Button
+              className="min-h-11"
+              onClick={onExtend}
+              isLoading={isExtending}
+              disabled={disableExtend}
+              aria-label={"Gia hạn 30 ngày cho tin " + requestHeading(request) + " của " + request.studentName}
+            >
+              {isExtending ? "Đang gia hạn..." : "Gia hạn 30 ngày"}
+            </Button>
+          )}
           {request.status === "Recruiting" && (
             <Button variant="danger" className="min-h-11" onClick={onClose}>Đóng tin</Button>
           )}
@@ -120,8 +142,24 @@ export function ParentJobsScreen({
     pageSize: PAGE_SIZE,
   }, hasStudents);
   const closeRequest = useCloseParentRequest();
+  const extendRequest = useExtendParentRequest();
   const result = requests.data;
+  const expiredCount = result?.items.filter((request) => request.canExtend).length ?? 0;
   const totalPages = Math.max(1, Math.ceil((result?.totalCount ?? 0) / PAGE_SIZE));
+
+  async function extend(request: ParentRequest) {
+    if (!request.canExtend || extendRequest.isPending || requests.isPlaceholderData) return;
+    setNotice(null);
+    try {
+      const updated = await extendRequest.mutateAsync(request.id);
+      setNotice({
+        message: "Đã gia hạn tin đến " + formatVietnamDateFromUtc(updated.expiresAtUtc) + ".",
+        role: "status",
+      });
+    } catch (error) {
+      setNotice({ message: toApiError(error).message, role: "alert" });
+    }
+  }
 
   async function confirmClose() {
     if (!selectedRequest) return;
@@ -188,6 +226,22 @@ export function ParentJobsScreen({
               />
             </div>
           )}
+          {expiredCount > 0 && (
+            <button
+              type="button"
+              className="flex min-h-11 w-full items-center gap-3 rounded-2xl border border-amber-200 bg-amber-100 px-4 py-3 text-left text-sm font-semibold text-amber-800 hover:bg-amber-200 focus-visible:outline-2 focus-visible:outline-amber-700"
+              onClick={() => {
+                if (status !== "Recruiting") {
+                  setStatus("Recruiting");
+                  setPage(1);
+                }
+              }}
+            >
+              <span className="shrink-0" aria-hidden="true"><Icons.Alert /></span>
+              <span>{expiredCount} tin đã quá hạn. Bạn có thể gia hạn hoặc sửa tiêu chí.</span>
+              {status !== "Recruiting" && <span className="ml-auto shrink-0" aria-hidden="true">→</span>}
+            </button>
+          )}
           {requests.isError && result && (
             <ErrorAlert title="Không thể làm mới" message="Đang hiển thị danh sách tin từ lần tải trước." onRetry={() => void requests.refetch()} />
           )}
@@ -198,7 +252,14 @@ export function ParentJobsScreen({
           ) : (
             <div aria-busy={requests.isFetching} className="space-y-3">
               {result.items.length ? result.items.map((request) => (
-                <RequestCard key={request.id} request={request} onClose={() => setSelectedRequest(request)} />
+                <RequestCard
+                  key={request.id}
+                  request={request}
+                  onClose={() => setSelectedRequest(request)}
+                  onExtend={() => void extend(request)}
+                  isExtending={extendRequest.isPending && extendRequest.variables === request.id}
+                  disableExtend={extendRequest.isPending || requests.isPlaceholderData}
+                />
               )) : !status && !studentId && page === 1 ? (
                 <div className="space-y-3 text-center">
                   <EmptyState title="Bạn chưa đăng tin nào." message="Đăng tin để tìm gia sư phù hợp với học sinh." />
