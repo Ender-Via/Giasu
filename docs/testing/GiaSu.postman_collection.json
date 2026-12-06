@@ -1213,6 +1213,2881 @@
       ]
     },
     {
+      "name": "Postman PROFILE, VERIFY, NOTI — Dữ liệu test riêng",
+      "description": "Chạy folder này trên API localhost nối database test riêng. Bật runFixtureFlows=true trong environment. Dùng Tutor A mới, Tutor B và C chưa có xác thực, Parent, hai Admin và hai Tutor NOTI riêng. Chạy từ thư mục gốc repo; đặt oversize-evidence.png (6 MiB) trong working directory. Seed Tutor NOTI A 25 thông báo (3 chưa đọc, tiêu đề [TEST] NOTI A #1 đến #25 theo thứ tự thời gian), Tutor NOTI B có [TEST] NOTI B #1 chưa đọc. AC-NOTI-04 cần đối chiếu log Backend. Dùng dữ liệu mới cho mỗi lượt; chạy các nhóm theo thứ tự PROFILE, VERIFY, NOTI. Token: tutorToken (A), otherTutorToken (B), emptyTutorToken (C), parentToken, adminToken, secondAdminToken, notiTutorToken và notiOtherToken. Tạo tệp kiểm quá cỡ bằng Python: from pathlib import Path; Path('oversize-evidence.png').write_bytes(bytes.fromhex('89504e470d0a1a0a') + bytes(6 * 1024**2 - 8)).",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const enabled = pm.environment.get(\"runFixtureFlows\") === \"true\";",
+              "const local = /^http:\\/\\/(127\\.0\\.0\\.1|localhost)(:\\d+)?\\/?$/.test(pm.variables.get(\"baseUrl\"));",
+              "if (!enabled || !local) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "PROFILE — Luồng hồ sơ có dữ liệu test",
+          "item": [
+            {
+              "name": "AC-PROFILE-01 - Tạo hồ sơ đầu tiên (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"[TEST] Postman profileA\",\n  \"subjectIds\": [\n    1,\n    4\n  ],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\n    \"Phường Bến Thành\",\n    \"Phường Sài Gòn\"\n  ],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Gia sư có kinh nghiệm dạy Toán và Tiếng Anh bậc trung học phổ thông.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Hồ sơ ở Draft\", () => pm.expect(data.status).to.eql(\"Draft\"));",
+                      "  pm.test(\"Trạng thái nhận dạy\", () => pm.expect(data.availability).to.eql(\"Accepting\"));",
+                      "  pm.test(\"Giá trị mặc định\", () => pm.expect(data.isDefault).to.eql(true));",
+                      "  if (data) pm.collectionVariables.set(\"profileA\", data.id);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-02 - Tạo hồ sơ số 2 (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"[TEST] Postman profileB\",\n  \"subjectIds\": [\n    1,\n    4\n  ],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\n    \"Phường Bến Thành\",\n    \"Phường Sài Gòn\"\n  ],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Gia sư có kinh nghiệm dạy Toán và Tiếng Anh bậc trung học phổ thông.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Hồ sơ ở Draft\", () => pm.expect(data.status).to.eql(\"Draft\"));",
+                      "  pm.test(\"Trạng thái nhận dạy\", () => pm.expect(data.availability).to.eql(\"Accepting\"));",
+                      "  pm.test(\"Giá trị mặc định\", () => pm.expect(data.isDefault).to.eql(false));",
+                      "  if (data) pm.collectionVariables.set(\"profileB\", data.id);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-02 - Tạo hồ sơ số 3 (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"[TEST] Postman profileC\",\n  \"subjectIds\": [\n    1,\n    4\n  ],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\n    \"Phường Bến Thành\",\n    \"Phường Sài Gòn\"\n  ],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Gia sư có kinh nghiệm dạy Toán và Tiếng Anh bậc trung học phổ thông.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Hồ sơ ở Draft\", () => pm.expect(data.status).to.eql(\"Draft\"));",
+                      "  pm.test(\"Trạng thái nhận dạy\", () => pm.expect(data.availability).to.eql(\"Accepting\"));",
+                      "  pm.test(\"Giá trị mặc định\", () => pm.expect(data.isDefault).to.eql(false));",
+                      "  if (data) pm.collectionVariables.set(\"profileC\", data.id);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-02 - Tạo hồ sơ số 4 (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"[TEST] Postman profileD\",\n  \"subjectIds\": [\n    1,\n    4\n  ],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\n    \"Phường Bến Thành\",\n    \"Phường Sài Gòn\"\n  ],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Gia sư có kinh nghiệm dạy Toán và Tiếng Anh bậc trung học phổ thông.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Hồ sơ ở Draft\", () => pm.expect(data.status).to.eql(\"Draft\"));",
+                      "  pm.test(\"Trạng thái nhận dạy\", () => pm.expect(data.availability).to.eql(\"Accepting\"));",
+                      "  pm.test(\"Giá trị mặc định\", () => pm.expect(data.isDefault).to.eql(false));",
+                      "  if (data) pm.collectionVariables.set(\"profileD\", data.id);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-02 - Tạo hồ sơ số 5 (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"[TEST] Postman profileE\",\n  \"subjectIds\": [\n    1,\n    4\n  ],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\n    \"Phường Bến Thành\",\n    \"Phường Sài Gòn\"\n  ],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Gia sư có kinh nghiệm dạy Toán và Tiếng Anh bậc trung học phổ thông.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Hồ sơ ở Draft\", () => pm.expect(data.status).to.eql(\"Draft\"));",
+                      "  pm.test(\"Trạng thái nhận dạy\", () => pm.expect(data.availability).to.eql(\"Accepting\"));",
+                      "  pm.test(\"Giá trị mặc định\", () => pm.expect(data.isDefault).to.eql(false));",
+                      "  if (data) pm.collectionVariables.set(\"profileE\", data.id);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-02 - Tạo hồ sơ thứ 6 (409)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"[TEST] Postman thu sau\",\n  \"subjectIds\": [\n    1,\n    4\n  ],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\n    \"Phường Bến Thành\",\n    \"Phường Sài Gòn\"\n  ],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Gia sư có kinh nghiệm dạy Toán và Tiếng Anh bậc trung học phổ thông.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-03 - Hai lệnh đặt mặc định đồng thời (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/mine"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "(() => {",
+                      "  const base = pm.variables.get(\"baseUrl\").replace(/\\/$/, \"\");",
+                      "  const header = { Authorization: \"Bearer \" + pm.variables.get(\"tutorToken\") };",
+                      "  const candidates = [\"profileA\", \"profileB\"].map(id => pm.collectionVariables.get(id));",
+                      "  const setDefault = id => new Promise((resolve, reject) => {",
+                      "    pm.sendRequest({ url: base + \"/api/tutor-profiles/\" + id + \"/set-default\", method: \"POST\", header },",
+                      "      (err, response) => err ? reject(err) : resolve(response));",
+                      "  });",
+                      "  Promise.all(candidates.map(setDefault)).then(responses => {",
+                      "    pm.test(\"Hai lệnh đồng thời thành công\", () => {",
+                      "      pm.expect(responses.map(response => response.code)).to.eql([200, 200]);",
+                      "    });",
+                      "    pm.sendRequest({ url: base + \"/api/tutor-profiles/mine\", method: \"GET\", header }, (err, response) => {",
+                      "      pm.test(\"Sau hai lệnh vẫn đúng một hồ sơ mặc định\", () => {",
+                      "        pm.expect(err).to.not.exist;",
+                      "        pm.expect(response.code).to.eql(200);",
+                      "        const defaults = response.json().data.filter(profile => profile.isDefault);",
+                      "        pm.expect(defaults).to.have.lengthOf(1);",
+                      "        pm.expect(candidates).to.include(defaults[0].id);",
+                      "      });",
+                      "    });",
+                      "  }).catch(err => pm.test(\"Gửi được hai lệnh đặt mặc định\", () => { throw err; }));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-03 - Đặt hồ sơ B làm mặc định (200)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileB}}/set-default"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đúng bản ghi test\", () => { pm.expect(data.id).to.eql(pm.collectionVariables.get(\"profileB\")); });",
+                      "  pm.test(\"Đã đặt mặc định\", () => pm.expect(data.isDefault).to.eql(true));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-02,03 - Vẫn có 5 hồ sơ, chỉ B mặc định (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/mine"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Giữ đúng 5 hồ sơ\", () => pm.expect(data.length).to.eql(5));",
+                      "  pm.test(\"Chỉ hồ sơ B mặc định\", () => { pm.expect(data.filter(row => row.isDefault).map(row => row.id)).to.eql([pm.collectionVariables.get(\"profileB\")]); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-04 - Tutor khác xem hồ sơ A (404)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{otherTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Báo không tìm thấy hồ sơ\", () => { pm.expect(pm.response.json().message).to.include(\"Không tìm thấy hồ sơ\"); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-04 - Tutor khác sửa hồ sơ A (404)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{otherTutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"[TEST] Postman profileA\",\n  \"subjectIds\": [\n    1,\n    4\n  ],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\n    \"Phường Bến Thành\",\n    \"Phường Sài Gòn\"\n  ],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Gia sư có kinh nghiệm dạy Toán và Tiếng Anh bậc trung học phổ thông.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Báo không tìm thấy hồ sơ\", () => { pm.expect(pm.response.json().message).to.include(\"Không tìm thấy hồ sơ\"); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-04 - Tutor khác đặt mặc định hồ sơ A (404)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{otherTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}/set-default"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Báo không tìm thấy hồ sơ\", () => { pm.expect(pm.response.json().message).to.include(\"Không tìm thấy hồ sơ\"); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-04 - Tutor khác gửi duyệt hồ sơ A (404)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{otherTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}/submit"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Báo không tìm thấy hồ sơ\", () => { pm.expect(pm.response.json().message).to.include(\"Không tìm thấy hồ sơ\"); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-06 - Gửi hồ sơ không có minh chứng (400)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}/submit"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Lỗi đúng quy tắc\", () => { pm.expect(pm.response.json().errors.join(\" \")).to.include(\"ít nhất một minh chứng\"); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-04,06 - Hồ sơ A vẫn là Draft (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Giữ trạng thái\", () => pm.expect(data.status).to.eql(\"Draft\"));",
+                      "  pm.test(\"Chưa có minh chứng\", () => pm.expect(data.evidenceCount).to.eql(0));",
+                      "  pm.test(\"Giữ tên\", () => pm.expect(data.title).to.eql(\"[TEST] Postman profileA\"));",
+                      "  pm.test(\"Không đổi mặc định\", () => pm.expect(data.isDefault).to.eql(false));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-05 - Tải bốn minh chứng (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}/evidences",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "files",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.pdf"
+                    },
+                    {
+                      "key": "files",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.pdf"
+                    },
+                    {
+                      "key": "files",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.pdf"
+                    },
+                    {
+                      "key": "files",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.pdf"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Số tệp mới\", () => pm.expect(data.length).to.eql(4));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-05 - Tải minh chứng thứ năm (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}/evidences",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "files",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.pdf"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Số tệp mới\", () => pm.expect(data.length).to.eql(1));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-05 - Tải minh chứng thứ sáu (409)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}/evidences",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "files",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.pdf"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-05 - Kiểm vẫn có năm minh chứng (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Có năm minh chứng\", () => pm.expect(data.evidenceCount).to.eql(5));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-07 - Gửi hồ sơ đủ điều kiện (200)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}/submit"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Trạng thái hồ sơ\", () => pm.expect(data.status).to.eql(\"PendingReview\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-07 - Admin nhận thông báo hồ sơ chờ duyệt (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Có thông báo chờ duyệt hồ sơ\", () => { pm.expect(data.items.some(row => row.type === \"ModerationQueue\" && row.link === \"/admin/tutor-profiles\")).to.eql(true); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-07 - Sửa hồ sơ đang chờ duyệt (409)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"[TEST] Postman doi tieu de\",\n  \"subjectIds\": [\n    1,\n    4\n  ],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\n    \"Phường Bến Thành\",\n    \"Phường Sài Gòn\"\n  ],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Gia sư có kinh nghiệm dạy Toán và Tiếng Anh bậc trung học phổ thông.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-07 - Thêm minh chứng khi đang chờ duyệt (409)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}/evidences",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "files",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.pdf"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-08 - Admin duyệt profileA (200)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}/approve"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Trạng thái hồ sơ\", () => pm.expect(data.status).to.eql(\"Approved\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-08 - Đổi học phí hồ sơ đã duyệt (200)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileA}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"[TEST] Postman profileA\",\n  \"subjectIds\": [\n    1,\n    4\n  ],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Both\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [\n    \"Phường Bến Thành\",\n    \"Phường Sài Gòn\"\n  ],\n  \"expectedFeePerSession\": 250000,\n  \"description\": \"Gia sư có kinh nghiệm dạy Toán và Tiếng Anh bậc trung học phổ thông.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Về chờ duyệt\", () => pm.expect(data.status).to.eql(\"PendingReview\"));",
+                      "  pm.test(\"Đổi đúng mức phí\", () => pm.expect(data.expectedFeePerSession).to.eql(250000));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-08 - Tải minh chứng cho hồ sơ B (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileB}}/evidences",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "files",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.pdf"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Số tệp mới\", () => pm.expect(data.length).to.eql(1));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-08 - Gửi duyệt hồ sơ B (200)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileB}}/submit"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Trạng thái hồ sơ\", () => pm.expect(data.status).to.eql(\"PendingReview\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-08 - Admin duyệt profileB (200)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileB}}/approve"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Trạng thái hồ sơ\", () => pm.expect(data.status).to.eql(\"Approved\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-09 - Đổi trạng thái nhận dạy thành Full (200)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileB}}/availability",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"availability\": \"Full\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đổi đúng trạng thái nhận dạy\", () => pm.expect(data.availability).to.eql(\"Full\"));",
+                      "  pm.test(\"Giữ Approved (AC-PROFILE-08)\", () => pm.expect(data.status).to.eql(\"Approved\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-09 - Đổi trạng thái nhận dạy thành Paused (200)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileB}}/availability",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"availability\": \"Paused\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đổi đúng trạng thái nhận dạy\", () => pm.expect(data.availability).to.eql(\"Paused\"));",
+                      "  pm.test(\"Giữ Approved (AC-PROFILE-08)\", () => pm.expect(data.status).to.eql(\"Approved\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-09 - Đổi trạng thái nhận dạy thành Busy (400)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileB}}/availability",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"availability\": \"Busy\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Lỗi đúng quy tắc\", () => { pm.expect(pm.response.json().errors.join(\" \")).to.include(\"Trạng thái nhận dạy không hợp lệ\"); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-PROFILE-09 - Trạng thái vẫn Paused sau dữ liệu sai (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileB}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Giữ dữ liệu\", () => pm.expect(data.availability).to.eql(\"Paused\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "VERIFY — Luồng xác thực có dữ liệu test",
+          "item": [
+            {
+              "name": "AC-VERIFY-03 - Tệp minh chứng vượt 5 MB (400)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "university",
+                      "value": "Trường Đại học Công nghệ Thông tin",
+                      "type": "text"
+                    },
+                    {
+                      "key": "studentCode",
+                      "value": "22520001",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "oversize-evidence.png"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Lỗi đúng quy tắc\", () => { pm.expect(pm.response.json().errors.join(\" \")).to.include(\"vượt quá 5 MB\"); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-03 - Tệp quá cỡ không tạo yêu cầu (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/mine"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Không có yêu cầu\", () => pm.expect(data).to.eql(null));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-01 - Tutor A gửi minh chứng hợp lệ (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "university",
+                      "value": "Trường Đại học Công nghệ Thông tin",
+                      "type": "text"
+                    },
+                    {
+                      "key": "studentCode",
+                      "value": "22520001",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.png"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Yêu cầu chờ duyệt\", () => pm.expect(data.status).to.eql(\"Pending\"));",
+                      "  pm.test(\"Đúng mã sinh viên\", () => pm.expect(data.studentCode).to.eql(\"22520001\"));",
+                      "  if (data) pm.collectionVariables.set(\"verificationA\", data.id);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-01 - Tutor A xem yêu cầu vừa gửi (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/mine"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đúng bản ghi test\", () => { pm.expect(data.id).to.eql(pm.collectionVariables.get(\"verificationA\")); });",
+                      "  pm.test(\"Đang chờ duyệt\", () => pm.expect(data.status).to.eql(\"Pending\"));",
+                      "  pm.test(\"Không công bố URL minh chứng\", () => { pm.expect(data).not.to.have.property(\"evidenceUrl\"); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-01 - Admin A nhận thông báo chờ duyệt (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Có thông báo yêu cầu xác thực\", () => { pm.expect(data.items.some(row => row.type === \"ModerationQueue\" && row.link === \"/admin/student-verifications\")).to.eql(true); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-01 - Admin B nhận thông báo chờ duyệt (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{secondAdminToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Có thông báo yêu cầu xác thực\", () => { pm.expect(data.items.some(row => row.type === \"ModerationQueue\" && row.link === \"/admin/student-verifications\")).to.eql(true); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-02 - Gửi trùng khi đang Pending (409)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "university",
+                      "value": "Trường Đại học Công nghệ Thông tin",
+                      "type": "text"
+                    },
+                    {
+                      "key": "studentCode",
+                      "value": "22520001",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.png"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-02 - Gửi trùng giữ nguyên yêu cầu (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/mine"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đúng bản ghi test\", () => { pm.expect(data.id).to.eql(pm.collectionVariables.get(\"verificationA\")); });",
+                      "  pm.test(\"Giữ Pending\", () => pm.expect(data.status).to.eql(\"Pending\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-05 - Từ chối với thiếu lý do (400)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/{{verificationA}}/reject",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"   \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Lỗi đúng quy tắc\", () => { pm.expect(pm.response.json().errors.join(\" \")).to.include(\"Lý do từ chối\"); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-05 - Từ chối với lý do dài 501 ký tự (400)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/{{verificationA}}/reject",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Lỗi đúng quy tắc\", () => { pm.expect(pm.response.json().errors.join(\" \")).to.include(\"Lý do từ chối\"); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-05 - Dữ liệu từ chối sai không đổi yêu cầu (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/mine"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đúng bản ghi test\", () => { pm.expect(data.id).to.eql(pm.collectionVariables.get(\"verificationA\")); });",
+                      "  pm.test(\"Giữ Pending\", () => pm.expect(data.status).to.eql(\"Pending\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-05 - Từ chối có lý do (200)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/{{verificationA}}/reject",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"[TEST] Ảnh minh chứng bị mờ.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đúng bản ghi test\", () => { pm.expect(data.id).to.eql(pm.collectionVariables.get(\"verificationA\")); });",
+                      "  pm.test(\"Đã từ chối\", () => pm.expect(data.status).to.eql(\"Rejected\"));",
+                      "  pm.test(\"Lưu đúng lý do\", () => pm.expect(data.rejectReason).to.eql(\"[TEST] Ảnh minh chứng bị mờ.\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-01 - Tutor B gửi yêu cầu (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{otherTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "university",
+                      "value": "Trường Đại học Công nghệ Thông tin",
+                      "type": "text"
+                    },
+                    {
+                      "key": "studentCode",
+                      "value": "22520020",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.png"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Yêu cầu chờ duyệt\", () => pm.expect(data.status).to.eql(\"Pending\"));",
+                      "  pm.test(\"Đúng mã sinh viên\", () => pm.expect(data.studentCode).to.eql(\"22520020\"));",
+                      "  if (data) pm.collectionVariables.set(\"verificationB\", data.id);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-07 - Tutor A thấy yêu cầu Rejected của mình (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/mine"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đúng bản ghi test\", () => { pm.expect(data.id).to.eql(pm.collectionVariables.get(\"verificationA\")); });",
+                      "  pm.test(\"Đã từ chối\", () => pm.expect(data.status).to.eql(\"Rejected\"));",
+                      "  pm.test(\"Có lý do từ chối\", () => pm.expect(data.rejectReason).to.eql(\"[TEST] Ảnh minh chứng bị mờ.\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-07 - Tutor B thấy yêu cầu Pending của mình (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{otherTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/mine"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đúng bản ghi test\", () => { pm.expect(data.id).to.eql(pm.collectionVariables.get(\"verificationB\")); });",
+                      "  pm.test(\"Đang chờ duyệt\", () => pm.expect(data.status).to.eql(\"Pending\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-07 - Tutor C chưa có yêu cầu (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{emptyTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/mine"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Data rỗng\", () => pm.expect(data).to.eql(null));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-06 - Tutor A gọi chi tiết Admin của Tutor B (403)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/{{verificationB}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-06 - Parent không có quyền gửi xác thực (403)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{parentToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "university",
+                      "value": "Trường Đại học Công nghệ Thông tin",
+                      "type": "text"
+                    },
+                    {
+                      "key": "studentCode",
+                      "value": "22520001",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.png"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-05 - Tutor A gửi lại sau khi bị từ chối (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "university",
+                      "value": "Trường Đại học Công nghệ Thông tin",
+                      "type": "text"
+                    },
+                    {
+                      "key": "studentCode",
+                      "value": "22520002",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.png"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Yêu cầu chờ duyệt\", () => pm.expect(data.status).to.eql(\"Pending\"));",
+                      "  pm.test(\"Đúng mã sinh viên\", () => pm.expect(data.studentCode).to.eql(\"22520002\"));",
+                      "  if (data) pm.collectionVariables.set(\"verificationRetry\", data.id);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-04 - Admin xem chi tiết và URL minh chứng (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/{{verificationB}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đúng bản ghi test\", () => { pm.expect(data.id).to.eql(pm.collectionVariables.get(\"verificationB\")); });",
+                      "  pm.test(\"Có URL minh chứng\", () => { pm.expect(data.evidenceUrl).to.match(/^https?:\\/\\//); pm.expect(data).not.to.have.property(\"evidenceFileRef\"); });",
+                      "  if (data) pm.collectionVariables.set(\"verificationEvidenceUrl\", data.evidenceUrl);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-04 - Mở URL minh chứng (200)",
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "noauth"
+                },
+                "url": "{{verificationEvidenceUrl}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"URL mở được và trả ảnh minh chứng\", () => {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"image/png\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-04 - Admin duyệt yêu cầu (200)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/{{verificationB}}/approve"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đúng bản ghi test\", () => { pm.expect(data.id).to.eql(pm.collectionVariables.get(\"verificationB\")); });",
+                      "  pm.test(\"Đã xác thực\", () => pm.expect(data.status).to.eql(\"Verified\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-04 - Tutor thấy yêu cầu đã xác thực (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{otherTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/mine"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đúng bản ghi test\", () => { pm.expect(data.id).to.eql(pm.collectionVariables.get(\"verificationB\")); });",
+                      "  pm.test(\"Đã xác thực\", () => pm.expect(data.status).to.eql(\"Verified\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-04 - Tutor nhận kết quả xác thực (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{otherTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Có thông báo kết quả xác thực\", () => { pm.expect(data.items.some(row => row.type === \"ModerationResult\" && row.link === \"/tutor/verification\")).to.eql(true); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-02 - Gửi trùng khi đã Verified (409)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{otherTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "university",
+                      "value": "Trường Đại học Công nghệ Thông tin",
+                      "type": "text"
+                    },
+                    {
+                      "key": "studentCode",
+                      "value": "22520020",
+                      "type": "text"
+                    },
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.png"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-VERIFY-06 - Duyệt lại yêu cầu Verified (409)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/student-verifications/{{verificationB}}/approve"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "NOTI — Luồng thông báo có dữ liệu test",
+          "item": [
+            {
+              "name": "AC-NOTI-01 - Trang đầu có 20 trên 25 thông báo (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{notiTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications?page=1&pageSize=20"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Tổng số thông báo\", () => pm.expect(data.totalCount).to.eql(25));",
+                      "  pm.test(\"Kích thước trang\", () => pm.expect(data.items.length).to.eql(20));",
+                      "  pm.test(\"Mới nhất đứng trước\", () => pm.expect(data.items[0].title).to.eql(\"[TEST] NOTI A #25\"));",
+                      "  pm.test(\"Chỉ có thông báo của A\", () => { pm.expect(data.items.every(row => row.title.startsWith(\"[TEST] NOTI A #\"))).to.eql(true); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-01 - Chỉ lấy ba thông báo chưa đọc (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{notiTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications?unreadOnly=true&page=1&pageSize=20"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Tổng chưa đọc\", () => pm.expect(data.totalCount).to.eql(3));",
+                      "  pm.test(\"Đúng ba thông báo chưa đọc\", () => { pm.expect(data.items.map(row => row.title)).to.eql([\"[TEST] NOTI A #3\", \"[TEST] NOTI A #2\", \"[TEST] NOTI A #1\"]); pm.expect(data.items.every(row => !row.isRead)).to.eql(true); });",
+                      "  if (data) pm.collectionVariables.set(\"ownNotification\", data.items[0]?.id);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-03 - Tutor B xem thông báo chưa đọc của mình (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{notiOtherToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications?unreadOnly=true&page=1&pageSize=20"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Có một thông báo\", () => pm.expect(data.totalCount).to.eql(1));",
+                      "  pm.test(\"Đúng chủ sở hữu\", () => pm.expect(data.items[0].title).to.eql(\"[TEST] NOTI B #1\"));",
+                      "  if (data) pm.collectionVariables.set(\"otherNotification\", data.items[0]?.id);",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-03 - Tutor A đánh dấu thông báo của Tutor B (404)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{notiTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications/{{otherNotification}}/read"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-03 - Thông báo B vẫn chưa đọc (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{notiOtherToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications?unreadOnly=true&page=1&pageSize=20"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Vẫn còn một thông báo chưa đọc\", () => pm.expect(data.totalCount).to.eql(1));",
+                      "  pm.test(\"Vẫn là thông báo cũ\", () => { pm.expect(data.items[0].id).to.eql(pm.collectionVariables.get(\"otherNotification\")); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-02 - Đánh dấu một thông báo (200)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{notiTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications/{{ownNotification}}/read"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-02 - Còn hai thông báo chưa đọc (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{notiTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications/unread-count"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Còn hai thông báo\", () => pm.expect(data.count).to.eql(2));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-02 - Đánh dấu tất cả thông báo (200)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{notiTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications/read-all"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-02 - Hết thông báo chưa đọc (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{notiTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications/unread-count"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Không còn thông báo\", () => pm.expect(data.count).to.eql(0));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-05 - Đọc cấu hình trước khi gửi sai (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{notiTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notification-preferences"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Có cấu hình\", () => { pm.expect(data.items).to.be.an(\"array\").and.not.empty; });",
+                      "  if (data) pm.collectionVariables.set(\"preferencesBefore\", JSON.stringify(data.items));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-05 - Lưu cấu hình loại Abc (400)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{notiTutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notification-preferences",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"items\": [\n    {\n      \"type\": \"Abc\",\n      \"emailEnabled\": false\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(false));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Lỗi đúng quy tắc\", () => { pm.expect(pm.response.json().errors.join(\" \")).to.include(\"Loại thông báo không hợp lệ\"); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-05 - Cấu hình giữ nguyên (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{notiTutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notification-preferences"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Giữ đúng cấu hình\", () => { pm.expect(data.items).to.deep.eql(JSON.parse(pm.collectionVariables.get(\"preferencesBefore\"))); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-04 - Tắt email ModerationResult (200)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notification-preferences",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"items\": [\n    {\n      \"type\": \"ModerationResult\",\n      \"emailEnabled\": false\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đổi đúng tùy chọn\", () => pm.expect(data.items.find(item => item.type === 'ModerationResult').emailEnabled).to.eql(false));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-04 - Tải minh chứng profileC (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileC}}/evidences",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "files",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.pdf"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-04 - Gửi duyệt profileC (200)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileC}}/submit"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đang chờ duyệt\", () => pm.expect(data.status).to.eql(\"PendingReview\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-04 - Admin từ chối profileC (200)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileC}}/reject",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"[TEST] Email off profileC\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đã từ chối\", () => pm.expect(data.status).to.eql(\"Rejected\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-04 - Có thông báo trong ứng dụng cho profileC (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Vẫn có thông báo trong ứng dụng\", () => { pm.expect(data.items.some(row => row.type === \"ModerationResult\" && row.message.includes(\"[TEST] Email off profileC\"))).to.eql(true); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-04 - Bật email ModerationResult (200)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notification-preferences",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"items\": [\n    {\n      \"type\": \"ModerationResult\",\n      \"emailEnabled\": true\n    }\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đổi đúng tùy chọn\", () => pm.expect(data.items.find(item => item.type === 'ModerationResult').emailEnabled).to.eql(true));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-04 - Tải minh chứng profileD (201)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileD}}/evidences",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "files",
+                      "type": "file",
+                      "src": "docs/testing/fixtures/sample-evidence.pdf"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-04 - Gửi duyệt profileD (200)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileD}}/submit"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đang chờ duyệt\", () => pm.expect(data.status).to.eql(\"PendingReview\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-04 - Admin từ chối profileD (200)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{adminToken}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/tutor-profiles/{{profileD}}/reject",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reason\": \"[TEST] Email on profileD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Đã từ chối\", () => pm.expect(data.status).to.eql(\"Rejected\"));",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "AC-NOTI-04 - Có thông báo trong ứng dụng cho profileD (200)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{tutorToken}}"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/notifications"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "(() => {",
+                      "  pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                      "  pm.test(\"ApiResponse\", () => pm.expect(pm.response.json().success).to.eql(true));",
+                      "  const data = pm.response.json().data;",
+                      "  pm.test(\"Vẫn có thông báo trong ứng dụng\", () => { pm.expect(data.items.some(row => row.type === \"ModerationResult\" && row.message.includes(\"[TEST] Email on profileD\"))).to.eql(true); });",
+                      "})();"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "RATE LIMIT — Chạy riêng cuối collection",
       "description": "Mặc định bỏ qua. Chạy riêng với --folder \"RATE LIMIT — Chạy riêng cuối collection\" --env-var runRateLimit=true -n 6.",
       "item": [
