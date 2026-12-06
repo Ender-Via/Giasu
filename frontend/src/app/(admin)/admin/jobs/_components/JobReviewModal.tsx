@@ -11,6 +11,7 @@ import {
   LoadingSpinner,
   Modal,
 } from "@/components";
+import type { BadgeTone } from "@/components/Badge";
 import { toApiError } from "@/lib/axios";
 import { formatVietnamDateTime } from "@/lib/datetime";
 import { formatMoney } from "@/lib/format";
@@ -46,12 +47,12 @@ const LABELS: Record<AdminJobReviewStatus, string> = {
 
 const TONES: Record<
   AdminJobReviewStatus,
-  "warning" | "positive" | "danger" | "neutral"
+  BadgeTone
 > = {
   PendingReview: "warning",
   Recruiting: "positive",
   Rejected: "danger",
-  Hired: "positive",
+  Hired: "info",
   Closed: "neutral",
 };
 
@@ -103,10 +104,10 @@ export default function JobReviewModal({
   }
 
   async function handleApprove() {
-    if (!requestId) return;
+    if (!requestId || !item) return;
 
     try {
-      await approve.mutateAsync({ id: requestId });
+      await approve.mutateAsync({ id: requestId, body: { expectedUpdatedAtUtc: item.updatedAtUtc } });
       onResult("Đã duyệt tin tìm gia sư.", "status");
       reset();
       onClose();
@@ -123,7 +124,7 @@ export default function JobReviewModal({
   }
 
   async function handleReject(values: RejectFormValues) {
-    if (!requestId) return;
+    if (!requestId || !item) return;
 
     const clean = values.reason.trim();
 
@@ -148,7 +149,7 @@ export default function JobReviewModal({
     try {
       await reject.mutateAsync({
         id: requestId,
-        body: { reason: clean },
+        body: { reason: clean, expectedUpdatedAtUtc: item.updatedAtUtc },
       });
       onResult("Đã từ chối tin và gửi lý do cho phụ huynh.", "status");
       reset();
@@ -195,6 +196,7 @@ export default function JobReviewModal({
             <ApiErrorAlert error={query.error} />
             <div className="flex justify-end">
               <Button
+                className="min-h-11 sm:min-h-0"
                 variant="outline"
                 onClick={() => void query.refetch()}
               >
@@ -333,6 +335,7 @@ export default function JobReviewModal({
                 </div>
                 <div className="flex justify-end gap-3">
                   <Button
+                    className="min-h-11 sm:min-h-0"
                     variant="outline"
                     onClick={() => {
                       setRejecting(false);
@@ -342,6 +345,7 @@ export default function JobReviewModal({
                     Hủy
                   </Button>
                   <Button
+                    className="min-h-11 sm:min-h-0"
                     type="submit"
                     variant="danger"
                     isLoading={reject.isPending}
@@ -354,6 +358,7 @@ export default function JobReviewModal({
 
             <div className="flex flex-wrap justify-end gap-3">
               <Button
+                className="min-h-11 sm:min-h-0"
                 variant="outline"
                 disabled={submitting}
                 onClick={close}
@@ -363,6 +368,7 @@ export default function JobReviewModal({
               {item.status === "PendingReview" && !rejecting && (
                 <>
                   <Button
+                    className="min-h-11 sm:min-h-0"
                     variant="danger"
                     disabled={submitting}
                     onClick={() => {
@@ -373,6 +379,7 @@ export default function JobReviewModal({
                     Từ chối
                   </Button>
                   <Button
+                    className="min-h-11 sm:min-h-0"
                     variant="primary"
                     disabled={submitting}
                     onClick={() => {
