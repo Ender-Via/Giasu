@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 
 import {
   ApiErrorAlert,
@@ -11,6 +12,7 @@ import {
   Modal,
 } from "@/components";
 import { toApiError } from "@/lib/axios";
+import { formatVietnamDateTime } from "@/lib/datetime";
 import {
   VERIFICATION_STATUS_LABELS,
   VERIFICATION_STATUS_TONES,
@@ -25,21 +27,11 @@ import {
 interface StudentVerificationDetailModalProps {
   verificationId: string | null;
   onClose: () => void;
-  onResult: (
-    message: string,
-    role: "status" | "alert"
-  ) => void;
+  onResult: (message: string, role: "status" | "alert") => void;
 }
 
-function formatDateTime(value: string | null) {
-  if (!value) {
-    return "—";
-  }
-
-  return new Intl.DateTimeFormat("vi-VN", {
-    dateStyle: "short",
-    timeStyle: "short",
-  }).format(new Date(value));
+interface RejectFormValues {
+  reason: string;
 }
 
 function isPdfUrl(url: string) {
@@ -55,19 +47,29 @@ export default function StudentVerificationDetailModal({
   onClose,
   onResult,
 }: StudentVerificationDetailModalProps) {
-  const [isApproveConfirmOpen, setIsApproveConfirmOpen] =
-    useState(false);
+  const [isApproveConfirmOpen, setIsApproveConfirmOpen] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
-  const [rejectReason, setRejectReason] = useState("");
-  const [rejectReasonError, setRejectReasonError] =
-    useState<string | null>(null);
-  const [actionError, setActionError] =
-    useState<unknown>(null);
-  const [evidenceLoadError, setEvidenceLoadError] =
-    useState(false);
+  const [actionError, setActionError] = useState<unknown>(null);
+  const [evidenceLoadError, setEvidenceLoadError] = useState(false);
 
-  const detailQuery =
-    useAdminStudentVerificationDetail(verificationId);
+  const {
+    control,
+    register,
+    handleSubmit,
+    reset: resetRejectForm,
+    setError,
+    formState: { errors },
+  } = useForm<RejectFormValues>({
+    defaultValues: { reason: "" },
+  });
+
+  const rejectReason = useWatch({
+    control,
+    name: "reason",
+    defaultValue: "",
+  });
+
+  const detailQuery = useAdminStudentVerificationDetail(verificationId);
   const approveMutation = useApproveStudentVerification();
   const rejectMutation = useRejectStudentVerification();
 
@@ -78,16 +80,13 @@ export default function StudentVerificationDetailModal({
   function resetActionState() {
     setIsApproveConfirmOpen(false);
     setIsRejecting(false);
-    setRejectReason("");
-    setRejectReasonError(null);
+    resetRejectForm({ reason: "" });
     setActionError(null);
     setEvidenceLoadError(false);
   }
 
   function handleClose() {
-    if (isSubmitting) {
-      return;
-    }
+    if (isSubmitting) return;
 
     resetActionState();
     onClose();
@@ -103,20 +102,16 @@ export default function StudentVerificationDetailModal({
   }
 
   async function handleApprove() {
-    if (!verificationId) {
-      return;
-    }
+    if (!verificationId) return;
 
     setActionError(null);
 
     try {
       await approveMutation.mutateAsync(verificationId);
-
       onResult(
         `Đã xác thực sinh viên cho ${detail?.tutorName ?? "gia sư"}.`,
         "status"
       );
-
       resetActionState();
       onClose();
     } catch (error) {
@@ -134,26 +129,27 @@ export default function StudentVerificationDetailModal({
     }
   }
 
-  async function handleReject() {
-    if (!verificationId) {
-      return;
-    }
+  async function handleReject(values: RejectFormValues) {
+    if (!verificationId) return;
 
-    const reason = rejectReason.trim();
+    const reason = values.reason.trim();
 
     if (!reason) {
-      setRejectReasonError("Vui lòng nhập lý do từ chối.");
+      setError("reason", {
+        type: "manual",
+        message: "Vui lòng nhập lý do từ chối.",
+      });
       return;
     }
 
     if (reason.length > 500) {
-      setRejectReasonError(
-        "Lý do từ chối không được vượt quá 500 ký tự."
-      );
+      setError("reason", {
+        type: "manual",
+        message: "Lý do từ chối không được vượt quá 500 ký tự.",
+      });
       return;
     }
 
-    setRejectReasonError(null);
     setActionError(null);
 
     try {
@@ -161,12 +157,10 @@ export default function StudentVerificationDetailModal({
         verificationId,
         body: { reason },
       });
-
       onResult(
         `Đã từ chối yêu cầu của ${detail?.tutorName ?? "gia sư"}.`,
         "status"
       );
-
       resetActionState();
       onClose();
     } catch (error) {
@@ -195,14 +189,13 @@ export default function StudentVerificationDetailModal({
         closeOnEscape={!isSubmitting}
         showCloseButton={!isSubmitting}
       >
-        {detailQuery.isLoading ? (
+        {detailQuery.isLoading && (
           <LoadingSpinner label="Đang tải chi tiết xác thực..." />
-        ) : null}
+        )}
 
-        {detailQuery.isError ? (
+        {detailQuery.isError && (
           <div className="space-y-4">
             <ApiErrorAlert error={detailQuery.error} />
-
             <div className="flex justify-end">
               <Button
                 variant="outline"
@@ -212,22 +205,20 @@ export default function StudentVerificationDetailModal({
               </Button>
             </div>
           </div>
-        ) : null}
+        )}
 
-        {detail ? (
+        {detail && (
           <div className="space-y-6">
-            {actionError !== null ? (
+            {actionError !== null && (
               <ApiErrorAlert error={actionError} />
-            ) : null}
+            )}
 
             <section className="grid gap-4 rounded-2xl bg-surface-container-low p-4 sm:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold text-on-surface-variant">
                   Họ tên gia sư
                 </p>
-                <p className="mt-1 font-semibold">
-                  {detail.tutorName}
-                </p>
+                <p className="mt-1 font-semibold">{detail.tutorName}</p>
               </div>
 
               <div>
@@ -235,11 +226,7 @@ export default function StudentVerificationDetailModal({
                   Trạng thái
                 </p>
                 <div className="mt-1">
-                  <Badge
-                    tone={
-                      VERIFICATION_STATUS_TONES[detail.status]
-                    }
-                  >
+                  <Badge tone={VERIFICATION_STATUS_TONES[detail.status]}>
                     {VERIFICATION_STATUS_LABELS[detail.status]}
                   </Badge>
                 </div>
@@ -249,9 +236,7 @@ export default function StudentVerificationDetailModal({
                 <p className="text-xs font-semibold text-on-surface-variant">
                   Email
                 </p>
-                <p className="mt-1 break-words">
-                  {detail.tutorEmail}
-                </p>
+                <p className="mt-1 break-words">{detail.tutorEmail}</p>
               </div>
 
               <div>
@@ -280,25 +265,26 @@ export default function StudentVerificationDetailModal({
                   Ngày gửi
                 </p>
                 <p className="mt-1">
-                  {formatDateTime(detail.createdAtUtc)}
+                  {detail.createdAtUtc
+                    ? formatVietnamDateTime(detail.createdAtUtc)
+                    : "—"}
                 </p>
               </div>
 
-              {detail.reviewedAtUtc ? (
+              {detail.reviewedAtUtc && (
                 <div>
                   <p className="text-xs font-semibold text-on-surface-variant">
                     Người xử lý
                   </p>
                   <p className="mt-1">
                     {detail.reviewedByName || "—"} ·{" "}
-                    {formatDateTime(detail.reviewedAtUtc)}
+                    {formatVietnamDateTime(detail.reviewedAtUtc)}
                   </p>
                 </div>
-              ) : null}
+              )}
             </section>
 
-            {detail.status === "Rejected" &&
-            detail.rejectReason ? (
+            {detail.status === "Rejected" && detail.rejectReason && (
               <section className="rounded-2xl border border-error/30 bg-error-container/40 p-4">
                 <h4 className="font-semibold text-on-error-container">
                   Lý do từ chối
@@ -307,19 +293,16 @@ export default function StudentVerificationDetailModal({
                   {detail.rejectReason}
                 </p>
               </section>
-            ) : null}
+            )}
 
             <section className="space-y-3">
-              <h4 className="font-semibold">
-                Minh chứng sinh viên
-              </h4>
+              <h4 className="font-semibold">Minh chứng sinh viên</h4>
 
               {!detail.evidenceUrl || evidenceLoadError ? (
                 <div className="space-y-3">
                   <p role="alert" className="text-sm text-error">
                     Chưa tải được minh chứng. Hãy thử tải lại.
                   </p>
-
                   <Button
                     variant="outline"
                     isLoading={detailQuery.isFetching}
@@ -333,7 +316,7 @@ export default function StudentVerificationDetailModal({
                   href={detail.evidenceUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex rounded-full bg-primary px-4 py-2 text-sm font-semibold text-on-primary"
+                  className="inline-flex min-h-11 items-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-on-primary"
                 >
                   Mở minh chứng PDF
                 </a>
@@ -349,8 +332,11 @@ export default function StudentVerificationDetailModal({
               )}
             </section>
 
-            {detail.status === "Pending" && isRejecting ? (
-              <section className="space-y-3 rounded-2xl border border-slate-200 p-4">
+            {detail.status === "Pending" && isRejecting && (
+              <form
+                onSubmit={handleSubmit(handleReject)}
+                className="space-y-3 rounded-2xl border border-slate-200 p-4"
+              >
                 <label
                   htmlFor="rejectReason"
                   className="block text-sm font-semibold"
@@ -360,32 +346,29 @@ export default function StudentVerificationDetailModal({
 
                 <textarea
                   id="rejectReason"
-                  value={rejectReason}
+                  autoFocus
                   maxLength={500}
                   rows={4}
                   disabled={isSubmitting}
-                  aria-invalid={rejectReasonError ? "true" : "false"}
+                  aria-invalid={Boolean(errors.reason)}
                   aria-describedby="rejectReason-help rejectReason-error"
-                  onChange={(event) => {
-                    setRejectReason(event.target.value);
-                    setRejectReasonError(null);
-                  }}
+                  {...register("reason")}
                   className="w-full resize-y rounded-2xl border border-slate-300 bg-surface-container-lowest px-4 py-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
 
                 <div className="flex justify-between gap-4 text-xs">
                   <p
                     id="rejectReason-help"
+                    role={errors.reason ? "alert" : undefined}
                     className={
-                      rejectReasonError
+                      errors.reason
                         ? "text-error"
                         : "text-on-surface-variant"
                     }
                   >
-                    {rejectReasonError ??
+                    {errors.reason?.message ??
                       "Lý do sẽ gửi cho gia sư, nêu rõ cần bổ sung gì."}
                   </p>
-
                   <span className="shrink-0 text-on-surface-variant">
                     {rejectReason.length}/500
                   </span>
@@ -397,23 +380,21 @@ export default function StudentVerificationDetailModal({
                     disabled={isSubmitting}
                     onClick={() => {
                       setIsRejecting(false);
-                      setRejectReason("");
-                      setRejectReasonError(null);
+                      resetRejectForm({ reason: "" });
                     }}
                   >
                     Hủy
                   </Button>
-
                   <Button
+                    type="submit"
                     variant="danger"
                     isLoading={rejectMutation.isPending}
-                    onClick={() => void handleReject()}
                   >
                     Xác nhận từ chối
                   </Button>
                 </div>
-              </section>
-            ) : null}
+              </form>
+            )}
 
             <div className="flex flex-wrap justify-end gap-3">
               <Button
@@ -424,7 +405,7 @@ export default function StudentVerificationDetailModal({
                 Đóng
               </Button>
 
-              {detail.status === "Pending" && !isRejecting ? (
+              {detail.status === "Pending" && !isRejecting && (
                 <>
                   <Button
                     variant="danger"
@@ -436,7 +417,6 @@ export default function StudentVerificationDetailModal({
                   >
                     Từ chối
                   </Button>
-
                   <Button
                     variant="primary"
                     disabled={isSubmitting}
@@ -448,10 +428,10 @@ export default function StudentVerificationDetailModal({
                     Duyệt xác thực
                   </Button>
                 </>
-              ) : null}
+              )}
             </div>
           </div>
-        ) : null}
+        )}
       </Modal>
 
       <ConfirmDialog
