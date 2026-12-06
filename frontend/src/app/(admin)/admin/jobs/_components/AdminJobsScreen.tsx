@@ -1,5 +1,6 @@
 "use client";
 
+import { useNotice } from "@/lib/use-notice";
 import { useState } from "react";
 
 import {
@@ -61,10 +62,7 @@ export default function AdminJobsScreen() {
     useState<AdminJobReviewStatus>("PendingReview");
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{
-    message: string;
-    role: "status" | "alert";
-  } | null>(null);
+  const { notice, setNotice } = useNotice();
 
   const query = useAdminJobs({
     status,
@@ -148,7 +146,7 @@ export default function AdminJobsScreen() {
         <Button
           variant="outline"
           icon={<Icons.Refresh />}
-          className="min-h-11"
+          className="min-h-11 sm:min-h-0"
           isLoading={query.isFetching}
           onClick={() => void query.refetch()}
         >
