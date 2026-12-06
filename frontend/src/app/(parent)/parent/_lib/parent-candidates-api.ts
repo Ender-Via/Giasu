@@ -9,7 +9,8 @@ import type { ApplicationDetail, ApplicationResult, TutorApplicationStatus } fro
 
 import { unwrap } from "./parent-requests-api";
 
-export const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+import { UUID_PATTERN } from "./parent-request-rules";
+export { UUID_PATTERN } from "./parent-request-rules";
 export const CANDIDATE_PAGE_SIZE = 20;
 
 interface CandidateTutor {
