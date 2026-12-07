@@ -346,6 +346,13 @@ class RoadmapPlanItem(Base):
     __tablename__ = "roadmap_plan_items"
     __table_args__ = (
         UniqueConstraint("roadmap_id", "week_number", name="uq_roadmap_plan_items_roadmap_week"),
+        Index(
+            "ix_roadmap_plan_items_behind_alert_pending",
+            "roadmap_id",
+            "week_number",
+            postgresql_where=text("is_done = false AND behind_alerted_at IS NULL"),
+            sqlite_where=text("is_done = 0 AND behind_alerted_at IS NULL"),
+        ),
         CheckConstraint("week_number BETWEEN 1 AND 52", name="ck_roadmap_plan_items_week"),
         CheckConstraint("planned_sessions BETWEEN 1 AND 7", name="ck_roadmap_plan_items_sessions"),
         CheckConstraint(
@@ -364,6 +371,7 @@ class RoadmapPlanItem(Base):
     planned_content: Mapped[str] = mapped_column(Text)
     planned_sessions: Mapped[int] = mapped_column(SmallInteger)
     is_done: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    behind_alerted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ClassSession(Base):
@@ -479,6 +487,58 @@ class Assessment(Base):
     note: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    roadmap: Mapped[LearningRoadmap] = relationship(foreign_keys=[roadmap_id])
+
+
+class ProgressReport(Base):
+    __tablename__ = "progress_reports"
+    __table_args__ = (
+        Index("ix_progress_reports_roadmap_period", "roadmap_id", "period_end", "generated_at"),
+        Index(
+            "ux_progress_reports_auto_period",
+            "roadmap_id",
+            "period_start",
+            "period_end",
+            unique=True,
+            postgresql_where=text("is_auto"),
+            sqlite_where=text("is_auto"),
+        ),
+        CheckConstraint("period_end >= period_start", name="ck_progress_reports_period_order"),
+        CheckConstraint("sessions_completed >= 0", name="ck_progress_reports_sessions_completed"),
+        CheckConstraint(
+            "plan_completion_percent >= 0 AND plan_completion_percent <= 100",
+            name="ck_progress_reports_plan_completion",
+        ),
+        CheckConstraint(
+            "average_score IS NULL OR (average_score >= 0 AND average_score <= 10)",
+            name="ck_progress_reports_average_score",
+        ),
+        CheckConstraint(
+            "tutor_comment IS NULL OR length(trim(tutor_comment)) <= 1000",
+            name="ck_progress_reports_tutor_comment",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    roadmap_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "learning_roadmaps.id", name="fk_progress_reports_roadmap_id", ondelete="RESTRICT"
+        ),
+        nullable=False,
+    )
+    period_start: Mapped[date] = mapped_column(Date, nullable=False)
+    period_end: Mapped[date] = mapped_column(Date, nullable=False)
+    sessions_completed: Mapped[int] = mapped_column(Integer, nullable=False)
+    plan_completion_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    average_score: Mapped[Decimal | None] = mapped_column(Numeric(4, 2), nullable=True)
+    is_behind_schedule: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    tutor_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_auto: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
     roadmap: Mapped[LearningRoadmap] = relationship(foreign_keys=[roadmap_id])
 
