@@ -80,23 +80,30 @@ function TutorRoadmapsContent() {
   const hasHired = (hiredQuery.data?.items.length ?? 0) > 0;
   const canCreate = pendingApplications.length > 0;
 
-  // Hộp thoại mở bằng nút (manualApplicationId) hoặc bằng ?applicationId= từ SCR-TUT-06
-  const [manualApplicationId, setManualApplicationId] = useState<string | null>(null);
+  // Hộp thoại mở bằng nút hoặc bằng ?applicationId= từ SCR-TUT-06. Phiếu từ URL chỉ dùng để mở
+  // hộp thoại một lần; sau đó hộp thoại giữ mở đến khi người dùng đóng, để khi lưu bị 409 và danh
+  // sách phiếu làm mới (phiếu không còn chờ lập) thì thông báo lỗi vẫn hiện.
+  const [openApplicationId, setOpenApplicationId] = useState<string | null>(null);
+  const [adoptedLinkId, setAdoptedLinkId] = useState<string | null>(null);
   const linkedIsPending =
     linkedApplicationId !== null &&
     pendingApplications.some((application) => application.id === linkedApplicationId);
-  const isCreateOpen = manualApplicationId !== null || linkedIsPending;
-  const initialApplicationId = manualApplicationId ?? (linkedIsPending ? linkedApplicationId : "");
+  if (linkedIsPending && adoptedLinkId !== linkedApplicationId) {
+    setAdoptedLinkId(linkedApplicationId);
+    setOpenApplicationId(linkedApplicationId);
+  }
+  const isCreateOpen = openApplicationId !== null;
+  const initialApplicationId = openApplicationId ?? "";
 
   function closeCreate() {
-    setManualApplicationId(null);
+    setOpenApplicationId(null);
     if (linkedApplicationId !== null) {
       router.replace(serializeRoadmapsUrl(statusFilter, page), { scroll: false });
     }
   }
 
   function handleCreated(roadmapId: string) {
-    setManualApplicationId(null);
+    setOpenApplicationId(null);
     router.push(`/tutor/roadmaps/${roadmapId}`);
   }
 
@@ -127,7 +134,7 @@ function TutorRoadmapsContent() {
           <Button
             variant="primary"
             disabled={!canCreate}
-            onClick={() => setManualApplicationId("")}
+            onClick={() => setOpenApplicationId("")}
             className="min-h-11 sm:min-h-0"
           >
             + Tạo lộ trình
@@ -160,7 +167,7 @@ function TutorRoadmapsContent() {
           </div>
           <Button
             variant="outline"
-            onClick={() => setManualApplicationId(firstPending.id)}
+            onClick={() => setOpenApplicationId(firstPending.id)}
             className="min-h-11 sm:min-h-0 shrink-0"
           >
             Lập ngay →

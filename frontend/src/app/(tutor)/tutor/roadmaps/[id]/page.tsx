@@ -202,17 +202,19 @@ function RoadmapDetailBody({ roadmap, tab }: { roadmap: RoadmapDetail; tab: Deta
         })}
       </div>
 
-      {/* [4] Lộ trình & Kế hoạch */}
-      {tab === "plan" ? (
-        isDraft ? (
+      {/* [4] Lộ trình & Kế hoạch. Form nháp luôn được giữ trên trang (chỉ ẩn khi sang tab khác)
+          để thay đổi chưa lưu không mất khi đổi tab. */}
+      {isDraft ? (
+        <div hidden={tab !== "plan"}>
           <EditRoadmapForm
             roadmap={roadmap}
             onDirtyChange={handleDirtyChange}
             onSaved={() => showSuccess("Đã lưu thay đổi lộ trình.")}
           />
-        ) : (
-          <RoadmapPlanView roadmap={roadmap} onError={showError} />
-        )
+        </div>
+      ) : null}
+      {tab === "plan" ? (
+        isDraft ? null : <RoadmapPlanView roadmap={roadmap} onError={showError} />
       ) : (
         // [5], [6] làm ở S08-04 và S09-04
         <div className="space-y-3">

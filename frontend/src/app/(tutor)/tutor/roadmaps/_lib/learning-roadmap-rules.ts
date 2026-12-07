@@ -92,14 +92,19 @@ export function roadmapToFormValues(roadmap: RoadmapDetail): RoadmapFormValues {
   };
 }
 
-function parseInteger(value: string): number | null {
+// Học phí cho phép dấu chấm, khoảng trắng ngăn hàng nghìn: "150.000"
+export function parseFee(value: string): number | null {
   const digits = value.replace(/[.\s]/g, "");
   if (!/^\d+$/.test(digits)) return null;
   return Number(digits);
 }
 
-export function parseFee(value: string): number | null {
-  return parseInteger(value);
+// Số tuần, số buổi: chỉ chữ số, không nhận "1.5"; "01" và "1" cùng là 1. Dùng chung cho kiểm tra,
+// so trùng và tạo payload để form khớp với validator backend.
+export function parseWholeNumber(value: string): number | null {
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  return Number(trimmed);
 }
 
 export function toRoadmapWriteRequest(values: RoadmapFormValues): RoadmapWriteRequest {
@@ -116,8 +121,8 @@ export function toRoadmapWriteRequest(values: RoadmapFormValues): RoadmapWriteRe
     startDate: values.startDate,
     endDate: values.endDate === "" ? null : values.endDate,
     planItems: values.planItems.map((item) => ({
-      weekNumber: Number(item.weekNumber),
-      plannedSessions: Number(item.plannedSessions),
+      weekNumber: parseWholeNumber(item.weekNumber) ?? 0,
+      plannedSessions: parseWholeNumber(item.plannedSessions) ?? 0,
       plannedContent: item.plannedContent.trim(),
     })),
   };
@@ -206,10 +211,12 @@ export const PLAN_ITEMS_VALIDATE = (items: PlanItemFields[]) =>
 export function weekNumberValidate(index: number) {
   return {
     range: (value: string, values: RoadmapFormValues) => {
-      const week = parseInteger(value);
-      const duplicated = values.planItems.some(
-        (item, otherIndex) => otherIndex !== index && item.weekNumber.trim() === value.trim()
-      );
+      const week = parseWholeNumber(value);
+      const duplicated =
+        week !== null &&
+        values.planItems.some(
+          (item, otherIndex) => otherIndex !== index && parseWholeNumber(item.weekNumber) === week
+        );
       return (
         (week !== null && week >= 1 && week <= MAX_PLAN_ITEMS && !duplicated) ||
         "Số tuần từ 1 đến 52 và không được trùng"
@@ -220,7 +227,7 @@ export function weekNumberValidate(index: number) {
 
 export const PLANNED_SESSIONS_VALIDATE = {
   range: (value: string) => {
-    const sessions = parseInteger(value);
+    const sessions = parseWholeNumber(value);
     return (sessions !== null && sessions >= 1 && sessions <= 7) || "Số buổi mỗi tuần từ 1 đến 7";
   },
 };
@@ -234,7 +241,7 @@ export const PLAN_CONTENT_VALIDATE = {
 
 // Số tuần kế tiếp khi bấm "+ Thêm tuần": lớn nhất hiện có + 1, tối đa 52
 export function nextWeekNumber(items: PlanItemFields[]): number {
-  const weeks = items.map((item) => parseInteger(item.weekNumber) ?? 0);
+  const weeks = items.map((item) => parseWholeNumber(item.weekNumber) ?? 0);
   return Math.min(MAX_PLAN_ITEMS, Math.max(0, ...weeks) + 1);
 }
 
