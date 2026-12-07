@@ -136,20 +136,20 @@ bảng này.
 | SCR-TUT-06 | Ứng tuyển của tôi | `/tutor/applications` | FR-09, FR-10, FR-12 | S05 | SV2 | **đã viết** | UI-04 |
 | SCR-TUT-07 | Lộ trình và buổi học | `/tutor/roadmaps` | FR-15–FR-18 | S07 | SV2 | **đã viết** | UI-08 |
 | SCR-TUT-08 | Chi tiết lộ trình | `/tutor/roadmaps/[id]` | FR-15–FR-23 | S07–S09 | SV2 | **đã viết** | UI-08, UI-09, UI-10 |
-| SCR-TUT-09 | Học phí | `/tutor/tuition` | FR-24, FR-26 | S10 | SV2 | chưa viết (S07) | UI-11 |
+| SCR-TUT-09 | Học phí | `/tutor/tuition` | FR-24–FR-26 | S10 | SV2 | **đã viết** | UI-11 |
 | SCR-PAR-01 | Học sinh của tôi | `/parent/students` | FR-05 | S04 | SV4 | **đã viết** | UI-05 |
 | SCR-PAR-02 | Tin tìm gia sư | `/parent/jobs` | FR-05, FR-35 | S04 (vùng gia hạn: S05) | SV4 | **đã viết** | UI-05 |
 | SCR-PAR-03 | Đăng / sửa tin | `/parent/jobs/new`, `/parent/jobs/[id]/edit` | FR-05 | S04 | SV4 | **đã viết** | UI-05 |
 | SCR-PAR-04 | Ứng viên của tin | `/parent/jobs/[id]` | FR-11, FR-13 | S06 | SV4 | **đã viết** | UI-06 |
-| SCR-PAR-05 | Hồ sơ ứng viên | `/parent/candidates/[applicationId]` | FR-11–FR-13, FR-28 | S06 | SV4 | **đã viết** (điểm uy tín FR-28: S07) | UI-20 |
+| SCR-PAR-05 | Hồ sơ ứng viên | `/parent/candidates/[applicationId]` | FR-11–FR-13, FR-28 | S06 | SV4 | **đã viết** (điểm uy tín FR-28: S10-06) | UI-20 |
 | SCR-PAR-06 | Lộ trình và buổi học | `/parent/roadmaps` | FR-15–FR-19 | S07 | SV4 | **đã viết** | UI-08 |
 | SCR-PAR-07 | Chi tiết lộ trình | `/parent/roadmaps/[id]` | FR-15–FR-23 | S07–S10 | SV4 | **đã viết** | UI-09, UI-10 |
-| SCR-PAR-08 | Học phí | `/parent/payments` | FR-24, FR-25 | S09 | SV4 | chưa viết (S07) | UI-11 |
+| SCR-PAR-08 | Học phí | `/parent/payments` | FR-24–FR-26 | S09 | SV4 | **đã viết** | UI-11 |
 | SCR-ADM-01 | Tổng quan | `/admin/dashboard` | FR-33 | S11 | SV4 | chưa viết (S08) | UI-18 |
 | SCR-ADM-02 | Duyệt hồ sơ gia sư | `/admin/tutor-profiles` | FR-04 | S04 | SV4 | **đã viết** | UI-15 |
 | SCR-ADM-03 | Xác thực sinh viên | `/admin/student-verifications` | FR-02 | S03 | SV4 | **đã viết** | UI-15 |
 | SCR-ADM-04 | Duyệt tin | `/admin/jobs` | FR-06 | S04 | SV4 | **đã viết** | UI-16 |
-| SCR-ADM-05 | Báo cáo vi phạm | `/admin/violations` | FR-29–FR-31 | S07, S11 | SV4 | **đã viết** (cờ cảnh báo FR-29: S07) | UI-17 |
+| SCR-ADM-05 | Báo cáo vi phạm | `/admin/violations` | FR-29–FR-31 | S07, S11 | SV4 | **đã viết** (cờ cảnh báo FR-29: S11-07) | UI-17 |
 | SCR-COM-01 | Thông báo | `/<vai-trò>/notifications` | FR-32 | S03 | SV2 | **đã viết** | UI-14 |
 | SCR-COM-02 | Cài đặt email | `/<vai-trò>/notifications/settings` | FR-32 | S03 | SV2 | **đã viết** | UI-14 |
 | SCR-COM-03 | Tin nhắn | `/tutor/chat`, `/parent/chat` | FR-14 | S06 | SV2 | **đã viết** | UI-07 |
@@ -246,6 +246,9 @@ Giá trị liệt kê lưu tiếng Anh, hiển thị tiếng Việt; bảng nhã
 | Lộ trình | `Draft` → Nháp · `PendingParent` → Chờ phụ huynh duyệt · `Active` → Đang học · `Ended` → Đã kết thúc |
 | Buổi học | `Scheduled` → Đã lên lịch · `PendingConfirm` → Chờ phụ huynh xác nhận · `Completed` → Đã hoàn thành · `Disputed` → Đang khiếu nại · `Cancelled` → Đã hủy |
 | Đổi lịch | `Pending` → Chờ phản hồi · `Accepted` → Đã chấp nhận · `Rejected` → Đã từ chối |
+| Kỳ học phí | `Unpaid` → Chưa thanh toán · `Overdue` → Quá hạn · `Paid` → Đã thanh toán |
+| Phương thức thanh toán | `Cash` → Tiền mặt · `BankTransfer` → Chuyển khoản |
+| Cờ cảnh báo uy tín | `LowRating` → Nhiều đánh giá 1 sao · `FraudReport` → Bị báo cáo lừa đảo |
 | Báo cáo vi phạm | `Submitted` → Đã gửi · `NeedMoreEvidence` → Cần bổ sung · `Resolved` → Đã xử lý · `Dismissed` → Bác bỏ |
 | Chế tài | `None` → Chỉ ghi nhận · `Warning` → Cảnh cáo · `FeatureLock` → Khóa tính năng · `PermanentBan` → Khóa vĩnh viễn |
 
@@ -976,9 +979,81 @@ cáo: "Chưa có báo cáo tiến độ nào. Hệ thống sẽ tự tổng hợ
    - **Tạo báo cáo tiến độ (FR-22):** hộp thoại chọn `periodStart`, `periodEnd` (`startDate <=
      periodStart <= periodEnd <= hôm nay`) và `tutorComment` (≤ 1000 ký tự) → `POST
      .../progress-reports`. Không có nút xuất PDF (D17).
-6. *(Khối Đánh giá FR-27 bổ sung ở S10-06 sau khi có Docs S07-08 và BE S09-01.)*
+6. *(Khối Đánh giá FR-27 và điểm uy tín bên kia FR-28 viết chi tiết cùng thẻ FE S10-06, theo
+   FR-27, FR-28 và AC-REVIEW-01 … AC-REVIEW-05; API chờ S09-01.)*
 
 **Quy tắc liên quan** — BR-11 – BR-16; §2.5, §2.6 business-rules; D15, D17, D22, D27, D34, D35.
+
+---
+
+### SCR-TUT-09 — Học phí
+
+- **Mục đích:** Gia sư theo dõi các kỳ học phí hằng tháng của mình và xác nhận đã nhận tiền khi
+  phụ huynh ghi nhận thanh toán.
+- **Route:** `/tutor/tuition` (nhận `?status=Unpaid|Overdue|Paid&roadmapId=<id>&page=`) ·
+  **Vai trò:** Gia sư
+- **Yêu cầu:** FR-24, FR-25 (phần gia sư), FR-26 · UC-16 · AC-TUITION-02, AC-TUITION-05 …
+  AC-TUITION-07
+- **API (chờ S08-03):** `GET /api/tuition-invoices/mine?status=&roadmapId=&page=&pageSize=`,
+  `GET /api/tuition-invoices/{id}`, `POST /api/tuition-invoices/{id}/confirm-payment`;
+  `GET /api/learning-roadmaps/mine?pageSize=100` cho ô lọc lộ trình (đã có trên `develop`)
+
+**Bố cục**
+
+```text
+Học phí
+Học phí tính theo tháng từ các buổi học đã hoàn thành. Phụ huynh thanh toán trước ngày 7 tháng sau.
+
+[1] ⚠ Có 2 thanh toán chờ bạn xác nhận đã nhận tiền.               ( Xem ngay )
+[2] ( Tất cả ) ( Chưa thanh toán ) ( Quá hạn ) ( Đã thanh toán )    Lộ trình [ Tất cả ▾ ]
+
+[3] ┌──────────────────────────────────────────────────────────────────────┐
+    │ Tháng 11/2026                                       ● Đã thanh toán │
+    │ Toán · Học sinh Nguyễn Minh An · Phụ huynh Trần Thị B                │
+    │ 5 buổi × 200.000 ₫ = 1.000.000 ₫ · Hạn 07/12/2026                   │
+    │ Chuyển khoản · Mã GD VCB123456 · 05/12/2026 20:15                    │
+    │ ⓘ Chờ bạn xác nhận đã nhận tiền                                      │
+    │                          ( Xem các buổi )  ( Xác nhận đã nhận tiền ) │
+    └──────────────────────────────────────────────────────────────────────┘
+[4] < 1 2 >
+
+[5] Hộp thoại "Học phí tháng 11/2026" (Modal size="lg", chỉ xem)
+    Toán · Học sinh Nguyễn Minh An · 5 buổi × 200.000 ₫ = 1.000.000 ₫
+    Thứ Ba, 04/11/2026 19:00–20:30 · Phương trình bậc hai · Xác nhận 05/11/2026 08:00
+    ...
+                                                                    ( Đóng )
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Dải nhắc xác nhận | Tông `info`; hiện khi có kỳ `Paid` mà `payment.confirmedByTutorAtUtc = null`. Đếm bằng một query riêng `status=Paid&pageSize=100` lọc ở client. "Xem ngay" chuyển tab `Paid` | `GET /api/tuition-invoices/mine` |
+| 2 | Tab trạng thái, ô lọc lộ trình | Tab `Tất cả` (mặc định), `Unpaid`, `Overdue`, `Paid`, `aria-pressed`. Ô lộ trình liệt kê "Môn · Học sinh" của mọi lộ trình, mặc định "Tất cả" | `GET /api/learning-roadmaps/mine?pageSize=100` |
+| 3 | Danh sách kỳ | Thứ tự backend (kỳ mới trước). Thẻ: "Tháng MM/yyyy" từ `periodMonth`, nhãn trạng thái (§4.4); `subjectName`, `studentName`, `counterpart.fullName`; `sessionCount × feePerSession = amount`, `dueDate`. Khi có `payment`: phương thức (§4.4), `transactionCode` nếu có, `paidAtUtc`, và dòng "Chờ bạn xác nhận đã nhận tiền" hoặc "Bạn đã xác nhận ngày dd/MM/yyyy". Kỳ `Overdue` thêm dòng tông `danger` "Quá hạn từ dd/MM/yyyy" (ngày sau `dueDate`) | như trên |
+| 4 | Phân trang | Server, 20/trang | — |
+| 5 | Hộp thoại các buổi tính tiền | `completedSessions` theo thời gian tăng dần: ngày giờ học, `taughtContent` (cắt 1 dòng, bấm mở rộng), `confirmedAtUtc` | `GET /api/tuition-invoices/{id}` |
+
+**Trạng thái** — chưa có kỳ nào: `EmptyState` "Chưa có kỳ học phí nào. Kỳ học phí được tạo vào ngày
+1 hằng tháng từ các buổi học đã hoàn thành của tháng trước." kèm nút sang SCR-TUT-07. Tab hoặc lộ
+trình không có kỳ: "Không có kỳ học phí nào phù hợp bộ lọc." kèm nút "Xóa bộ lọc". Lỗi
+`GET /api/tuition-invoices/{id}` trong [5]: `ErrorAlert` trong hộp thoại, nút "Thử lại".
+
+**Hành vi**
+
+1. Đổi tab hoặc lộ trình → về trang 1, ghi vào query.
+2. **Xác nhận đã nhận tiền:** nút chỉ có khi `payment` khác `null` và `confirmedByTutorAtUtc =
+   null`. `ConfirmDialog` "Xác nhận bạn đã nhận 1.000.000 ₫ học phí tháng 11/2026 của Nguyễn Minh
+   An? Chỉ xác nhận khi đã nhận đủ tiền; không hủy được sau khi xác nhận." → `POST
+   .../confirm-payment`. Thành công → dải "Đã xác nhận nhận tiền.", làm mới `["tuition-invoices"]`.
+   409 → hiện message trong hộp thoại, làm mới.
+3. Chưa nhận được tiền dù phụ huynh đã ghi nhận: dòng gợi ý dưới nút "Chưa nhận được tiền? Nhắn
+   tin cho phụ huynh hoặc báo cáo vi phạm." — "Nhắn tin" sang SCR-COM-03, "báo cáo vi phạm" sang
+   SCR-COM-04 với `?applicationId=` của lộ trình (lấy từ `GET /api/learning-roadmaps/{roadmapId}`
+   khi bấm).
+4. Gia sư không có nút ghi nhận thanh toán hay sửa số tiền (FR-25, CC-04).
+
+**Quy tắc liên quan** — BR-17, BR-18, BR-SCOPE-02; §2.7 business-rules; D14, D28.
 
 ---
 
@@ -1283,7 +1358,7 @@ hoặc của người khác (404): `EmptyState` "Không tìm thấy tin." kèm n
 | :-- | :-- | :-- | :-- |
 | 1 | Ứng viên | `tutor.fullName`, nhãn xác thực (D36), nhãn trạng thái phiếu, `createdAtUtc`; `tutor.phone` chỉ khi `Hired` | `GET /api/tutor-applications/{id}` |
 | 2 | Lời giới thiệu | `introduction`, văn bản thuần giữ xuống dòng | như trên |
-| 3 | Hồ sơ | Khối `profile`: tiêu đề, môn, cấp học, hình thức, tỉnh + phường, học phí, `evidenceCount`, `description`. Không có tệp minh chứng (FR-11). Điểm uy tín (FR-28) thêm ở S09 | như trên |
+| 3 | Hồ sơ | Khối `profile`: tiêu đề, môn, cấp học, hình thức, tỉnh + phường, học phí, `evidenceCount`, `description`. Không có tệp minh chứng (FR-11). Điểm uy tín (FR-28, khối `reputation`) thêm ở S10-06 | như trên |
 | 4 | Dạy thử | Khi `TrialInvited`: `trialScheduledAtUtc`, `trialNote`. Khi `Rejected`/`NotHired` có `decisionReason`: "Bạn đã ghi: …" | như trên |
 | 5 | Thao tác | Theo bảng ở hành vi 1 | xem hành vi |
 
@@ -1462,10 +1537,86 @@ sư chưa nhập bài kiểm tra nào." / "Chưa có báo cáo tiến độ nào
    nhận / Từ chối cho đề nghị `Pending` do gia sư gửi).
 5. **Điểm số & Tiến độ (S10-07):** chỉ đọc; sử dụng cùng biểu đồ cột thuần HTML/Tailwind và hàm
    `formatScore`, `formatPercent`.
-6. *(Khối Đánh giá FR-27 bổ sung ở S10-06 sau khi có Docs S07-08 và BE S09-01.)*
+6. *(Khối Đánh giá FR-27 và điểm uy tín bên kia FR-28 viết chi tiết cùng thẻ FE S10-06, theo
+   FR-27, FR-28 và AC-REVIEW-01 … AC-REVIEW-05; API chờ S09-01.)*
 
 **Quy tắc liên quan** — BR-11, BR-15, BR-16; §2.5, §2.6 business-rules; D15, D17, D22, D27, D34,
 D35.
+
+---
+
+### SCR-PAR-08 — Học phí
+
+- **Mục đích:** Phụ huynh xem học phí hằng tháng của từng lộ trình, ghi nhận đã thanh toán và theo
+  dõi gia sư đã xác nhận nhận tiền chưa.
+- **Route:** `/parent/payments` (nhận `?status=Unpaid|Overdue|Paid&roadmapId=<id>&page=`) ·
+  **Vai trò:** Phụ huynh
+- **Yêu cầu:** FR-24, FR-25, FR-26 · UC-16 · AC-TUITION-02 … AC-TUITION-04, AC-TUITION-06,
+  AC-TUITION-07
+- **API (chờ S08-03):** `GET /api/tuition-invoices/mine?status=&roadmapId=&page=&pageSize=`,
+  `GET /api/tuition-invoices/{id}`, `POST /api/tuition-invoices/{id}/payments`;
+  `GET /api/learning-roadmaps/mine?pageSize=100` cho ô lọc lộ trình (đã có trên `develop`)
+
+**Bố cục**
+
+```text
+Học phí
+Thanh toán học phí hằng tháng trước ngày 7 tháng sau. Hệ thống không thu tiền hộ: bạn trả trực
+tiếp cho gia sư rồi ghi nhận tại đây.
+
+[1] ⚠ Bạn có 1 kỳ học phí quá hạn và 1 kỳ chưa thanh toán, tổng 1.600.000 ₫.
+[2] ( Tất cả ) ( Chưa thanh toán ) ( Quá hạn ) ( Đã thanh toán )    Lộ trình [ Tất cả ▾ ]
+
+[3] ┌──────────────────────────────────────────────────────────────────────┐
+    │ Tháng 11/2026                                           ● Quá hạn   │
+    │ Toán · Học sinh Nguyễn Minh An · Gia sư Nguyễn Văn A                 │
+    │ 5 buổi × 200.000 ₫ = 1.000.000 ₫ · Hạn 07/12/2026                   │
+    │                       ( Xem các buổi )  ( Ghi nhận đã thanh toán )   │
+    └──────────────────────────────────────────────────────────────────────┘
+[4] < 1 2 >
+
+[5] Hộp thoại "Ghi nhận thanh toán học phí tháng 11/2026" (Modal size="md")
+    Số tiền: 1.000.000 ₫ (5 buổi × 200.000 ₫) — không sửa được
+    Phương thức  ( ) Tiền mặt  ( ) Chuyển khoản
+    Mã giao dịch [                ] 0/100   (bắt buộc khi Chuyển khoản)
+    ⓘ Chỉ ghi nhận sau khi đã trả tiền. Ghi nhận không sửa hay hủy được.
+                                                 ( Hủy )  ( Ghi nhận )
+
+[6] Hộp thoại các buổi tính tiền — như SCR-TUT-09 [5]
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Dải nhắc | Tông `danger` nếu có kỳ `Overdue`, ngược lại `warning` nếu có kỳ `Unpaid`; không hiện khi không có cả hai. Đếm và cộng `amount` bằng hai query `status=Overdue` và `status=Unpaid` (`pageSize=100`) | `GET /api/tuition-invoices/mine` |
+| 2 | Tab, ô lọc lộ trình | Như SCR-TUT-09 [2] | `GET /api/learning-roadmaps/mine?pageSize=100` |
+| 3 | Danh sách kỳ | Như SCR-TUT-09 [3], thay "Phụ huynh" bằng "Gia sư". Khi có `payment`: phương thức, mã giao dịch, `paidAtUtc`, và "Chờ gia sư xác nhận đã nhận tiền" (tông `warning`) hoặc "Gia sư đã xác nhận ngày dd/MM/yyyy" (tông `positive`) | `GET /api/tuition-invoices/mine` |
+| 4 | Phân trang | Server, 20/trang | — |
+| 5 | Hộp thoại ghi nhận | `amount`, `sessionCount`, `feePerSession` chỉ đọc; nhóm radio `method` bắt đầu chưa chọn; ô `transactionCode` chỉ hiện khi chọn Chuyển khoản | `POST /api/tuition-invoices/{id}/payments` |
+| 6 | Hộp thoại các buổi | Như SCR-TUT-09 [5] | `GET /api/tuition-invoices/{id}` |
+
+**Trạng thái** — chưa có kỳ nào: `EmptyState` "Chưa có kỳ học phí nào. Kỳ học phí được tạo vào ngày
+1 hằng tháng từ các buổi học đã hoàn thành của tháng trước." kèm nút sang SCR-PAR-06. Bộ lọc không
+có kỳ: như SCR-TUT-09.
+
+**Hành vi**
+
+1. Đổi tab hoặc lộ trình → về trang 1, ghi vào query.
+2. **Câu thông báo phía client ở [5]** (khớp validator FR-25): "Vui lòng chọn phương thức thanh
+   toán"; Chuyển khoản mà mã trống sau khi bỏ khoảng trắng: "Vui lòng nhập mã giao dịch"; quá 100
+   ký tự: "Mã giao dịch không quá 100 ký tự". Chuyển từ Chuyển khoản sang Tiền mặt thì ẩn và xóa ô
+   mã giao dịch.
+3. **Ghi nhận:** bấm "Ghi nhận" → `ConfirmDialog` "Ghi nhận đã thanh toán 1.000.000 ₫ học phí tháng
+   11/2026 cho gia sư Nguyễn Văn A? Không sửa hay hủy được sau khi gửi." → `POST .../payments`
+   `{ method, transactionCode? }` (không gửi số tiền). 201 → đóng [5], dải "Đã ghi nhận thanh
+   toán. Gia sư sẽ xác nhận khi nhận được tiền.", làm mới `["tuition-invoices"]`. 400 → liệt kê
+   `errors` phía trên form. 409 (kỳ vừa được ghi nhận) → hiện message, đóng hộp thoại, làm mới.
+4. Nút "Ghi nhận đã thanh toán" chỉ có ở kỳ `Unpaid` và `Overdue`; kỳ `Paid` không có thao tác
+   ghi (BR-18).
+5. Có thay đổi trong [5] mà bấm Hủy/đóng → hỏi (§4.3).
+
+**Quy tắc liên quan** — BR-17, BR-18, BR-22, BR-SCOPE-03; §2.7 business-rules; D14, D28.
 
 ---
 
@@ -1748,8 +1899,8 @@ D23.
 
 ### Màn hình Admin chưa viết
 
-SCR-ADM-01 — xem bảng §3. (Phần cờ cảnh báo uy tín FR-29 của SCR-ADM-05 bổ sung ở S11-07 sau khi
-viết FR-29 ở S07-08.)
+SCR-ADM-01 — xem bảng §3 (FR-33 đã viết; màn hình viết ở S08-07). Phần cờ cảnh báo uy tín FR-29
+của SCR-ADM-05 viết chi tiết cùng thẻ FE S11-07, theo FR-29 và AC-REVIEW-07, AC-REVIEW-08.
 
 ---
 

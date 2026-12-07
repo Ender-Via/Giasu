@@ -7,8 +7,8 @@ Yêu cầu chức năng theo module. Mã `FR-01`–`FR-36` **giữ nguyên** nh�
 đủ để code.
 
 **Viết dần theo sprint.** Mỗi module được viết chi tiết trước sprint backend của nó một sprint
-(thẻ `[Docs]` trong file kế hoạch). Module chưa viết chi tiết nằm ở §17: chỉ có mô tả từ biểu mẫu,
-**chưa được code** cho tới khi có bản chi tiết.
+(thẻ `[Docs]` trong file kế hoạch). Từ S07-08 mọi module đã có bản chi tiết; FR nào ghi "viết ở
+Sxx" thì phần đó **chưa được code** cho tới khi có bản chi tiết.
 
 Khuôn mỗi FR:
 
@@ -722,6 +722,7 @@ Một **quan hệ dạy-học** là một phiếu `Hired` (BR-11). Mỗi quan h�
      loại, viết mô tả, đính kèm tối đa 5 tệp → gửi.
   2. Server xác định người bị báo cáo là **bên còn lại** của phiếu, lưu báo cáo `Submitted`, báo
      `Violation` cho mọi Admin đang hoạt động (link `/admin/violations`), ghi `audit_logs`.
+     Báo cáo loại `Fraud` nhắm vào gia sư tạo thêm cờ cảnh báo `FraudReport` (FR-29).
   3. Người báo cáo theo dõi báo cáo của mình. Admin yêu cầu bổ sung (FR-31) → báo cáo
      `NeedMoreEvidence`; người báo cáo gửi ghi chú bổ sung và tệp thêm → `Submitted`, Admin nhận
      `Violation`.
@@ -766,6 +767,7 @@ Một **quan hệ dạy-học** là một phiếu `Hired` (BR-11). Mỗi quan h�
      - **Bác bỏ** kèm lý do → `Dismissed`; chỉ người báo cáo nhận `Violation`.
      - **Kết luận vi phạm** kèm kết luận và chế tài → `Resolved`; hai bên nhận `Violation`.
   3. Chế tài có hiệu lực ngay ở request kế tiếp của người bị xử lý.
+  4. Kết luận `Resolved` tính lại điểm uy tín của người bị xử lý trong cùng transaction (FR-28).
 - **Bậc chế tài** (D23, BR-21). `n` = số báo cáo `Resolved` nhắm vào người bị báo cáo trong 180
   ngày gần nhất, **tính cả báo cáo đang kết luận**:
 
@@ -1123,7 +1125,7 @@ Học phí áp dụng mô hình **trả sau theo tháng** (D28). Không có cổ
   - `GET /api/tuition-invoices/{id}` → trả thông tin như trên kèm `completedSessions: [{ id,
     scheduledStartAtUtc, scheduledEndAtUtc, taughtContent, confirmedAtUtc }]`.
 - **Nghiệm thu:** AC-TUITION-01, AC-TUITION-02, AC-TUITION-07 · **Màn hình:** SCR-TUT-09,
-  SCR-PAR-08 (viết ở S07).
+  SCR-PAR-08.
 
 ### FR-25 — Ghi nhận và xác nhận thanh toán học phí
 - **Tác nhân:** Phụ huynh (ghi nhận thanh toán), Gia sư (xác nhận đã nhận tiền) · **Ưu tiên:** Cao
@@ -1161,7 +1163,7 @@ Học phí áp dụng mô hình **trả sau theo tháng** (D28). Không có cổ
   - `POST /api/tuition-invoices/{id}/confirm-payment` → 200 `{ id, invoiceId,
     confirmedByTutorAtUtc }`.
 - **Nghiệm thu:** AC-TUITION-03 … AC-TUITION-05, AC-TUITION-07 · **Màn hình:** SCR-TUT-09,
-  SCR-PAR-08 (viết ở S07).
+  SCR-PAR-08.
 
 ### FR-26 — Nhắc học phí quá hạn (CR bỏ hoàn học phí trả trước)
 - **Tác nhân:** Hệ thống (worker định kỳ) · **Ưu tiên:** Cao
@@ -1179,7 +1181,7 @@ Học phí áp dụng mô hình **trả sau theo tháng** (D28). Không có cổ
   trạng thái và gửi nhắc một lần.
 - **API dự kiến:** Không có API riêng; nằm trong worker định kỳ (§16) và hiển thị qua trường
   `status = "Overdue"` của FR-24.
-- **Nghiệm thu:** AC-TUITION-06 · **Màn hình:** SCR-TUT-09, SCR-PAR-08 (viết ở S07).
+- **Nghiệm thu:** AC-TUITION-06 · **Màn hình:** SCR-TUT-09, SCR-PAR-08.
 
 ---
 
@@ -1214,19 +1216,179 @@ worker HTTP của FastAPI để không chạy lặp trên nhiều web worker (D1
 | `progress-behind-alert` | FR-23, D35 | Mỗi giờ (3600s) | Lộ trình `Active`, có `RoadmapPlanItem` với `is_done = false`, `behind_alerted_at IS NULL` và `today_vn ≥ start_date + (week_number × 7 + 14) ngày` | Đặt `behind_alerted_at = now` cho các mục quá hạn của lộ trình; gửi một thông báo `Progress` cho Gia sư và một cho Phụ huynh | S08-01 |
 | `tuition-monthly-invoice` | FR-24, BR-17 | Mỗi giờ (3600s) | Từ ngày 1 hằng tháng (giờ VN): lộ trình có `session_count ≥ 1` buổi `Completed` với `scheduled_start_at` (giờ VN) thuộc tháng liền trước và chưa có dòng `tuition_invoices` cho `(roadmap_id, period_month)` | Tạo `tuition_invoices` (`Unpaid`, `due_date` = ngày 7 tháng hiện tại, `amount = session_count × fee_per_session`); gửi `Tuition` cho hai bên. Chống trùng bằng `unique (roadmap_id, period_month)` | S08-03 |
 | `tuition-overdue-reminder` | FR-26, D28 | Mỗi giờ (3600s) | `tuition_invoices.status = 'Unpaid'` và `due_date < today_vn` (từ ngày 8 tháng sau giờ VN) | Cập nhật có điều kiện `Unpaid → Overdue`; gửi `Tuition` cho Phụ huynh và Gia sư. Chỉ nhắc một lần vì trạng thái đã rời `Unpaid` | S08-02 |
-| `reputation-score-recalculation` | FR-28, D30 | Mỗi 24 giờ (86400s) | Gia sư (và phụ huynh nếu áp dụng) có hoạt động đánh giá/buổi học/vi phạm | Tính lại `reputation_score` theo công thức D30 (chi tiết FR-28 viết ở S07-08) | S09-01 |
+| `reputation-score-recalculation` | FR-28, D30 | Mỗi 24 giờ (86400s) | Mọi gia sư và phụ huynh có ít nhất một lộ trình; chạy từ 02:00 giờ VN, mỗi ngày một lần (lưu mốc lượt chạy gần nhất) | Tính lại `reputation_score` theo công thức FR-28 (D30). Chạy lại trong ngày cho kết quả giống nhau nên không cần chống trùng; không gửi thông báo | S09-01 |
 
 - **Nghiệm thu:** AC-REQUEST-11, AC-SESSION-05, AC-SESSION-09, AC-PROGRESS-06, AC-PROGRESS-07,
-  AC-TUITION-01, AC-TUITION-06, AC-WORKER-01, AC-WORKER-02.
+  AC-TUITION-01, AC-TUITION-06, AC-REVIEW-06, AC-WORKER-01, AC-WORKER-02.
 
 ---
 
-## 17. Module chưa viết chi tiết
+## 17. Module REVIEW — Đánh giá, điểm uy tín, gắn cờ
 
-Mô tả lấy từ biểu mẫu P2_05 cùng các quyết định đã chốt. Cột "Viết ở" là sprint của thẻ `[Docs]`
-viết bản chi tiết; chưa có bản chi tiết thì **chưa code**.
+Đánh giá gắn với **một lộ trình**: gia sư và phụ huynh của lộ trình đánh giá lẫn nhau. Điểm uy tín
+tính từ đánh giá, tỷ lệ buổi hoàn thành và số lần bị xử lý vi phạm (D30). Cờ cảnh báo chỉ đưa gia
+sư vào danh sách cho Admin xem xét, không tự khóa tài khoản (D31).
 
-| FR | Module | Mô tả ngắn | Quyết định đã chốt | Viết ở |
-| :-- | :-- | :-- | :-- | :-- |
-| FR-27 – FR-29 | REVIEW | Đánh giá, điểm uy tín, gắn cờ | D29–D31, BR-19 | S07 |
-| FR-33 | DASH | Thống kê quản trị | — | S07 |
+### FR-27 — Đánh giá hai chiều và phản hồi
+- **Tác nhân:** Gia sư, Phụ huynh · **Ưu tiên:** Cao
+- **Mô tả:** Khi lộ trình đã có ít nhất một buổi học hoàn thành, mỗi bên đánh giá bên còn lại bằng
+  1–5 sao kèm nhận xét; người được đánh giá phản hồi một lần.
+- **Luồng chính:**
+  1. Ở chi tiết lộ trình (SCR-TUT-08, SCR-PAR-07), người dùng mở khối "Đánh giá". Server trả đánh
+     giá mình đã viết, đánh giá bên kia viết cho mình và cờ `canReview`.
+  2. `canReview = true` khi: lộ trình `Active` hoặc `Ended`, có ≥ 1 buổi `Completed`, mình chưa
+     đánh giá lộ trình này. Người dùng chọn số sao, viết nhận xét (không bắt buộc) → gửi.
+  3. Server lưu `reviews` (`reviewer_id` = người gửi, `reviewee_id` = bên còn lại của lộ trình),
+     tính lại điểm uy tín của người được đánh giá (FR-28), kiểm điều kiện gắn cờ nếu người được
+     đánh giá là gia sư (FR-29), ghi `audit_logs`, gửi thông báo `Roadmap` cho người được đánh giá
+     (link chi tiết lộ trình của họ).
+  4. Người được đánh giá đọc đánh giá và gửi phản hồi một lần → server đặt `reply`, `replied_at`,
+     gửi thông báo `Roadmap` cho người viết đánh giá.
+  5. Đánh giá hiển thị ngay sau khi gửi, không chờ bên kia đánh giá (D29, bỏ quy tắc 14 ngày của
+     SSD-12).
+- **Quy tắc:** BR-19, BR-22; D29; CC-04, CC-05.
+- **Phân quyền & phạm vi:**
+  - Chỉ Gia sư và Phụ huynh của lộ trình (Admin → 403; lộ trình của người khác → 404 "Không tìm thấy
+    lộ trình."). `reviewer_id`, `reviewee_id`, `created_at` do server đặt; client không chọn người
+    được đánh giá.
+  - Validation (400): `stars` là số nguyên 1–5; `comment` không bắt buộc, ≤ 1000 ký tự sau khi bỏ
+    khoảng trắng hai đầu (chuỗi rỗng lưu `null`); `reply` bắt buộc 1–1000 ký tự.
+  - Lộ trình `Draft` hoặc `PendingParent`, hoặc chưa có buổi `Completed` → 409 "Lộ trình chưa có
+    buổi học hoàn thành nên chưa đánh giá được." (SSD-44).
+  - Đã đánh giá lộ trình này → 409 "Bạn đã đánh giá lộ trình này.". Ràng buộc `unique (roadmap_id,
+    reviewer_id)` bảo đảm hai request đồng thời chỉ một request 201.
+  - Phản hồi: chỉ người được đánh giá (người viết → 403 "Bạn không thể phản hồi đánh giá của chính
+    mình."; người ngoài lộ trình → 404 "Không tìm thấy đánh giá."). Đã phản hồi → 409 "Đánh giá này
+    đã được phản hồi.".
+  - Không sửa, không xóa đánh giá và phản hồi đã gửi (`user-roles.md` §3, CC-05). Không kiểm duyệt
+    nội dung đánh giá trong MVP; nội dung xúc phạm được báo cáo qua FR-30 (SSD-45 không làm, CC-02).
+- **API dự kiến:**
+  - `GET /api/learning-roadmaps/{id}/reviews` → `{ canReview, myReview: Review | null,
+    receivedReview: Review | null }` với `Review = { id, stars, comment, reply, repliedAtUtc,
+    createdAtUtc, reviewerName }`.
+  - `POST /api/learning-roadmaps/{id}/reviews` `{ stars, comment? }` → 201 `Review`.
+  - `POST /api/reviews/{id}/reply` `{ reply }` → 200 `Review`.
+- **Nghiệm thu:** AC-REVIEW-01 … AC-REVIEW-04 · **Màn hình:** SCR-TUT-08, SCR-PAR-07 (khối Đánh
+  giá, viết cùng thẻ FE S10-06).
+
+### FR-28 — Điểm uy tín
+- **Tác nhân:** Hệ thống (tính), Gia sư, Phụ huynh, Admin (xem) · **Ưu tiên:** Cao
+- **Mô tả:** Hệ thống tính điểm uy tín 0–100 cho gia sư và phụ huynh từ sao trung bình, tỷ lệ buổi
+  học hoàn thành và số lần bị xử lý vi phạm; điểm được tra cứu ở hồ sơ ứng viên và trang của chính
+  mình.
+- **Công thức (D30):** `score = 50 × S + 30 × C + 20 × (1 − min(V, 5) / 5)`, làm tròn 2 chữ số
+  thập phân, lưu `tutors.reputation_score` hoặc `parents.reputation_score`.
+
+  | Thành phần | Cách tính | Chưa có dữ liệu |
+  | :-- | :-- | :-- |
+  | `S` | Trung bình `stars` của các đánh giá mà người đó là `reviewee_id`, chia 5 | `S = 0,8` (D30) |
+  | `C` | Trên mọi lộ trình người đó là một bên: số buổi `Completed` ÷ (số buổi `Completed` + số buổi `Cancelled`). Buổi `Scheduled`, `PendingConfirm`, `Disputed` chưa tính | `C = 1` |
+  | `V` | Số báo cáo vi phạm `Resolved` nhắm vào người đó (mọi thời điểm; khác BR-21 chỉ tính 6 tháng) | `V = 0` |
+
+  Tài khoản mới chưa có hoạt động: `50 × 0,8 + 30 + 20 = 90`.
+- **Luồng chính:**
+  1. Tính lại ngay cho người được đánh giá khi có đánh giá mới (FR-27) và cho người bị xử lý khi
+     báo cáo vi phạm chuyển `Resolved` (FR-31), trong cùng transaction của thao tác đó.
+  2. Tác vụ định kỳ `reputation-score-recalculation` (§16.2) tính lại mỗi đêm cho mọi gia sư và
+     phụ huynh có ít nhất một lộ trình, để phản ánh buổi học vừa hoàn thành hoặc bị hủy.
+  3. Điểm hiển thị kèm `averageStars` và `reviewCount` ở: hồ sơ ứng viên (phụ huynh xem gia sư,
+     SCR-PAR-05), trang của chính mình (`GET /api/reputation/me`), chi tiết báo cáo vi phạm và danh
+     sách cờ (Admin).
+- **Quy tắc:** D30, D15; BR-SCOPE-02, BR-SCOPE-03, BR-SCOPE-04.
+- **Phân quyền & phạm vi:**
+  - Không có API ghi điểm; mọi giá trị do server tính (CC-04).
+  - `GET /api/reputation/me`: Gia sư, Phụ huynh (Admin → 403).
+  - Phụ huynh chỉ thấy điểm của gia sư đã ứng tuyển vào tin của mình (qua FR-11). Gia sư không xem
+    điểm của phụ huynh khác ngoài lộ trình của mình; ở chi tiết lộ trình, mỗi bên thấy điểm của bên
+    kia trong khối `relation.counterpart`.
+  - `reputation_score` null = chưa tính; API trả `score: null` và giao diện hiện "Chưa có".
+- **API dự kiến:**
+  - `GET /api/reputation/me` → `{ score, averageStars, reviewCount, completedSessions,
+    cancelledSessions, resolvedViolations, calculatedAtUtc }`.
+  - Thêm khối `reputation: { score, averageStars, reviewCount }` vào
+    `GET /api/parent-candidates/{applicationId}` (hồ sơ ứng viên), `relation.counterpart` của
+    `GET /api/learning-roadmaps/{id}`, và `reportedUser` của `GET /api/violation-reports/{id}` khi
+    Admin xem.
+- **Nghiệm thu:** AC-REVIEW-05, AC-REVIEW-06 · **Màn hình:** SCR-PAR-05, SCR-TUT-08, SCR-PAR-07
+  (S10-06), SCR-ADM-05 (S11-07).
+
+### FR-29 — Gắn cờ cảnh báo cho Admin
+- **Tác nhân:** Hệ thống (tạo cờ), Admin (xem, xử lý) · **Ưu tiên:** Cao
+- **Mô tả:** Hệ thống tự tạo cờ cảnh báo cho Admin khi gia sư có tỷ lệ đánh giá 1 sao cao hoặc bị
+  báo cáo lừa đảo; Admin xem xét và đánh dấu đã xử lý, cờ không tự khóa tài khoản.
+- **Điều kiện tạo cờ (D31), chỉ áp cho gia sư:**
+
+  | `kind` | Khi nào kiểm | Điều kiện | Chống trùng |
+  | :-- | :-- | :-- | :-- |
+  | `LowRating` | Sau mỗi đánh giá mới cho gia sư (FR-27) | Gia sư có ≥ 5 đánh giá và số đánh giá 1 sao > 30% tổng số | Không tạo nếu gia sư đang có cờ `LowRating` chưa xử lý. Đã có cờ `LowRating` đã xử lý thì chỉ tạo cờ mới khi đánh giá vừa nhận là 1 sao |
+  | `FraudReport` | Khi một báo cáo vi phạm loại `Fraud` nhắm vào gia sư được gửi (FR-30) | Luôn tạo | Mỗi báo cáo một cờ (`unique (report_id)`) |
+
+- **Luồng chính:**
+  1. Điều kiện đúng → tạo `reputation_flags` (`kind`, `reason` mô tả bằng tiếng Việt, ví dụ "3/8
+     đánh giá 1 sao (37,5%)", `report_id` với `FraudReport`), gửi thông báo `Violation` cho mọi
+     Admin đang hoạt động (link `/admin/violations?view=flags`). Cờ tạo trong cùng transaction với
+     đánh giá hoặc báo cáo.
+  2. Admin xem danh sách cờ (chưa xử lý trước, cũ nhất trước): họ tên gia sư, `kind`, lý do, điểm
+     uy tín hiện tại, số đánh giá và tỷ lệ 1 sao, liên kết sang báo cáo vi phạm khi là `FraudReport`.
+  3. Admin xem xét (đọc đánh giá gia sư nhận được, báo cáo liên quan) rồi bấm **Đánh dấu đã xử lý**
+     kèm ghi chú → đặt `handled_at`, `handled_by`, `handling_note`; ghi `audit_logs`. Muốn chế tài
+     thì Admin xử lý qua báo cáo vi phạm (FR-31); cờ không có chế tài riêng.
+- **Quy tắc:** D31, BR-22, BR-SCOPE-04; FR-31 (chế tài chỉ qua báo cáo vi phạm).
+- **Phân quyền & phạm vi:**
+  - Chỉ Admin (Gia sư, Phụ huynh → 403). Gia sư không biết mình bị gắn cờ.
+  - Ghi chú xử lý bắt buộc 1–500 ký tự (400). Cờ đã xử lý → 409 "Cờ cảnh báo này đã được xử lý.";
+    hai Admin cùng lúc thì một người thành công.
+  - `kind`, `reason`, `created_at` do server đặt; không có API tạo hay xóa cờ.
+- **API dự kiến:**
+  - `GET /api/reputation-flags?status=Open|Handled&page=&pageSize=` (mặc định `Open`) →
+    `{ items: [{ id, kind, reason, tutor: { userId, fullName, reputationScore, reviewCount,
+    oneStarCount }, reportId, createdAtUtc, handledAtUtc, handledByName, handlingNote }], page,
+    pageSize, totalCount }`.
+  - `GET /api/reputation-flags/{id}/reviews` → các đánh giá gia sư đã nhận, mới nhất trước (để Admin
+    xem xét).
+  - `POST /api/reputation-flags/{id}/handle` `{ note }` → 200.
+- **Cơ sở dữ liệu:** `reputation_flags` cần thêm `kind`, `report_id` (FK `violation_reports`, null,
+  unique khi không null), `handled_by`, `handling_note` so với `database-design.md` hiện tại.
+- **Nghiệm thu:** AC-REVIEW-07, AC-REVIEW-08 · **Màn hình:** SCR-ADM-05 (nhóm "Cờ cảnh báo uy tín",
+  S11-07).
+
+---
+
+## 18. Module DASH — Thống kê quản trị
+
+### FR-33 — Thống kê và báo cáo quản trị
+- **Tác nhân:** Admin · **Ưu tiên:** Cao
+- **Mô tả:** Admin xem số liệu tổng hợp về tin tuyển, hàng chờ duyệt, phễu tuyển chọn, lộ trình
+  đúng/trễ tiến độ, điểm kiểm tra, học phí và vi phạm, lọc theo khoảng ngày.
+- **Luồng chính:**
+  1. Admin mở Tổng quan (SCR-ADM-01). Mặc định khoảng 30 ngày gần nhất tính cả hôm nay (giờ Việt
+     Nam): `fromDate = hôm nay − 29 ngày`, `toDate = hôm nay`.
+  2. Admin đổi `fromDate`, `toDate` → server tổng hợp và trả một bản số liệu gồm các nhóm dưới.
+  3. Không có dữ liệu trong khoảng → các chỉ số bằng 0; giao diện hiện "Không có dữ liệu trong
+     khoảng thời gian này." (SSD-57).
+- **Số liệu.** "Trong khoảng" = bản ghi có mốc thời gian ghi ở cột 3 thuộc `[fromDate 00:00,
+  toDate 23:59:59]` giờ Việt Nam. "Hiện tại" = đếm theo trạng thái lúc gọi API, không phụ thuộc
+  khoảng ngày.
+
+  | Nhóm | Chỉ số | Cách đếm |
+  | :-- | :-- | :-- |
+  | `queue` (hiện tại) | `pendingProfiles`, `pendingRequests`, `pendingVerifications`, `openViolationReports`, `openReputationFlags` | Hồ sơ `PendingReview`; tin `PendingReview`; xác thực `Pending`; báo cáo `Submitted` + `NeedMoreEvidence`; cờ chưa xử lý |
+  | `requests` | `created`, `approved`, `hired`, `closed`, `recruitingNow` | Tin tạo trong khoảng (`created_at`); chuyển `PendingReview → Recruiting`, sang `Hired`, sang `Closed` trong khoảng (đếm theo `audit_logs`, mỗi tin tính một lần cho mỗi chỉ số); `recruitingNow` = tin `Recruiting` hiện tại |
+  | `funnel` | `applications`, `viewed`, `trialInvited`, `hired` | Phiếu tạo trong khoảng, đếm theo trạng thái **hiện tại** của chính các phiếu đó: `viewed` = đang ở `Viewed`, `TrialInvited`, `Hired`, `NotHired`; `trialInvited` = `TrialInvited`, `Hired`, `NotHired`; `hired` = `Hired` |
+  | `roadmaps` | `activeNow`, `onTrack`, `behind`, `startedInRange`, `endedInRange` | Lộ trình `Active` hiện tại, chia đúng/trễ tiến độ theo FR-23 (có mục kế hoạch quá hạn ≥ 2 tuần chưa xong = trễ); chuyển `Active` / `Ended` trong khoảng (`approved_at`, `ended_at`) |
+  | `assessments` | `count`, `averageScore` | Bài kiểm tra có `test_date` trong khoảng; điểm trung bình làm tròn 2 chữ số, không có bài → `null` |
+  | `tuition` | `invoiceCount`, `invoicedAmount`, `paidAmount`, `overdueCount`, `overdueAmount` | Kỳ học phí có `period_month` trong khoảng (theo tháng của ngày đầu kỳ); `paidAmount` = tổng kỳ `Paid`; `overdue*` = kỳ đang `Overdue` |
+  | `violations` | `reportsCreated`, `resolved`, `dismissed`, `sanctions: { Warning, FeatureLock, PermanentBan }` | Báo cáo gửi trong khoảng; kết luận/bác bỏ trong khoảng (`resolved_at`); chế tài tạo trong khoảng |
+
+- **Quy tắc:** BR-SCOPE-04; D11 (chỉ đọc); NFR-01 (một request, không N+1).
+- **Phân quyền & phạm vi:**
+  - Chỉ Admin (Gia sư, Phụ huynh → 403). Chỉ trả số đếm và tổng tiền, không trả danh sách người
+    dùng hay dữ liệu cá nhân.
+  - Validation (400): `fromDate`, `toDate` dạng `yyyy-MM-dd`; thiếu cả hai thì dùng mặc định; thiếu
+    một trong hai → 400 "Cần chọn cả ngày bắt đầu và ngày kết thúc."; `fromDate > toDate` → 400
+    "Ngày bắt đầu không được sau ngày kết thúc."; khoảng dài quá 366 ngày → 400 "Khoảng thời gian
+    tối đa 366 ngày."; `toDate` sau hôm nay → 400 "Ngày kết thúc không được sau hôm nay.".
+- **API dự kiến:** `GET /api/admin/dashboard?fromDate=&toDate=` → `{ fromDate, toDate,
+  generatedAtUtc, queue, requests, funnel, roadmaps, assessments, tuition, violations }` theo bảng
+  trên.
+- **Nghiệm thu:** AC-DASH-01 … AC-DASH-03 · **Màn hình:** SCR-ADM-01 (viết ở S08-07).

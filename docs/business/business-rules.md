@@ -176,9 +176,10 @@ do).
 | Có phiếu ứng tuyển mới | Phụ huynh chủ tin | `NewApplication` |
 | Phiếu đổi trạng thái (mời dạy thử, nhận, không nhận, từ chối) | Gia sư | `ApplicationStatus` |
 | Lộ trình gửi duyệt / được đồng ý / bị yêu cầu sửa / kết thúc | Bên còn lại | `Roadmap` |
+| Có đánh giá mới cho mình, đánh giá của mình được phản hồi (FR-27) | Bên còn lại của lộ trình | `Roadmap` |
 | Buổi học chờ xác nhận, xác nhận/tự xác nhận, khiếu nại, hủy buổi, đề nghị/phản hồi đổi lịch, nhắc lịch trước 24 giờ | Bên liên quan | `Session` |
 | Tin đủ 30 ngày chưa tuyển | Phụ huynh | `RequestExpiry` |
 | Kỳ học phí mới, quá hạn | Phụ huynh, gia sư | `Tuition` |
 | Cảnh báo lệch tiến độ, báo cáo tiến độ mới | Phụ huynh, gia sư | `Progress` |
-| Báo cáo vi phạm mới (Admin), kết quả xử lý (hai bên) | Admin / hai bên | `Violation` |
+| Báo cáo vi phạm mới, cờ cảnh báo uy tín mới (Admin — FR-29), kết quả xử lý (hai bên) | Admin / hai bên | `Violation` |
 | Hồ sơ gửi duyệt, tin mới, yêu cầu xác thực mới | Mọi Admin đang hoạt động | `ModerationQueue` |

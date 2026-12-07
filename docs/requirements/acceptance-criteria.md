@@ -18,8 +18,7 @@ Quy ước:
   quyết), vì đó là cách chứng minh kiểm soát có thật.
 - Dòng **Truy vết** ghi theo thứ tự `FR | BR/D | UC | NFR`.
 
-AC của module chưa viết chi tiết (`functional-requirements.md` §17) được thêm cùng thẻ `[Docs]` viết
-module đó.
+AC của một FR được thêm cùng thẻ `[Docs]` viết FR đó.
 
 ---
 
@@ -832,3 +831,77 @@ module đó.
 - **Khi:** Chạy toàn bộ worker `--once` hai lần liên tiếp trong cùng thời điểm.
 - **Thì:** Lần đầu xử lý đúng tập bản ghi đến hạn và gửi mỗi người dùng đúng một thông báo cho mỗi sự kiện; lần hai số bản ghi mới tạo và số thông báo gửi thêm đều bằng 0.
 - **Truy vết:** FR-35, FR-18, FR-19, FR-22, FR-23, FR-24, FR-26 | D15, D27, D28, D33, D35 | UC-07, UC-08, UC-16, UC-17 | NFR-03
+
+---
+
+## 16. REVIEW — Đánh giá, điểm uy tín, gắn cờ
+
+### AC-REVIEW-01 — Hai bên đánh giá lẫn nhau
+- **Cho trước:** Lộ trình L (`Active`) của gia sư G và phụ huynh P có 1 buổi `Completed`; chưa ai đánh giá.
+- **Khi:** P gửi `POST /api/learning-roadmaps/{L}/reviews` `{ stars: 4, comment: "  Dạy dễ hiểu  ", reviewerId: <id của G> }`; sau đó G gửi `{ stars: 5 }` không có `comment`.
+- **Thì:** Cả hai 201. Đánh giá của P có `reviewer_id = P`, `reviewee_id = G` (bỏ qua `reviewerId` client gửi), `comment = "Dạy dễ hiểu"`; đánh giá của G có `comment = null`. `GET .../reviews` của P trả `canReview = false`, `myReview` là đánh giá 4 sao, `receivedReview` là đánh giá 5 sao của G. Mỗi bên nhận một thông báo `Roadmap`; `audit_logs` có hai dòng.
+- **Truy vết:** FR-27 | BR-19, D29, CC-04 | UC-09 | NFR-04
+
+### AC-REVIEW-02 — Chưa đủ điều kiện hoặc đánh giá lần hai
+- **Cho trước:** Lộ trình L1 `Active` chưa có buổi `Completed` (có 1 buổi `PendingConfirm`); lộ trình L2 `PendingParent`; lộ trình L3 mà P đã đánh giá.
+- **Khi:** P gửi đánh giá hợp lệ cho L1, L2, L3; rồi gửi đồng thời hai đánh giá cho lộ trình L4 đủ điều kiện.
+- **Thì:** L1, L2 → 409 "Lộ trình chưa có buổi học hoàn thành nên chưa đánh giá được."; L3 → 409 "Bạn đã đánh giá lộ trình này."; L4 đúng một request 201, request kia 409. `GET .../reviews` của L1 trả `canReview = false`. Không có dòng `reviews` nào ngoài một dòng của L4.
+- **Truy vết:** FR-27 | BR-19, D29 | UC-09 | NFR-03
+
+### AC-REVIEW-03 — Dữ liệu đánh giá sai và phạm vi
+- **Cho trước:** Lộ trình L của G và P đủ điều kiện; gia sư G2 không thuộc L; một Admin.
+- **Khi:** P gửi (a) `stars: 0`; (b) `stars: 4.5`; (c) `comment` 1001 ký tự; G2 gửi đánh giá hợp lệ cho L; Admin gọi `GET .../reviews` của L.
+- **Thì:** (a), (b), (c) → 400 với `errors` tiếng Việt chỉ đúng trường; G2 → 404 "Không tìm thấy lộ trình."; Admin → 403. Không có đánh giá nào được lưu.
+- **Truy vết:** FR-27 | BR-SCOPE-02, BR-SCOPE-03, CC-01 | UC-09 | NFR-02
+
+### AC-REVIEW-04 — Phản hồi đúng một lần
+- **Cho trước:** Đánh giá R do P viết cho G trên lộ trình L.
+- **Khi:** (a) P phản hồi R; (b) G gửi `reply` rỗng; (c) G gửi `reply` hợp lệ; (d) G gửi phản hồi lần hai; (e) phụ huynh P2 ngoài L phản hồi R.
+- **Thì:** (a) 403 "Bạn không thể phản hồi đánh giá của chính mình."; (b) 400; (c) 200, `reply` và `repliedAtUtc` được đặt, P nhận thông báo `Roadmap`; (d) 409 "Đánh giá này đã được phản hồi." và `reply` giữ nguyên; (e) 404 "Không tìm thấy đánh giá.". Không có API sửa hay xóa đánh giá.
+- **Truy vết:** FR-27 | BR-19, D29, CC-05 | UC-09
+
+### AC-REVIEW-05 — Công thức điểm uy tín
+- **Cho trước:** Gia sư G có đánh giá nhận được 5, 4, 3 sao; trên các lộ trình của G có 8 buổi `Completed`, 2 buổi `Cancelled`, 1 buổi `Disputed`; 1 báo cáo `Resolved` và 1 báo cáo `Dismissed` nhắm vào G. Gia sư G3 mới đăng ký, chưa có hoạt động.
+- **Khi:** G nhận thêm một đánh giá 4 sao (tính lại ngay); G gọi `GET /api/reputation/me`; G3 có lần tính đầu ở tác vụ đêm.
+- **Thì:** `averageStars = 4`, `S = 0,8`, `C = 8 / 10 = 0,8`, `V = 1` → `score = 40 + 24 + 16 = 80` (buổi `Disputed` và báo cáo `Dismissed` không tính). `tutors.reputation_score = 80.00`. G3 có `score = 90`. Phụ huynh gọi `GET /api/parent-candidates/{applicationId}` của G thấy `reputation.score = 80`; Admin gọi `GET /api/reputation/me` → 403.
+- **Truy vết:** FR-28 | D30, CC-04, BR-SCOPE-03 | UC-09
+
+### AC-REVIEW-06 — Tính lại khi có vi phạm và theo tác vụ đêm
+- **Cho trước:** Gia sư G có `reputation_score = 80`, `V = 1`. Phụ huynh P có `reputation_score = null` và một buổi học vừa chuyển `Completed` hôm nay.
+- **Khi:** Admin kết luận một báo cáo vi phạm mới nhắm vào G (`Resolved`); tác vụ `reputation-score-recalculation` chạy hai lần sau 02:00 giờ VN cùng ngày.
+- **Thì:** Ngay sau khi kết luận, điểm của G giảm 4 (thành phần vi phạm `20 × (1 − 2/5) = 12`). Sau lượt chạy đầu, P có điểm khác `null`; lượt thứ hai không đổi giá trị nào và không gửi thông báo.
+- **Truy vết:** FR-28, FR-31 | D15, D30 | UC-09 | NFR-03
+
+### AC-REVIEW-07 — Gắn cờ tự động
+- **Cho trước:** Gia sư G có 4 đánh giá, 2 trong đó 1 sao, chưa có cờ. Gia sư G2 có cờ `LowRating` đã xử lý, hiện có 10 đánh giá với 4 đánh giá 1 sao.
+- **Khi:** (a) G nhận đánh giá thứ năm 5 sao (2/5 = 40%); (b) G nhận đánh giá thứ sáu 1 sao; (c) G2 nhận đánh giá 3 sao; (d) G2 nhận đánh giá 1 sao; (e) phụ huynh gửi báo cáo vi phạm loại `Fraud` nhắm vào G; (f) gửi báo cáo loại `NoShow` nhắm vào G.
+- **Thì:** (a) tạo 1 cờ `LowRating` cho G, mọi Admin đang hoạt động nhận thông báo `Violation`; (b) không tạo thêm vì cờ của G chưa xử lý; (c) không tạo cờ cho G2; (d) tạo cờ `LowRating` mới cho G2; (e) tạo 1 cờ `FraudReport` có `report_id` của báo cáo; (f) không tạo cờ. Không tài khoản nào bị khóa.
+- **Truy vết:** FR-29, FR-30 | D31 | UC-09
+
+### AC-REVIEW-08 — Admin xử lý cờ
+- **Cho trước:** Cờ F chưa xử lý của gia sư G; hai Admin A1, A2.
+- **Khi:** Gia sư G gọi `GET /api/reputation-flags`; A1 gửi `POST /api/reputation-flags/{F}/handle` với `note` rỗng; A1 và A2 cùng gửi `note` hợp lệ.
+- **Thì:** G → 403; `note` rỗng → 400; đúng một Admin nhận 200, người kia 409 "Cờ cảnh báo này đã được xử lý.". F có `handled_at`, `handled_by`, `handling_note`; `audit_logs` có một dòng; F nằm ở `status=Handled` và không còn ở `status=Open`.
+- **Truy vết:** FR-29 | D31, BR-22, BR-SCOPE-04 | UC-09 | NFR-04
+
+---
+
+## 17. DASH — Thống kê quản trị
+
+### AC-DASH-01 — Số liệu đúng theo khoảng ngày
+- **Cho trước:** Hôm nay `07/12/2026`. Trong `01/11/2026`–`30/11/2026` có 6 tin được tạo (2 được duyệt, 1 sang `Hired`), 10 phiếu ứng tuyển được tạo (hiện tại: 3 `Pending`, 3 `Viewed`, 1 `Rejected`, 1 `NotHired`, 2 `Hired`), 3 bài kiểm tra điểm 6, 7, 8,5; kỳ học phí `2026-11-01` gồm 2 kỳ `Paid` 800.000 ₫ và 1.000.000 ₫, 1 kỳ `Overdue` 600.000 ₫. Một tin được tạo lúc `2026-11-30 23:30` giờ VN (`2026-11-30T16:30Z`) và một tin lúc `2026-12-01 00:10` giờ VN.
+- **Khi:** Admin gọi `GET /api/admin/dashboard?fromDate=2026-11-01&toDate=2026-11-30`.
+- **Thì:** 200; `requests.created = 6` (tính tin 23:30 ngày 30/11, không tính tin 00:10 ngày 01/12), `requests.approved = 2`, `requests.hired = 1`; `funnel = { applications: 10, viewed: 6, trialInvited: 3, hired: 2 }`; `assessments = { count: 3, averageScore: 7.17 }`; `tuition = { invoiceCount: 3, invoicedAmount: 2400000, paidAmount: 1800000, overdueCount: 1, overdueAmount: 600000 }`. Số liệu `queue` khớp số bản ghi đang chờ lúc gọi.
+- **Truy vết:** FR-33 | BR-SCOPE-04 | UC-19
+
+### AC-DASH-02 — Mặc định, không có dữ liệu và bộ lọc sai
+- **Cho trước:** Hôm nay `07/12/2026`; không có dữ liệu nào trong năm 2020.
+- **Khi:** Admin gọi (a) không có tham số; (b) `fromDate=2020-01-01&toDate=2020-12-31`; (c) chỉ `fromDate`; (d) `fromDate=2026-12-05&toDate=2026-12-01`; (e) `fromDate=2025-01-01&toDate=2026-12-07`; (f) `toDate=2026-12-08`; (g) `fromDate=2026-13-01`.
+- **Thì:** (a) 200 với `fromDate = 2026-11-08`, `toDate = 2026-12-07`; (b) 200, mọi số đếm và tổng tiền bằng 0, `averageScore = null`; (c)–(g) 400 với câu tiếng Việt tương ứng ở FR-33.
+- **Truy vết:** FR-33 | — | UC-19 | NFR-06
+
+### AC-DASH-03 — Chỉ Admin, không lộ dữ liệu cá nhân
+- **Cho trước:** Một Gia sư, một Phụ huynh, một Admin.
+- **Khi:** Mỗi người gọi `GET /api/admin/dashboard`.
+- **Thì:** Gia sư, Phụ huynh → 403; Admin → 200, phản hồi chỉ chứa số đếm và tổng tiền, không có họ tên, email, số điện thoại hay id người dùng. Gọi API không ghi dòng nào vào database.
+- **Truy vết:** FR-33 | BR-SCOPE-04, CC-01, D11 | UC-19 | NFR-02
