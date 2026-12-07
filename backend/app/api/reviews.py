@@ -25,6 +25,7 @@ from app.schemas.reviews import (
     ReviewResponse,
     RoadmapReviewsResponse,
 )
+from app.schemas.tutor_search import PageQuery
 from app.services.audit_logs import AuditLogService
 from app.services.notifications import NotificationService
 from app.services.reputation import ReputationService
@@ -122,14 +123,13 @@ def list_reputation_flags(
 @router.get("/reputation-flags/{flag_id}/reviews")
 def list_flagged_tutor_reviews(
     flag_id: UUID,
+    query: Annotated[PageQuery, Query()],
     user: AdminUser,
     service: Flags,
-    page: Annotated[int, Query(ge=1)] = 1,
-    pageSize: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> ApiResponse[ReputationFlagReviewPage]:
     del user
     return ApiResponse[ReputationFlagReviewPage].ok(
-        service.list_tutor_reviews(flag_id, page=page, page_size=pageSize)
+        service.list_tutor_reviews(flag_id, page=query.page, page_size=query.pageSize)
     )
 
 

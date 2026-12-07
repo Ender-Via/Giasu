@@ -120,6 +120,7 @@ class ReputationRepository:
                         Tutor.user_id.in_(roadmap_tutors),
                     )
                 )
+                .order_by(Tutor.user_id.asc())
                 .with_for_update()
             )
         )
@@ -132,6 +133,7 @@ class ReputationRepository:
                         Parent.user_id.in_(roadmap_parents),
                     )
                 )
+                .order_by(Parent.user_id.asc())
                 .with_for_update()
             )
         )

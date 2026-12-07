@@ -20,10 +20,13 @@ from app.db.models import (
     Parent,
     ReputationFlag,
     Review,
+    Student,
     Tutor,
     TutorProfile,
+    TutorRequest,
     User,
     ViolationReport,
+    WorkerJobState,
 )
 from app.repositories.audit_logs import AuditLogRepository
 from app.repositories.notifications import NotificationRepository
@@ -34,10 +37,15 @@ from app.schemas.reviews import CreateReviewRequest
 from app.services.audit_logs import AuditLogService
 from app.services.errors import ConflictError
 from app.services.notifications import NotificationService
-from app.services.reputation import ReputationService
+from app.services.reputation import REPUTATION_JOB_NAME, ReputationService
 from app.services.reputation_flags import ReputationFlagService
 from app.services.reviews import ReviewService
-from app.worker.jobs import run_reputation_recalculation_job
+from app.worker.jobs import (
+    HOURLY_INTERVAL_SECONDS,
+    build_default_jobs,
+    run_reputation_recalculation_job,
+)
+from app.worker.runner import run_due_jobs
 from tests.test_tutor_recruitment import profile_factory as profile_factory
 from tests.test_tutor_recruitment import requests_factory as requests_factory
 from tests.test_tutor_recruitment import seed_application
@@ -130,6 +138,95 @@ def _seed_roadmap(
             )
     db_session.commit()
     return roadmap, parent, application
+
+
+def _seed_roadmap_for_parent(
+    db_session: Session,
+    *,
+    tutor,
+    parent,
+    profile_factory,
+    completed_sessions: int = 1,
+) -> LearningRoadmap:
+    profile = db_session.scalar(
+        select(TutorProfile).where(TutorProfile.tutor_id == tutor.user_id)
+    )
+    if profile is None:
+        profile = profile_factory(tutor)
+    student = Student(
+        id=uuid4(),
+        parent_id=parent.user_id,
+        full_name="Học sinh Kiểm thử Riêng",
+        grade_level=11,
+        created_at=NOW - timedelta(days=40),
+    )
+    db_session.add(student)
+    db_session.flush()
+    request = TutorRequest(
+        id=uuid4(),
+        parent_id=parent.user_id,
+        student_id=student.id,
+        subject_id=1,
+        title="Tin Toán lớp 11",
+        education_level="UpperSecondary",
+        teaching_mode="Offline",
+        province="TP. Hồ Chí Minh",
+        ward="Phường Bến Thành",
+        address="Địa chỉ riêng của phụ huynh",
+        sessions_per_week=2,
+        min_fee=150_000,
+        max_fee=250_000,
+        requirements="Muốn học hai buổi một tuần.",
+        status="Hired",
+        submitted_at=NOW - timedelta(days=35),
+        reviewed_at=NOW - timedelta(days=34),
+        created_at=NOW - timedelta(days=35),
+        updated_at=NOW - timedelta(days=34),
+    )
+    db_session.add(request)
+    db_session.flush()
+    application = seed_application(db_session, profile, request, "Hired")
+    roadmap = LearningRoadmap(
+        id=uuid4(),
+        application_id=application.id,
+        tutor_id=tutor.user_id,
+        parent_id=parent.user_id,
+        student_id=student.id,
+        subject_id=1,
+        goal="Đạt 8.5 điểm Toán học kỳ 1.",
+        schedule_slots=[{"dayOfWeek": 2, "startTime": "19:00", "endTime": "20:30"}],
+        schedule_note=None,
+        fee_per_session=200_000,
+        start_date=date(2026, 11, 2),
+        end_date=None,
+        status="Active",
+        parent_feedback=None,
+        submitted_at=NOW - timedelta(days=30),
+        approved_at=NOW - timedelta(days=29),
+        created_at=NOW - timedelta(days=31),
+        updated_at=NOW - timedelta(days=1),
+    )
+    db_session.add(roadmap)
+    db_session.flush()
+    for idx in range(1, completed_sessions + 1):
+        start_at = NOW - timedelta(days=idx)
+        db_session.add(
+            ClassSession(
+                id=uuid4(),
+                roadmap_id=roadmap.id,
+                scheduled_start_at=start_at,
+                scheduled_end_at=start_at + timedelta(hours=1, minutes=30),
+                status="Completed",
+                taught_content="Nội dung buổi học.",
+                understanding_level=4,
+                recorded_at=start_at + timedelta(hours=2),
+                confirmed_at=start_at + timedelta(hours=3),
+                created_at=start_at - timedelta(days=1),
+                updated_at=start_at + timedelta(hours=3),
+            )
+        )
+    db_session.commit()
+    return roadmap
 
 
 async def test_ac_review_01_hai_ben_danh_gia_lan_nhau(  # AC-REVIEW-01, FR-27, BR-19, D29
@@ -821,6 +918,25 @@ async def test_ac_review_07_gan_co_tu_dong(  # AC-REVIEW-07, FR-29, FR-30, D31
     )
     assert db_session.get(Tutor, tutor.user_id).user.is_active is True
 
+    # Báo cáo loại Fraud do Gia sư gửi nhắm vào Phụ huynh -> KHÔNG tạo FraudReport flag (FR-29).
+    parent_fraud_res = await client.post(
+        "/api/violation-reports",
+        headers=tutor.headers,
+        data={
+            "applicationId": str(app5.id),
+            "category": ViolationCategory.FRAUD,
+            "description": "Phụ huynh cung cấp thông tin học sinh không đúng sự thật.",
+        },
+    )
+    assert parent_fraud_res.status_code == 201, parent_fraud_res.text
+    parent_fraud_id = UUID(parent_fraud_res.json()["data"]["id"])
+    assert (
+        db_session.scalar(
+            select(ReputationFlag).where(ReputationFlag.report_id == parent_fraud_id)
+        )
+        is None
+    )
+
     # Biên đúng 30% (3/10) -> KHÔNG gắn cờ.
     g3 = make_account(2)
     for idx, stars in enumerate((1, 1, 1, 5, 5, 5, 5, 5, 5), start=1):
@@ -908,6 +1024,11 @@ async def test_ac_review_08_admin_xu_ly_co(  # AC-REVIEW-08, FR-29, BR-22, BR-SC
     assert tutor_reviews.json()["data"]["totalCount"] == 1
     assert tutor_reviews.json()["data"]["items"][0]["stars"] == 1
 
+    overflow_page = await client.get(
+        f"{FLAGS}/{flag.id}/reviews?page=2147483648", headers=admin.headers
+    )
+    assert overflow_page.status_code == 400
+
     bad_handle = await client.post(
         f"{FLAGS}/{flag.id}/handle",
         headers=admin.headers,
@@ -988,3 +1109,158 @@ async def test_ac_review_08_admin_xu_ly_co(  # AC-REVIEW-08, FR-29, BR-22, BR-SC
                 )
             )
         assert statuses == [200, 409]
+
+
+async def test_worker_reputation_run_due_jobs_qua_moc_2_gio_vn(  # FR-28, D15
+    db_session: Session, tutor, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reputation_job = next(
+        job for job in build_default_jobs() if job.name == REPUTATION_JOB_NAME
+    )
+    assert reputation_job.interval_seconds == HOURLY_INTERVAL_SECONDS
+
+    def make_session() -> Session:
+        return Session(bind=db_session.bind, autoflush=False, expire_on_commit=False)
+
+    last_runs: dict[str, float] = {}
+    early_vn = datetime(2026, 12, 7, 1, 30, tzinfo=VIETNAM_TIMEZONE).astimezone(timezone.utc)
+    after_2am_vn = datetime(2026, 12, 7, 2, 30, tzinfo=VIETNAM_TIMEZONE).astimezone(timezone.utc)
+    later_vn = datetime(2026, 12, 7, 3, 30, tzinfo=VIETNAM_TIMEZONE).astimezone(timezone.utc)
+
+    # 01:30 VN -> thoát sớm trả 0, nhưng không khóa 24h.
+    monkeypatch.setattr("app.services.reputation.utc_now", lambda: early_vn)
+    first = run_due_jobs(
+        [reputation_job],
+        last_runs=last_runs,
+        now_monotonic=1000.0,
+        session_factory=make_session,
+        email_sender=LoggingEmailSender(),
+    )
+    assert len(first) == 1
+    assert (first[0].succeeded, first[0].processed) == (True, 0)
+    assert db_session.get(Tutor, tutor.user_id).reputation_score is None
+
+    # 1 giờ sau (02:30 VN) -> job chạy và tính điểm cho tutor.
+    monkeypatch.setattr("app.services.reputation.utc_now", lambda: after_2am_vn)
+    second = run_due_jobs(
+        [reputation_job],
+        last_runs=last_runs,
+        now_monotonic=1000.0 + HOURLY_INTERVAL_SECONDS,
+        session_factory=make_session,
+        email_sender=LoggingEmailSender(),
+    )
+    assert len(second) == 1
+    assert (second[0].succeeded, second[0].processed) == (True, 1)
+    db_session.expire_all()
+    assert db_session.get(Tutor, tutor.user_id).reputation_score == Decimal("90.00")
+
+    # 03:30 VN cùng ngày -> đã chạy trong ngày nên không cập nhật lại.
+    monkeypatch.setattr("app.services.reputation.utc_now", lambda: later_vn)
+    third = run_due_jobs(
+        [reputation_job],
+        last_runs=last_runs,
+        now_monotonic=1000.0 + 2 * HOURLY_INTERVAL_SECONDS,
+        session_factory=make_session,
+        email_sender=LoggingEmailSender(),
+    )
+    assert len(third) == 1
+    assert (third[0].succeeded, third[0].processed) == (True, 0)
+
+
+async def test_postgresql_dong_thoi_gan_co_va_worker_job_states(  # FR-28, FR-29, NFR-03
+    db_session: Session, tutor, profile_factory, make_account, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if db_session.bind.dialect.name != "postgresql":
+        pytest.skip("Cần PostgreSQL để kiểm tra khóa hàng đồng thời cho cờ và worker_job_states.")
+
+    # 1. Hai phụ huynh ở 2 lộ trình khác nhau cùng đánh giá 1 sao cho cùng gia sư tại ngưỡng.
+    for idx, stars in enumerate((1, 1, 5, 5), start=1):
+        p_prev = make_account(3)
+        r_prev = _seed_roadmap_for_parent(
+            db_session,
+            tutor=tutor,
+            parent=p_prev,
+            profile_factory=profile_factory,
+        )
+        db_session.add(
+            Review(
+                id=uuid4(),
+                roadmap_id=r_prev.id,
+                reviewer_id=p_prev.user_id,
+                reviewee_id=tutor.user_id,
+                stars=stars,
+                created_at=NOW - timedelta(days=idx),
+            )
+        )
+    p_a = make_account(3)
+    p_b = make_account(3)
+    r_a = _seed_roadmap_for_parent(
+        db_session, tutor=tutor, parent=p_a, profile_factory=profile_factory
+    )
+    r_b = _seed_roadmap_for_parent(
+        db_session, tutor=tutor, parent=p_b, profile_factory=profile_factory
+    )
+    db_session.commit()
+
+    review_barrier = Barrier(2, timeout=5)
+
+    def submit_one_star(parent_id: UUID, roadmap_id: UUID, label: str) -> int:
+        with Session(db_session.bind, autoflush=False, expire_on_commit=False) as session:
+            notifications = NotificationService(
+                NotificationRepository(session), LoggingEmailSender()
+            )
+            audit = AuditLogService(AuditLogRepository(session))
+            rep_svc = ReputationService(ReputationRepository(session))
+            flag_svc = ReputationFlagService(
+                ReputationFlagRepository(session), audit, notifications
+            )
+            svc = ReviewService(
+                ReviewRepository(session), rep_svc, flag_svc, audit, notifications
+            )
+            review_barrier.wait()
+            svc.create_review(
+                parent_id,
+                roadmap_id,
+                CreateReviewRequest(stars=1, comment="Không đạt yêu cầu."),
+                reviewer_name=label,
+            )
+            return 201
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = sorted(
+            f.result(timeout=10)
+            for f in (
+                pool.submit(submit_one_star, p_a.user_id, r_a.id, "Phụ huynh A"),
+                pool.submit(submit_one_star, p_b.user_id, r_b.id, "Phụ huynh B"),
+            )
+        )
+    assert results == [201, 201]
+    db_session.expire_all()
+    flags = list(
+        db_session.scalars(
+            select(ReputationFlag).where(
+                ReputationFlag.tutor_id == tutor.user_id,
+                ReputationFlag.kind == ReputationFlagKind.LOW_RATING,
+            )
+        )
+    )
+    assert len(flags) == 1
+
+    # 2. Hai worker đồng thời chạy run_reputation_recalculation_job khi worker_job_states trống.
+    nightly_time = datetime(2026, 12, 7, 3, 0, tzinfo=VIETNAM_TIMEZONE).astimezone(timezone.utc)
+    monkeypatch.setattr("app.services.reputation.utc_now", lambda: nightly_time)
+    worker_barrier = Barrier(2, timeout=5)
+
+    def run_worker_concurrent() -> int:
+        with Session(db_session.bind, autoflush=False, expire_on_commit=False) as session:
+            worker_barrier.wait()
+            return run_reputation_recalculation_job(session, LoggingEmailSender())
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        worker_counts = sorted(
+            f.result(timeout=10)
+            for f in (pool.submit(run_worker_concurrent), pool.submit(run_worker_concurrent))
+        )
+    assert worker_counts[0] == 0
+    assert worker_counts[1] >= 1
+    assert len(list(db_session.scalars(select(WorkerJobState)))) == 1

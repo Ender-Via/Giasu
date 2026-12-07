@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.clock import as_utc, as_utc_or_none, utc_now
 from app.core.constants import (
+    ROLE_ID_TUTOR,
     ROLE_PARENT,
     ROLE_TUTOR,
     NotificationType,
@@ -311,7 +312,7 @@ class ViolationReportService:
             )
             if clean_category == ViolationCategory.FRAUD:
                 reported_user = self.reports.get_user(reported_user_id)
-                if reported_user is not None and reported_user.role_id == 2:
+                if reported_user is not None and reported_user.role_id == ROLE_ID_TUTOR:
                     pending_emails.extend(
                         self.flags.create_fraud_flag_for_report(
                             reported_user_id, report_id=report.id, now=now

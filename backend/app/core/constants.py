@@ -87,6 +87,10 @@ ROLE_TUTOR: Final = "Tutor"
 ROLE_PARENT: Final = "Parent"
 ROLE_ADMIN: Final = "Admin"
 
+ROLE_ID_ADMIN: Final = 1
+ROLE_ID_TUTOR: Final = 2
+ROLE_ID_PARENT: Final = 3
+
 
 class NotificationType:
     MODERATION_RESULT: Final = "ModerationResult"

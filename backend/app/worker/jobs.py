@@ -18,7 +18,6 @@ from app.services.session_jobs import SessionJobService
 from app.services.tuition_billing import TuitionBillingService
 
 HOURLY_INTERVAL_SECONDS = 3600
-DAILY_INTERVAL_SECONDS = 86400
 
 
 @dataclass(frozen=True)
@@ -115,7 +114,7 @@ def build_default_jobs() -> tuple[PeriodicJob, ...]:
         ),
         PeriodicJob(
             name="reputation-score-recalculation",
-            interval_seconds=DAILY_INTERVAL_SECONDS,
+            interval_seconds=HOURLY_INTERVAL_SECONDS,
             handler=run_reputation_recalculation_job,
         ),
     )
