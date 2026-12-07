@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from datetime import datetime, timezone
 from functools import lru_cache
 from typing import Annotated, Any
 from uuid import UUID
@@ -41,8 +42,17 @@ class SupabaseTokenVerifier:
                 algorithms=self.settings.supabase_jwt_algorithms,
                 audience=self.settings.supabase_jwt_audience,
                 issuer=self.settings.supabase_issuer,
-                options={"require": ["sub", "exp", "iss", "aud"]},
+                options={
+                    "require": ["sub", "exp", "iss", "aud"],
+                    "verify_iat": False,
+                    "verify_nbf": False,
+                },
             )
+            # Allow small clock differences for token activation, without extending expiry.
+            now = datetime.now(timezone.utc).timestamp()
+            for claim in ("iat", "nbf"):
+                if claim in claims and int(claims[claim]) > now + 5:
+                    raise jwt.ImmatureSignatureError(f"Token {claim} is in the future")
             return UUID(claims["sub"])
         except jwt.ExpiredSignatureError as exc:
             raise TokenVerificationError(
