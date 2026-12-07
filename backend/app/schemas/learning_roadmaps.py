@@ -17,6 +17,7 @@ from pydantic import (
 )
 
 from app.schemas.recruitment import clean_text
+from app.schemas.reviews import ReputationSummary
 from app.schemas.tutor_search import PageQuery
 
 RoadmapStatus = Literal["Draft", "PendingParent", "Active", "Ended"]
@@ -160,6 +161,7 @@ class RoadmapCounterpart(BaseModel):
 
 class RoadmapContact(RoadmapCounterpart):
     phone: str
+    reputation: ReputationSummary
 
 
 class RoadmapListItem(RoadmapResult):

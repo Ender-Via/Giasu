@@ -9,6 +9,7 @@ from app.db.models import TutorApplication, TutorRequest
 from app.repositories.conversations import ConversationRepository
 from app.repositories.parent_candidates import ParentCandidateRepository
 from app.repositories.recruitment import RecruitmentRepository
+from app.repositories.reputation import ReputationRepository
 from app.schemas.parent_candidates import (
     CandidateDetail,
     CandidateItem,
@@ -24,6 +25,7 @@ from app.services.audit_logs import AuditLogService
 from app.services.errors import ConflictError, InvalidInputError, NotFoundError
 from app.services.notifications import NotificationService, PendingEmail
 from app.services.recruitment import REQUEST_NOT_FOUND
+from app.services.reputation import ReputationService
 from app.services.tutor_applications import APPLICATION_NOT_FOUND, to_application_detail
 
 REQUEST_UNAVAILABLE = "Tin không còn nhận ứng tuyển."
@@ -62,12 +64,14 @@ class ParentCandidateService:
         audit: AuditLogService,
         notifications: NotificationService,
         conversations: ConversationRepository | None = None,
+        reputation: ReputationService | None = None,
     ) -> None:
         self.candidates = candidates
         self.requests = requests
         self.audit = audit
         self.notifications = notifications
         self.conversations = conversations
+        self.reputation = reputation or ReputationService(ReputationRepository(candidates.db))
 
     def list_candidates(
         self, parent_id: UUID, request_id: UUID, query: ApplicationQuery
@@ -115,6 +119,7 @@ class ParentCandidateService:
             if self.conversations is not None
             else None
         )
+        reputation = self.reputation.get_summary(application.tutor_id)
         response = CandidateDetail(
             **to_application_detail(
                 application, conversation.id if conversation is not None else None
@@ -124,6 +129,7 @@ class ParentCandidateService:
                 **_profile_summary(application, evidence_count).model_dump(),
                 description=application.profile.description,
             ),
+            reputation=reputation,
         )
         if newly_viewed:
             self.requests.commit()

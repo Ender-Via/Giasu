@@ -69,6 +69,20 @@ class SanctionType:
     ALL: Final = (NONE, WARNING, FEATURE_LOCK, PERMANENT_BAN)
 
 
+class ReputationFlagKind:
+    LOW_RATING: Final = "LowRating"
+    FRAUD_REPORT: Final = "FraudReport"
+
+    ALL: Final = (LOW_RATING, FRAUD_REPORT)
+
+
+class ReputationFlagStatus:
+    OPEN: Final = "Open"
+    HANDLED: Final = "Handled"
+
+    ALL: Final = (OPEN, HANDLED)
+
+
 ROLE_TUTOR: Final = "Tutor"
 ROLE_PARENT: Final = "Parent"
 ROLE_ADMIN: Final = "Admin"
