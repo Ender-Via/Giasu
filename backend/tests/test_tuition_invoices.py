@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.core.clock import VIETNAM_TIMEZONE
 from app.core.constants import NotificationType
 from app.core.email_sender import LoggingEmailSender
 from app.db.models import (
@@ -207,14 +208,16 @@ async def test_ac_tuition_01_tong_hop_ky_hoc_phi_theo_gio_viet_nam(  # AC-TUITIO
     assert disable_tutor_email.status_code == 200
 
     session_factory = sessionmaker(bind=db_session.bind, autoflush=False, expire_on_commit=False)
+    tuition_jobs = [job for job in build_default_jobs() if job.name == "tuition-monthly-invoice"]
+    assert len(tuition_jobs) == 1
     results = run_due_jobs(
-        build_default_jobs(),
+        tuition_jobs,
         last_runs={},
         now_monotonic=100.0,
         session_factory=session_factory,
         email_sender=CaptureEmailSender(),
     )
-    assert {r.name: r.processed for r in results}["tuition-monthly-invoice"] == 2
+    assert {r.name: r.processed for r in results} == {"tuition-monthly-invoice": 2}
     assert all(r.succeeded for r in results)
 
     invoices = list(
@@ -538,6 +541,171 @@ async def test_ac_tuition_03_04_05_ghi_nhan_va_xac_nhan_thanh_toan(
     assert [n.recipient_id for n in notifications].count(parent.user_id) == 1
 
 
+async def test_ac_tuition_06_nhac_hoc_phi_qua_han_dung_mot_lan(  # AC-TUITION-06, FR-26, NFR-03
+    client, db_session: Session, relation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    parent, tutor, add_application = relation
+    r1 = _seed_roadmap(db_session, tutor=tutor, parent=parent, application=add_application())
+    r2 = _seed_roadmap(db_session, tutor=tutor, parent=parent, application=add_application())
+    r3 = _seed_roadmap(db_session, tutor=tutor, parent=parent, application=add_application())
+    r4 = _seed_roadmap(db_session, tutor=tutor, parent=parent, application=add_application())
+    created = datetime(2026, 12, 1, 2, 0, tzinfo=timezone.utc)
+
+    # I1 & I4 Unpaid đến hạn 2026-12-07; I2 đã Paid; I3 hạn 2027-01-07.
+    i1 = TuitionInvoice(
+        id=uuid4(),
+        roadmap_id=r1.id,
+        period_month=date(2026, 11, 1),
+        session_count=5,
+        amount=1_000_000,
+        due_date=date(2026, 12, 7),
+        status="Unpaid",
+        created_at=created,
+        updated_at=created,
+    )
+    i2 = TuitionInvoice(
+        id=uuid4(),
+        roadmap_id=r2.id,
+        period_month=date(2026, 11, 1),
+        session_count=3,
+        amount=600_000,
+        due_date=date(2026, 12, 7),
+        status="Paid",
+        created_at=created,
+        updated_at=created,
+    )
+    i3 = TuitionInvoice(
+        id=uuid4(),
+        roadmap_id=r3.id,
+        period_month=date(2026, 12, 1),
+        session_count=4,
+        amount=800_000,
+        due_date=date(2027, 1, 7),
+        status="Unpaid",
+        created_at=created,
+        updated_at=created,
+    )
+    db_session.add_all([i1, i2, i3])
+    db_session.commit()
+
+    # Ranh giới 23:55 ngày 07/12/2026 giờ VN: due_date == today_vn nên chưa quá hạn.
+    before_midnight_vn = datetime(2026, 12, 7, 23, 55, tzinfo=VIETNAM_TIMEZONE).astimezone(
+        timezone.utc
+    )
+    monkeypatch.setattr("app.services.tuition_billing.utc_now", lambda: before_midnight_vn)
+    overdue_jobs = [job for job in build_default_jobs() if job.name == "tuition-overdue-reminder"]
+    assert len(overdue_jobs) == 1
+    session_factory = sessionmaker(bind=db_session.bind, autoflush=False, expire_on_commit=False)
+
+    sent_emails: list[tuple[UUID, str]] = []
+
+    class CaptureEmailSender:
+        def send(
+            self,
+            *,
+            recipient_id: UUID,
+            recipient_email: str,
+            notification_type: str,
+            title: str,
+            message: str,
+            link: str | None = None,
+        ) -> None:
+            del recipient_email, title, message, link
+            sent_emails.append((recipient_id, notification_type))
+
+    early_run = run_due_jobs(
+        overdue_jobs,
+        last_runs={},
+        now_monotonic=100.0,
+        session_factory=session_factory,
+        email_sender=CaptureEmailSender(),
+    )
+    assert {r.name: r.processed for r in early_run} == {"tuition-overdue-reminder": 0}
+    db_session.expire_all()
+    assert db_session.get(TuitionInvoice, i1.id).status == "Unpaid"  # type: ignore[union-attr]
+
+    # Tắt email phía phụ huynh để kiểm tra tôn trọng cấu hình nhận email cá nhân.
+    disable_parent_email = await client.put(
+        "/api/notification-preferences",
+        headers=parent.headers,
+        json={"items": [{"type": NotificationType.TUITION, "emailEnabled": False}]},
+    )
+    assert disable_parent_email.status_code == 200
+
+    # Ngày 08/12/2026 00:05 giờ VN: chỉ I1 chuyển Overdue, mỗi bên nhận 1 thông báo Tuition.
+    dec8_vn = datetime(2026, 12, 8, 0, 5, tzinfo=VIETNAM_TIMEZONE).astimezone(timezone.utc)
+    monkeypatch.setattr("app.services.tuition_billing.utc_now", lambda: dec8_vn)
+    first_run = run_due_jobs(
+        overdue_jobs,
+        last_runs={},
+        now_monotonic=200.0,
+        session_factory=session_factory,
+        email_sender=CaptureEmailSender(),
+        force=True,
+    )
+    second_run = run_due_jobs(
+        overdue_jobs,
+        last_runs={},
+        now_monotonic=300.0,
+        session_factory=session_factory,
+        email_sender=CaptureEmailSender(),
+        force=True,
+    )
+    assert {r.name: r.processed for r in first_run} == {"tuition-overdue-reminder": 1}
+    assert {r.name: r.processed for r in second_run} == {"tuition-overdue-reminder": 0}
+    assert all(r.succeeded for r in first_run + second_run)
+
+    db_session.expire_all()
+    assert db_session.get(TuitionInvoice, i1.id).status == "Overdue"  # type: ignore[union-attr]
+    assert db_session.get(TuitionInvoice, i2.id).status == "Paid"  # type: ignore[union-attr]
+    assert db_session.get(TuitionInvoice, i3.id).status == "Unpaid"  # type: ignore[union-attr]
+
+    notifications = list(
+        db_session.scalars(
+            select(Notification).where(Notification.type == NotificationType.TUITION)
+        )
+    )
+    assert len(notifications) == 2
+    assert {n.recipient_id for n in notifications} == {parent.user_id, tutor.user_id}
+    assert {n.link for n in notifications} == {"/parent/payments", "/tutor/tuition"}
+    assert sent_emails == [(tutor.user_id, NotificationType.TUITION)]
+    assert (
+        list(db_session.scalars(select(AuditLog).where(AuditLog.entity == "TuitionInvoice"))) == []
+    )
+
+    # Kiểm xử lý nhiều lô với batch_size = 1 cho kỳ quá hạn.
+    i4 = TuitionInvoice(
+        id=uuid4(),
+        roadmap_id=r4.id,
+        period_month=date(2026, 11, 1),
+        session_count=2,
+        amount=400_000,
+        due_date=date(2026, 12, 7),
+        status="Unpaid",
+        created_at=created,
+        updated_at=created,
+    )
+    i5 = TuitionInvoice(
+        id=uuid4(),
+        roadmap_id=r4.id,
+        period_month=date(2026, 10, 1),
+        session_count=1,
+        amount=200_000,
+        due_date=date(2026, 11, 7),
+        status="Unpaid",
+        created_at=created,
+        updated_at=created,
+    )
+    db_session.add_all([i4, i5])
+    db_session.commit()
+    billing = TuitionBillingService(
+        TuitionInvoiceRepository(db_session),
+        NotificationService(NotificationRepository(db_session), LoggingEmailSender()),
+    )
+    assert billing.mark_overdue_invoices(batch_size=1) == 2
+    assert billing.mark_overdue_invoices(batch_size=1) == 0
+
+
 async def test_ac_tuition_07_phan_quyen_va_pham_vi(  # AC-TUITION-07, FR-24, FR-25
     client, db_session: Session, relation, make_account
 ) -> None:
@@ -689,3 +857,43 @@ async def test_tuition_dong_thoi_tren_postgresql(  # AC-TUITION-02, AC-TUITION-0
             "Confirmed",
             "Conflict",
         ]
+
+    # 4. Hai worker nhắc quá hạn chạy đồng thời: chỉ một cập nhật và gửi thông báo.
+    overdue_invoice = TuitionInvoice(
+        id=uuid4(),
+        roadmap_id=roadmap.id,
+        period_month=date(2026, 10, 1),
+        session_count=1,
+        amount=200_000,
+        due_date=date(2026, 11, 7),
+        status="Unpaid",
+        created_at=BILLING_NOW - timedelta(days=30),
+        updated_at=BILLING_NOW - timedelta(days=30),
+    )
+    db_session.add(overdue_invoice)
+    db_session.commit()
+    overdue_barrier = Barrier(2, timeout=10)
+
+    def run_overdue() -> int:
+        with Session(bind, autoflush=False, expire_on_commit=False) as db:
+            service = TuitionBillingService(
+                TuitionInvoiceRepository(db),
+                NotificationService(NotificationRepository(db), LoggingEmailSender()),
+            )
+            overdue_barrier.wait()
+            return service.mark_overdue_invoices()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        assert sorted(pool.map(lambda _: run_overdue(), range(2), timeout=20)) == [0, 1]
+
+    db_session.expire_all()
+    refreshed_overdue = db_session.get(TuitionInvoice, overdue_invoice.id)
+    assert refreshed_overdue is not None
+    assert refreshed_overdue.status == "Overdue"
+    tuition_notifications = list(
+        db_session.scalars(
+            select(Notification).where(Notification.type == NotificationType.TUITION)
+        )
+    )
+    # 2 (billing) + 1 (record_payment) + 1 (confirm_payment) + 2 (overdue_reminder) = 6
+    assert len(tuition_notifications) == 6

@@ -14,6 +14,32 @@ DEFAULT_BILLING_BATCH_SIZE = 100
 DUE_DAY_OF_MONTH = 7
 
 
+def _append_tuition_notifications(
+    payloads: list[NotificationPayload],
+    *,
+    parent_id,
+    tutor_id,
+    title: str,
+    message: str,
+) -> None:
+    payloads.append(
+        NotificationPayload(
+            recipient_id=parent_id,
+            title=title,
+            message=message,
+            link="/parent/payments",
+        )
+    )
+    payloads.append(
+        NotificationPayload(
+            recipient_id=tutor_id,
+            title=title,
+            message=message,
+            link="/tutor/tuition",
+        )
+    )
+
+
 def previous_month_billing_window(now: datetime) -> tuple[date, date, datetime, datetime]:
     """Tính tháng liền trước và hạn thanh toán ngày 7 theo giờ Việt Nam."""
     now_vn = now.astimezone(VIETNAM_TIMEZONE)
@@ -25,7 +51,7 @@ def previous_month_billing_window(now: datetime) -> tuple[date, date, datetime, 
 
 
 class TuitionBillingService:
-    """Tác vụ định kỳ tổng hợp kỳ học phí theo tháng (FR-24, BR-17, D15, D28)."""
+    """Tác vụ định kỳ tổng hợp kỳ học phí và nhắc quá hạn (FR-24, FR-26, BR-17, D15, D28)."""
 
     def __init__(
         self,
@@ -39,12 +65,13 @@ class TuitionBillingService:
         if batch_size < 1:
             raise ValueError("batch_size phải lớn hơn 0.")
 
+        # Chốt mốc thời gian một lần trước vòng lặp để mọi lô dùng chung một kỳ đối soát.
+        now = utc_now()
+        period_month, due_date, period_start_utc, period_end_utc = (
+            previous_month_billing_window(now)
+        )
         created_count = 0
         while True:
-            now = utc_now()
-            period_month, due_date, period_start_utc, period_end_utc = (
-                previous_month_billing_window(now)
-            )
             roadmaps = self.invoices.lock_billable_roadmaps(
                 period_month=period_month,
                 period_start_utc=period_start_utc,
@@ -92,22 +119,17 @@ class TuitionBillingService:
                     f"{roadmap.student.full_name}: {session_count} buổi, tổng "
                     f"{format_vnd(amount)} (hạn thanh toán {due_label})."
                 )
-                payloads.append(
-                    NotificationPayload(
-                        recipient_id=roadmap.parent_id,
-                        title=f"Có kỳ học phí tháng {period_label}",
-                        message=summary,
-                        link="/parent/payments",
-                    )
+                _append_tuition_notifications(
+                    payloads,
+                    parent_id=roadmap.parent_id,
+                    tutor_id=roadmap.tutor_id,
+                    title=f"Có kỳ học phí tháng {period_label}",
+                    message=summary,
                 )
-                payloads.append(
-                    NotificationPayload(
-                        recipient_id=roadmap.tutor_id,
-                        title=f"Có kỳ học phí tháng {period_label}",
-                        message=summary,
-                        link="/tutor/tuition",
-                    )
-                )
+
+            if created_in_batch == 0:
+                self.invoices.rollback()
+                break
 
             pending_emails = self.notifications.queue_personalized(
                 NotificationType.TUITION,
@@ -121,3 +143,60 @@ class TuitionBillingService:
                 break
 
         return created_count
+
+    def mark_overdue_invoices(self, *, batch_size: int = DEFAULT_BILLING_BATCH_SIZE) -> int:
+        if batch_size < 1:
+            raise ValueError("batch_size phải lớn hơn 0.")
+
+        now = utc_now()
+        today_vn = now.astimezone(VIETNAM_TIMEZONE).date()
+        overdue_count = 0
+        while True:
+            invoices = self.invoices.lock_due_overdue_invoices(
+                today_vn=today_vn,
+                limit=batch_size,
+            )
+            if not invoices:
+                break
+
+            overdue_ids = self.invoices.mark_many_overdue(
+                [invoice.id for invoice in invoices],
+                today_vn=today_vn,
+                now=now,
+            )
+            if not overdue_ids:
+                self.invoices.rollback()
+                break
+
+            payloads: list[NotificationPayload] = []
+            for invoice in invoices:
+                if invoice.id not in overdue_ids:
+                    continue
+                roadmap = invoice.roadmap
+                period_label = format_period_label(invoice.period_month)
+                due_label = invoice.due_date.strftime("%d/%m/%Y")
+                message = (
+                    f"Kỳ học phí tháng {period_label} môn {roadmap.subject.name} cho học sinh "
+                    f"{roadmap.student.full_name} ({format_vnd(invoice.amount)}) đã quá hạn "
+                    f"thanh toán từ ngày {due_label}."
+                )
+                _append_tuition_notifications(
+                    payloads,
+                    parent_id=roadmap.parent_id,
+                    tutor_id=roadmap.tutor_id,
+                    title=f"Học phí tháng {period_label} đã quá hạn",
+                    message=message,
+                )
+
+            pending_emails = self.notifications.queue_personalized(
+                NotificationType.TUITION,
+                payloads,
+            )
+            self.invoices.commit()
+            self.notifications.dispatch_emails(pending_emails)
+            overdue_count += len(overdue_ids)
+
+            if len(invoices) < batch_size:
+                break
+
+        return overdue_count

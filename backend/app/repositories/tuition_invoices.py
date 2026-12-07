@@ -205,6 +205,52 @@ class TuitionInvoiceRepository:
         self.db.add(invoice)
         self.db.flush()
 
+    def lock_due_overdue_invoices(
+        self, *, today_vn: date, limit: int
+    ) -> list[TuitionInvoice]:
+        statement = (
+            select(TuitionInvoice)
+            .options(
+                selectinload(TuitionInvoice.roadmap).selectinload(LearningRoadmap.student),
+                selectinload(TuitionInvoice.roadmap).selectinload(LearningRoadmap.subject),
+            )
+            .where(
+                TuitionInvoice.status == "Unpaid",
+                TuitionInvoice.due_date < today_vn,
+            )
+            .order_by(
+                TuitionInvoice.due_date.asc(),
+                TuitionInvoice.created_at.asc(),
+                TuitionInvoice.id.asc(),
+            )
+            .limit(limit)
+            .with_for_update(of=TuitionInvoice, skip_locked=True)
+            .execution_options(populate_existing=True)
+        )
+        return list(self.db.scalars(statement))
+
+    def mark_many_overdue(
+        self,
+        invoice_ids: Sequence[UUID],
+        *,
+        today_vn: date,
+        now: datetime,
+    ) -> set[UUID]:
+        if not invoice_ids:
+            return set()
+        statement = (
+            update(TuitionInvoice)
+            .where(
+                TuitionInvoice.id.in_(invoice_ids),
+                TuitionInvoice.status == "Unpaid",
+                TuitionInvoice.due_date < today_vn,
+            )
+            .values(status="Overdue", updated_at=now)
+            .returning(TuitionInvoice.id)
+            .execution_options(synchronize_session=False)
+        )
+        return set(self.db.scalars(statement))
+
     def begin_nested(self):  # type: ignore[no-untyped-def]
         return self.db.begin_nested()
 

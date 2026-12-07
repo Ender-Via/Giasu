@@ -476,8 +476,9 @@ def test_bai_kiem_tra_check(db: Db) -> None:  # FR-21, BR-16
     connection.execute(insert_assessment, base)
 
 
-def test_ky_hoc_phi_va_giao_dich_check(db: Db) -> None:  # FR-24, FR-25, BR-17, BR-18
-    connection, tutor_id, _ = db
+def _seed_active_roadmap_for_checks(
+    connection: Connection, tutor_id: UUID, *, start_date: date
+) -> tuple[UUID, UUID]:
     parent_id, app_id = _seed_application_for_checks(connection, tutor_id)
     roadmap_id = uuid4()
     student_id = connection.scalar(
@@ -496,7 +497,7 @@ def test_ky_hoc_phi_va_giao_dich_check(db: Db) -> None:  # FR-24, FR-25, BR-17, 
             "VALUES (:id, :app_id, :tutor_id, :parent_id, :student_id, :subject_id, "
             "'Đạt 8 điểm Toán cuối kỳ.', "
             "'[{\"dayOfWeek\": 2, \"startTime\": \"19:00\", \"endTime\": \"20:30\"}]'::jsonb, "
-            "200000, '2026-11-01', 'Active', now(), now())"
+            "200000, :start_date, 'Active', now(), now())"
         ),
         {
             "id": roadmap_id,
@@ -505,7 +506,62 @@ def test_ky_hoc_phi_va_giao_dich_check(db: Db) -> None:  # FR-24, FR-25, BR-17, 
             "parent_id": parent_id,
             "student_id": student_id,
             "subject_id": subject_id,
+            "start_date": start_date,
         },
+    )
+    return parent_id, roadmap_id
+
+
+def test_bao_cao_tien_do_check(db: Db) -> None:  # FR-22, FR-23
+    connection, tutor_id, _ = db
+    _, roadmap_id = _seed_active_roadmap_for_checks(
+        connection, tutor_id, start_date=date(2026, 11, 16)
+    )
+
+    insert_report = text(
+        "INSERT INTO progress_reports (id, roadmap_id, period_start, period_end, "
+        "sessions_completed, plan_completion_percent, average_score, is_behind_schedule, "
+        "tutor_comment, is_auto, generated_at) VALUES (:id, :roadmap_id, :period_start, "
+        ":period_end, :sessions_completed, :plan_completion_percent, :average_score, "
+        ":is_behind_schedule, :tutor_comment, :is_auto, now())"
+    )
+    base = {
+        "id": uuid4(),
+        "roadmap_id": roadmap_id,
+        "period_start": date(2026, 11, 30),
+        "period_end": date(2026, 12, 6),
+        "sessions_completed": 2,
+        "plan_completion_percent": 75.0,
+        "average_score": 8.0,
+        "is_behind_schedule": False,
+        "tutor_comment": "Tiến bộ tốt.",
+        "is_auto": True,
+    }
+    cases = [
+        (
+            {"period_start": date(2026, 12, 7), "period_end": date(2026, 12, 6)},
+            "ck_progress_reports_period_order",
+        ),
+        ({"sessions_completed": -1}, "ck_progress_reports_sessions_completed"),
+        ({"plan_completion_percent": 100.01}, "ck_progress_reports_plan_completion"),
+        ({"average_score": 10.01}, "ck_progress_reports_average_score"),
+        ({"tutor_comment": "B" * 1001}, "ck_progress_reports_tutor_comment"),
+    ]
+    for changes, constraint in cases:
+        assert violated_constraint(connection, insert_report, base | changes) == constraint
+
+    connection.execute(insert_report, base)
+    assert (
+        violated_constraint(connection, insert_report, base | {"id": uuid4()})
+        == "ux_progress_reports_auto_period"
+    )
+    connection.execute(insert_report, base | {"id": uuid4(), "is_auto": False})
+
+
+def test_ky_hoc_phi_va_giao_dich_check(db: Db) -> None:  # FR-24, FR-25, BR-17, BR-18
+    connection, tutor_id, _ = db
+    parent_id, roadmap_id = _seed_active_roadmap_for_checks(
+        connection, tutor_id, start_date=date(2026, 11, 1)
     )
 
     insert_invoice = text(

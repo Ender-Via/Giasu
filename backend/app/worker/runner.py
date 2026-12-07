@@ -38,11 +38,12 @@ def _positive_int(value: str) -> int:
 def run_job_once(
     job: PeriodicJob,
     *,
-    session_factory: SessionFactory = SessionLocal,
+    session_factory: SessionFactory | None = None,
     email_sender: EmailSender | None = None,
 ) -> JobRunResult:
     sender = email_sender or get_email_sender()
-    with session_factory() as db:
+    factory = session_factory or SessionLocal
+    with factory() as db:
         try:
             processed = job.handler(db, sender)
         except Exception:
@@ -58,7 +59,7 @@ def run_due_jobs(
     *,
     last_runs: dict[str, float],
     now_monotonic: float | None = None,
-    session_factory: SessionFactory = SessionLocal,
+    session_factory: SessionFactory | None = None,
     email_sender: EmailSender | None = None,
     force: bool = False,
 ) -> list[JobRunResult]:
@@ -84,7 +85,7 @@ def run_worker_loop(
     jobs: Sequence[PeriodicJob] | None = None,
     poll_seconds: int = DEFAULT_POLL_SECONDS,
     stop_event: Event | None = None,
-    session_factory: SessionFactory = SessionLocal,
+    session_factory: SessionFactory | None = None,
     email_sender: EmailSender | None = None,
 ) -> None:
     if poll_seconds < 1:

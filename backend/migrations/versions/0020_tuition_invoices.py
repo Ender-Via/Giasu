@@ -1,10 +1,10 @@
-"""Tạo bảng kỳ học phí và giao dịch thanh toán (FR-24, FR-25, BR-17, BR-18)."""
+"""Tạo bảng kỳ học phí và giao dịch thanh toán (FR-24, FR-25, FR-26, BR-17, BR-18)."""
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0019_tuition_invoices"
-down_revision = "0018_class_sessions"
+revision = "0020_tuition_invoices"
+down_revision = "0019_progress_reports"
 branch_labels = None
 depends_on = None
 
