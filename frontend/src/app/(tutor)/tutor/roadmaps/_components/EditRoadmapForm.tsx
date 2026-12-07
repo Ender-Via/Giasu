@@ -17,12 +17,14 @@ const UNSAVED_MESSAGE = "Bạn có thay đổi chưa lưu. Rời trang?";
 
 interface EditRoadmapFormProps {
   roadmap: RoadmapDetail;
+  // Ẩn form khi đang ở tab khác; chỉ ẩn <form>, không ẩn ConfirmDialog rời trang
+  hidden?: boolean;
   onDirtyChange: (isDirty: boolean) => void;
   onSaved: () => void;
 }
 
 // SCR-TUT-08 [4] khi Draft — sửa thông tin FR-16 và kế hoạch tuần FR-17
-export function EditRoadmapForm({ roadmap, onDirtyChange, onSaved }: EditRoadmapFormProps) {
+export function EditRoadmapForm({ roadmap, hidden = false, onDirtyChange, onSaved }: EditRoadmapFormProps) {
   const router = useRouter();
   const updateMutation = useUpdateRoadmap(roadmap.id);
   const form = useForm<RoadmapFormValues>({
@@ -86,7 +88,7 @@ export function EditRoadmapForm({ roadmap, onDirtyChange, onSaved }: EditRoadmap
 
   return (
     <>
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate hidden={hidden} className="space-y-5">
         {updateMutation.isError ? <ApiErrorAlert error={updateMutation.error} /> : null}
 
         <RoadmapFields form={form} disabled={updateMutation.isPending} />
