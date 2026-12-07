@@ -821,9 +821,7 @@ async def test_admin_tra_cuu_bao_cao_va_tin_nhan_hoi_thoai(  # AC-VIOLATION-06
     assert data["reporter"]["phone"]
     assert data["reportedUser"]["email"]
     assert data["reportedUser"]["phone"]
-    assert data["evidences"][0]["url"] == (
-        f"https://storage.test/{ev_path}?expiresIn=3600"
-    )
+    assert data["evidences"][0]["url"] == (f"https://storage.test/{ev_path}?expiresIn=3600")
     assert data["history"]["resolvedCountLast6Months"] == 1
     assert data["suggestedSanction"] == SanctionType.WARNING
     assert len(data["history"]["otherReports"]) == 4
@@ -960,8 +958,9 @@ async def test_admin_yeu_cau_bo_sung_va_bac_bao_cao(  # AC-VIOLATION-07
     ]
 
 
-async def test_admin_ket_luan_che_tai_dung_bac(  # AC-VIOLATION-08
-    client: AsyncClient, db_session: Session, make_account, subjects
+@pytest.mark.parametrize("lock_days", [30, 90])
+async def test_admin_ket_luan_che_tai_dung_bac(  # AC-VIOLATION-08, D23
+    client: AsyncClient, db_session: Session, make_account, subjects, lock_days
 ) -> None:
     admin = make_account(1)
     tutor = make_account(2)
@@ -1029,7 +1028,7 @@ async def test_admin_ket_luan_che_tai_dung_bac(  # AC-VIOLATION-08
     assert r2_admin_detail.status_code == 200
     assert r2_admin_detail.json()["data"]["suggestedSanction"] == SanctionType.WARNING
 
-    # Lần 3: FeatureLock thiếu lockDays / sai biên -> 400, lockDays=30 -> 200.
+    # Lần 3: FeatureLock thiếu lockDays / sai biên -> 400, hai biên 30 và 90 -> 200.
     for bad_payload in (
         {"resolution": "Lần 3", "sanctionType": SanctionType.FEATURE_LOCK},
         {"resolution": "Lần 3", "sanctionType": SanctionType.FEATURE_LOCK, "lockDays": 29},
@@ -1046,9 +1045,9 @@ async def test_admin_ket_luan_che_tai_dung_bac(  # AC-VIOLATION-08
     r3_ok = await client.post(
         f"/api/violation-reports/{report_ids[2]}/resolve",
         json={
-            "resolution": "Khóa tính năng 30 ngày do tái phạm lần 3.",
+            "resolution": f"Khóa tính năng {lock_days} ngày do tái phạm lần 3.",
             "sanctionType": SanctionType.FEATURE_LOCK,
-            "lockDays": 30,
+            "lockDays": lock_days,
         },
         headers=admin.headers,
     )
@@ -1057,7 +1056,7 @@ async def test_admin_ket_luan_che_tai_dung_bac(  # AC-VIOLATION-08
     assert r3_data["sanction"]["type"] == SanctionType.FEATURE_LOCK
     locked_until = datetime.fromisoformat(r3_data["sanction"]["lockedUntilUtc"])
     resolved_at = datetime.fromisoformat(r3_data["resolvedAtUtc"])
-    assert locked_until - resolved_at == timedelta(days=30)
+    assert locked_until - resolved_at == timedelta(days=lock_days)
 
     # Hai bên đều nhận thông báo Violation cho cả 3 lần kết luận.
     assert (
@@ -1474,3 +1473,48 @@ async def test_chi_admin_duoc_xu_ly_va_chi_xu_ly_mot_lan(  # AC-VIOLATION-10
             )
         ).all()
         assert len(logs) == 1
+
+
+async def test_d23_ranh_gioi_180_ngay_chi_dem_bao_cao_da_ket_luan(
+    db_session: Session, make_account, subjects
+) -> None:
+    admin, tutor, parent = make_account(1), make_account(2), make_account(3)
+    now = datetime(2026, 12, 6, 12, tzinfo=timezone.utc)
+    cutoff = now - timedelta(days=180)
+    reports = []
+    for index, (status, resolved_at) in enumerate(
+        (
+            (ViolationReportStatus.RESOLVED, cutoff - timedelta(microseconds=1)),
+            (ViolationReportStatus.RESOLVED, cutoff),
+            (ViolationReportStatus.RESOLVED, cutoff + timedelta(microseconds=1)),
+            (ViolationReportStatus.SUBMITTED, None),
+        )
+    ):
+        application = _seed_application(
+            db_session,
+            tutor_id=tutor.user_id,
+            parent_id=parent.user_id,
+            subject_id=subjects[index].id,
+        )
+        report = ViolationReport(
+            id=uuid4(),
+            reporter_id=parent.user_id,
+            reported_user_id=tutor.user_id,
+            application_id=application.id,
+            category=ViolationCategory.NO_SHOW,
+            description="[TEST] Kiểm tra ranh giới thời hạn.",
+            status=status,
+            resolution="Đã kết luận" if resolved_at else None,
+            handled_by=admin.user_id if resolved_at else None,
+            created_at=cutoff - timedelta(days=1),
+            updated_at=resolved_at or now,
+            resolved_at=resolved_at,
+        )
+        reports.append(report)
+        db_session.add(report)
+        db_session.commit()
+    repository = ViolationReportRepository(db_session)
+    assert repository.count_resolved_since(tutor.user_id, cutoff) == 2
+    assert (
+        repository.count_resolved_since(tutor.user_id, cutoff, exclude_report_id=reports[1].id) == 1
+    )

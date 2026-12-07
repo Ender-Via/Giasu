@@ -348,3 +348,22 @@ async def test_tao_hai_lo_trinh_dong_thoi_chi_luu_mot(db_session, relation):
         futures = [pool.submit(create) for _ in range(2)]
         assert sorted(future.result(timeout=15) for future in futures) == ["Conflict", "Draft"]
     assert len(list(db_session.scalars(select(LearningRoadmap)))) == 1
+
+
+@pytest.mark.parametrize("action", ["approve", "request-changes"])
+async def test_d34_khong_duyet_khi_chua_gui_hoac_da_dong_y(client, relation, action):
+    parent, tutor, add_application = relation
+    roadmap = await create_roadmap(client, tutor, add_application())
+    url = f"{ROADMAPS}/{roadmap['id']}"
+    payload = {"feedback": "Xin đổi lịch học."} if action == "request-changes" else None
+
+    for state in ("Draft", "Active"):
+        if state == "Active":
+            assert (await client.post(f"{url}/submit", headers=tutor.headers)).status_code == 200
+            assert (await client.post(f"{url}/approve", headers=parent.headers)).status_code == 200
+        response = await client.post(f"{url}/{action}", headers=parent.headers, json=payload)
+        assert response.status_code == 409
+        detail = await client.get(url, headers=parent.headers)
+        assert detail.status_code == 200
+        assert detail.json()["data"]["status"] == state
+        assert detail.json()["data"]["parentFeedback"] is None
