@@ -1,36 +1,86 @@
 # Phần đã triển khai
 
-Danh sách những gì đã được kiểm chứng trong nhánh chuyển FastAPI. Tài liệu FR/SCR mô tả thiết kế
-đích; thứ không có ở đây vẫn coi là chưa triển khai.
+Những gì đã có trên `develop` và đã được kiểm chứng, cập nhật theo các PR đã merge tới **PR #36**
+(07/12/2026). Tài liệu FR/SCR mô tả thiết kế đích; thứ không có ở đây vẫn coi là chưa triển khai.
 
-| Mục | Endpoint / thành phần | Đã kiểm chứng | Phạm vi |
+Cột "Thẻ / PR" ghi thẻ trong file kế hoạch và PR đưa phần đó vào `develop`. Cột "Đã kiểm chứng" ghi
+cách kiểm: **pytest** chạy cả SQLite và PostgreSQL 16 đã migrate trong CI; **Postman** là
+`docs/testing/GiaSu.postman_collection.json`; **build** là `npm run lint` + `npm run build`.
+
+## 1. Hạ tầng backend
+
+| Mục | Thành phần | Đã kiểm chứng | Thẻ / PR |
 | :-- | :-- | :-- | :-- |
-| Auth — hồ sơ hiện tại | `GET /api/auth/me` | JWT đúng trả `userId`, `fullName`, `role`; thiếu/sai/hết hạn 401; tài khoản khóa 401 cùng thông báo đăng nhập sai; chưa có hồ sơ nghiệp vụ 404 | pytest local |
-| Auth — frontend | Supabase `signInWithPassword` → Bearer token → `/api/auth/me` | TypeScript, ESLint và Next.js production build thành công | local build |
-| Xác minh token | JWKS của `${SUPABASE_URL}/auth/v1/.well-known/jwks.json` | Kiểm chữ ký, `iss`, `aud`, `exp`, `sub`; test dùng cặp khóa RSA cục bộ, không gọi Supabase thật | pytest local |
-| Schema | `roles`, `users.auth_user_id` | Alembic nâng từ baseline `InitialAuth`, giữ row/hash/token_version cũ, tạo unique index và FK `auth.users.id` | PostgreSQL 16 local |
-| Hạ tầng chung | — | `ApiResponse<T>`, lỗi HTTP theo cùng khuôn, CORS, header `nosniff`/`DENY`, OpenAPI `/docs` | pytest/lint |
-| Phân quyền theo vai trò | dependency `require_roles(...)` | Sai vai trò 403 "Bạn không có quyền thực hiện hành động này." trước khi xét bản ghi; vai trò đọc từ `users.role_id` | pytest |
-| Lỗi validate | handler `RequestValidationError` | 400 giữ đúng câu tiếng Việt của validator trong `errors`; lỗi kiểu/JSON hỏng dùng câu chung | pytest |
-| Schema | `tutors`, `parents`, `subjects` (seed 22 môn), `tutor_profiles`, `tutor_profile_subjects`, `tutor_profile_evidences` | Migration `0003`, `0004` nâng từ `0002` và hạ về được; `tutor_profiles` có `submitted_at`, `reviewed_by`, `reviewed_at`; CHECK chặn tỉnh ngoài D37, học phí lẻ, `Rejected` thiếu lý do, đã duyệt/từ chối thiếu người duyệt | pytest trên DB đã migrate (CI) |
-| Danh mục môn | `GET /api/subjects` | Mọi vai trò; thứ tự theo `id` | S01-07 · pytest |
-| Hồ sơ gia sư | `GET /api/tutor-profiles/mine` · `GET /api/tutor-profiles/{id}` · `POST /api/tutor-profiles` → 201 · `PUT /api/tutor-profiles/{id}` · `POST .../{id}/set-default` · `PUT .../{id}/availability` · `POST .../{id}/submit` | AC-PROFILE-01 … 09 (trừ phần thông báo Admin); chỉ Gia sư; hồ sơ người khác 404; đồng thời đặt mặc định/tạo hồ sơ/gửi duyệt đã thử trên PostgreSQL | S02-05 · pytest SQLite + PostgreSQL |
-| Minh chứng hồ sơ | `POST /api/tutor-profiles/{id}/evidences` (multipart `files`, 1–5 tệp) → 201 · `DELETE .../{id}/evidences/{evidenceId}` | Kiểm magic bytes + đuôi, ≤ 5 MB/tệp (400); quá 5 tệp/hồ sơ, kể cả dồn trong một lượt (409); không giữ khóa DB trong lúc gọi Storage, kiểm lại trạng thái sau khi tải, lỗi thì không lưu bản ghi và dọn tệp; chi tiết hồ sơ trả URL ký 60 phút; body > 26 MB bị chặn 413 kể cả chunked | S02-05 · pytest (Storage giả) |
-| Lưu tệp | `SupabaseFileStorage` (`app/core/file_storage.py`) | Upload, xóa, ký URL hàng loạt qua Storage REST; header `apikey` + `Authorization` như SDK | pytest (không gọi mạng) |
+| Khuôn phản hồi, lỗi | `ApiResponse<T>`, lỗi HTTP cùng khuôn, handler `RequestValidationError` giữ câu tiếng Việt trong `errors`, CORS, header `nosniff`/`DENY`, OpenAPI `/docs` | pytest | PR nền FastAPI |
+| Xác minh token | JWKS của `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`; kiểm chữ ký, `iss`, `aud`, `exp`, `sub` | pytest với cặp khóa RSA cục bộ | PR nền |
+| Phân quyền theo vai trò | dependency `require_roles(...)`: sai vai trò 403 trước khi xét bản ghi | pytest | PR nền |
+| Nhật ký | `AuditLogService` dùng chung, ghi mọi chuyển trạng thái do người dùng làm | pytest | S03-02 · #19 |
+| Thông báo | `NotificationService` + `LoggingEmailSender` (email chỉ ghi log, chưa gửi thật) | pytest | S02-02 · #9 |
+| Lưu tệp | `SupabaseFileStorage`: tải lên, xóa, ký URL hàng loạt qua Storage REST | pytest (Storage giả, không gọi mạng) | S02-05 · #5 |
+| Tác vụ định kỳ | `python -m app.worker`, mỗi tác vụ chạy mỗi giờ: `request-expiry-reminder`, `session-upcoming-reminder`, `session-auto-confirm`, `weekly-progress-report`, `progress-behind-alert`, `tuition-monthly-invoice`, `tuition-overdue-reminder` | pytest (`test_worker_jobs.py`) | S04-01 #19, S08-01 và S08-02 #30, S08-03 #36 |
+| Schema | Migration `0001` … `0020` (tới `0020_tuition_invoices`); CI nâng từ `InitialAuth` lên `head` và kiểm trigger đăng ký | CI PostgreSQL 16 | nhiều PR |
 
-Chưa triển khai trong PR nền này:
+## 2. API theo module
 
-- `POST /api/auth/register` và việc tạo đồng bộ `auth.users` + `users` + `tutors/parents`: thẻ
-  **S01-04** tiếp theo.
-- Không còn `POST /api/auth/login` hay `/logout` ở backend; Supabase Auth đảm nhiệm hai thao tác.
-- Chưa chạy/stamp migration trên DB Supabase dùng chung và chưa xác minh token với project thật vì
-  môi trường làm việc không có cấu hình Supabase.
-- Chưa có code nào ghi `tutors`/`parents`. Cho tới khi đăng ký (FR-01, S01-04) tạo dòng `tutors`
-  cùng `phone`, `POST /api/tutor-profiles` trả 404 "Không tìm thấy tài khoản gia sư." và
-  `GET /api/tutor-profiles/mine` trả danh sách rỗng với mọi gia sư thật.
-- `GET /api/tutor-profiles/{id}` hiện chỉ cho Gia sư xem hồ sơ của mình. Nhánh Admin (xem mọi hồ
-  sơ, kèm khối `tutor`) cùng danh sách, duyệt, từ chối thuộc FR-04 phần Admin (S03-01).
-- Hồ sơ gia sư chưa gửi thông báo cho Admin khi gửi duyệt (AC-PROFILE-07, phần thông báo): chờ
-  dịch vụ thông báo của module NOTI.
-- `SupabaseFileStorage` chưa thử với bucket thật: cần tạo bucket private (mặc định `evidences`)
-  và đặt `SUPABASE_SECRET_KEY` rồi thử tải lên/xem một tệp trên project dùng chung.
+| Module | Endpoint | Đã kiểm chứng | Thẻ / PR |
+| :-- | :-- | :-- | :-- |
+| AUTH | `POST /api/auth/register` (trigger `auth.users` → `users` + `tutors`/`parents`) · `GET /api/auth/me` | AC-AUTH; tài khoản khóa 401, chưa có hồ sơ nghiệp vụ 404 | S01-04 · #8 |
+| Danh mục | `GET /api/subjects` (seed 22 môn) | pytest | S01-07 |
+| PROFILE | `GET /api/tutor-profiles/mine` · `GET/PUT /api/tutor-profiles/{id}` · `POST /api/tutor-profiles` · `POST .../{id}/set-default` · `PUT .../{id}/availability` · `POST .../{id}/submit` · `POST/DELETE .../{id}/evidences` | AC-PROFILE-01 … 09; tệp kiểm magic bytes, ≤ 5 MB, ≤ 5 tệp/hồ sơ, body > 26 MB → 413 | S02-05 · #5 |
+| VERIFY | `POST /api/student-verifications` · `GET .../mine` · `GET /api/student-verifications` · `GET .../{id}` · `POST .../{id}/approve` · `POST .../{id}/reject` | AC-VERIFY | S02-03 · #9 |
+| NOTI | `GET /api/notifications` · `GET .../unread-count` · `POST .../{id}/read` · `POST .../read-all` · `GET/PUT /api/notification-preferences` | AC-NOTI | S02-02 · #9 |
+| ADMIN-REVIEW | `GET /api/tutor-profiles` · `POST /api/tutor-profiles/{id}/approve` · `POST .../reject` · `GET /api/tutor-requests` · `POST /api/tutor-requests/{id}/approve` · `POST .../reject` | AC-ADMIN-REVIEW; Postman | S03-01 · #25 |
+| REQUEST | `GET /api/students/mine` · `POST /api/students` · `PUT /api/students/{id}` · `GET /api/tutor-requests/mine` · `GET/PUT /api/tutor-requests/{id}` · `POST /api/tutor-requests` · `POST .../{id}/close` · `POST .../{id}/extend` (cờ `canExtend`) | AC-REQUEST; hết hạn tin và giờ VN (D33) | S03-03 #10, S04-02 #19 |
+| SEARCH, APPLY | `GET /api/tutor-requests/search` (kèm `matchingScore`, D25) · `GET /api/saved-tutor-requests` · `PUT/DELETE /api/saved-tutor-requests/{requestId}` · `POST /api/tutor-applications` · `GET .../mine` · `GET .../{id}` · `POST .../{id}/withdraw` | pytest (thứ tự xếp hạng, ứng tuyển đồng thời) | #15 |
+| CANDIDATE | `GET /api/tutor-requests/{id}/applications` · `POST /api/tutor-applications/{id}/reject` · `.../invite-trial` · `.../hire` · `.../not-hire` | pytest | S05-03 · #23 |
+| CHAT | `POST /api/conversations` · `GET .../mine` · `GET .../{id}` · `GET/POST .../{id}/messages` (polling) | AC-CHAT | S05-01 · #24 |
+| VIOLATION | `POST /api/violation-reports` (kèm minh chứng) · `GET .../mine` · `GET .../{id}` · `POST .../{id}/supplement` · Admin: `GET /api/violation-reports` · `GET .../{id}/messages` · `POST .../{id}/request-evidence` · `.../resolve` (chế tài D23) · `.../dismiss` | AC-VIOLATION | S05-02 #24, S06-01 #25 |
+| ROADMAP | `POST /api/learning-roadmaps` · `GET .../mine` · `GET/PUT .../{id}` · `POST .../{id}/submit` · `.../approve` · `.../request-changes` · `PUT .../{id}/plan-items/{itemId}/completion` | pytest, chuyển trạng thái D34 | S06-02 · #26 |
+| SESSION | `GET/POST /api/learning-roadmaps/{id}/sessions` · `POST .../sessions/generate` · `POST .../sessions/schedule` · `POST /api/class-sessions/{id}/record` · `.../confirm` · `.../dispute` · `.../cancel` · `.../reschedule-requests` · `POST /api/reschedule-requests/{id}/accept` · `.../reject` | AC-SESSION; khóa dòng khi đổi lịch, sinh lịch 4 tuần khi phụ huynh đồng ý lộ trình | S07-03 · #29 |
+| PROGRESS | `GET/POST /api/learning-roadmaps/{id}/assessments` · `PUT /api/assessments/{id}` · `GET/POST /api/learning-roadmaps/{id}/progress-reports`; báo cáo tuần và cảnh báo lệch tiến độ chạy bằng worker | AC-PROGRESS; lọc ngưỡng trễ ở SQL | S07-01 #28, S08-01 #30 |
+| TUITION | `GET /api/tuition-invoices/mine` · `GET .../{id}` · `POST .../{id}/payments` · `POST .../{id}/confirm-payment`; kỳ học phí tháng và nhắc quá hạn chạy bằng worker | AC-TUITION | S08-03 · #36 |
+
+## 3. Màn hình frontend
+
+| Màn hình | Route | Ghi chú | Thẻ / PR |
+| :-- | :-- | :-- | :-- |
+| SCR-AUTH-01, SCR-AUTH-02 | `/login`, `/register` | Supabase `signInWithPassword` → Bearer token → `/api/auth/me` | S01-04 · #6 |
+| SCR-COM-01, SCR-COM-02 | `/<vai-trò>/notifications`, `.../settings` | Chuông thông báo ở khung trang cho 3 vai trò | S02-02 · #12 |
+| SCR-TUT-01, SCR-TUT-02 | `/tutor/profiles`, `/new`, `/[id]` | | S02-05 · #11 |
+| SCR-TUT-03 | `/tutor/verification` | | S02-03 · #11 |
+| SCR-TUT-04, SCR-TUT-05, SCR-TUT-06 | `/tutor/jobs`, `/tutor/jobs/[id]`, `/tutor/applications` | Tìm tin, tin đã lưu, ứng tuyển | S04-03, S04-04 · #20 |
+| SCR-TUT-07, SCR-TUT-08 | `/tutor/roadmaps`, `/tutor/roadmaps/[id]` | Chỉ tab "Lộ trình & Kế hoạch"; tab buổi học (S08-04) và điểm số (S09-04) chưa có | S07-04 · #35 |
+| SCR-PAR-01 … SCR-PAR-05 | `/parent/students`, `/parent/jobs`, `/parent/jobs/new`, `/[id]/edit`, `/parent/jobs/[id]`, `/parent/candidates/[applicationId]` | Gồm gia hạn tin (FR-35) và tuyển chọn ứng viên (FR-11 … FR-13) | #32 |
+| SCR-COM-03 | `/tutor/chat`, `/parent/chat` | Polling 5 giây | S06-03 · #27 |
+| SCR-COM-04 | `/<vai-trò>/reports`, `/reports/new` (Gia sư, Phụ huynh) | | S06-05 · #27 |
+| SCR-ADM-02, SCR-ADM-03, SCR-ADM-04 | `/admin/tutor-profiles`, `/admin/student-verifications`, `/admin/jobs` | | #18 |
+
+Mọi màn hình trên đều qua build; đã rà responsive 375 px và ba trạng thái cho đăng ký, hồ sơ gia
+sư, xác thực, thông báo (S04-05 · #17). Kiểm tay trên trình duyệt ghi ở mục "Đã test thế nào" của
+từng PR.
+
+## 4. Kiểm thử dùng chung
+
+- pytest: 28 file `test_*.py` trong `backend/tests`, chạy trên SQLite và PostgreSQL 16 đã migrate (#34).
+- Postman: collection và environment dùng chung, có fixture, phủ AUTH, PROFILE, VERIFY, NOTI,
+  REQUEST, ADMIN-REVIEW (#14, #31).
+
+## 5. Chưa có trên `develop`
+
+Backend:
+
+- `POST /api/learning-roadmaps/{id}/end` — kết thúc lộ trình (S09-02).
+- Đánh giá và điểm uy tín (FR-27, FR-28), cờ cảnh báo uy tín (FR-29).
+- `GET /api/admin/dashboard` — thống kê quản trị FR-33 (S10-01).
+- Gửi email thật: `get_email_sender()` vẫn trả `LoggingEmailSender`.
+
+Frontend (route vẫn là khung `UnderConstruction`):
+
+- SCR-ADM-01 `/admin/dashboard` (S11-06, chờ S10-01) và SCR-ADM-05 `/admin/violations`.
+- SCR-PAR-06, SCR-PAR-07 `/parent/roadmaps` và SCR-PAR-08 `/parent/payments`.
+- SCR-TUT-09 `/tutor/tuition`; tab buổi học và tab điểm số của SCR-TUT-08.
+
+Môi trường:
+
+- File này không theo dõi trạng thái DB Supabase dùng chung. Trước khi thử một API trên project
+  thật, hỏi SV1 (quản trị Supabase) DB đã ở revision nào (D11) và bucket `evidences` đã tạo chưa.
