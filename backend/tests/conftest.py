@@ -7,7 +7,7 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import Engine, create_engine, make_url
+from sqlalchemy import Engine, create_engine, event, make_url, text
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -15,7 +15,7 @@ from app.core.config import Settings
 from app.core.file_storage import get_file_storage
 from app.core.security import SupabaseTokenVerifier, get_token_verifier
 from app.db.base import Base
-from app.db.models import Role, User
+from app.db.models import Role, TutorProfile, TutorRequest, User
 from app.db.session import get_db
 from app.main import app
 from tests.fakes import InMemoryFileStorage
@@ -55,7 +55,27 @@ def _test_engine() -> Engine:
 @pytest.fixture
 def db_session() -> Generator[Session, None, None]:
     engine = _test_engine()
-    Base.metadata.create_all(engine)
+    migrated = os.getenv("PYTEST_MIGRATED_SCHEMA") == "1"
+    if migrated:
+        url = engine.url
+        if (
+            url.get_backend_name() != "postgresql"
+            or url.host not in ("localhost", "127.0.0.1", "::1")
+            or url.database != "giasu_migrated_pytest_test"
+        ):
+            raise RuntimeError("Chỉ được dọn database local giasu_migrated_pytest_test.")
+        with engine.begin() as connection:
+            if not connection.execute(
+                text("SELECT to_regclass('public.alembic_version')")
+            ).scalar():
+                raise RuntimeError("Database test chưa chạy migration.")
+            tables = [table.name for table in Base.metadata.sorted_tables]
+            names = ", ".join('public."' + name + '"' for name in tables)
+            connection.exec_driver_sql(
+                "TRUNCATE " + names + ", auth.users RESTART IDENTITY CASCADE"
+            )
+    else:
+        Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     with factory() as session:
         session.add_all(
@@ -66,8 +86,43 @@ def db_session() -> Generator[Session, None, None]:
             ]
         )
         session.commit()
+        if migrated:
+            admin_id = uuid4()
+            session.add(
+                User(
+                    id=admin_id,
+                    role_id=1,
+                    full_name="[TEST] Admin fixture",
+                    login_identifier=f"fixture.{admin_id}@example.com",
+                    is_active=True,
+                    token_version=0,
+                    created_at=datetime.now(timezone.utc),
+                )
+            )
+            session.commit()
+
+            @event.listens_for(session, "before_flush")
+            def prepare_migrated_data(current, _context, _instances):
+                for obj in current.new:
+                    if isinstance(obj, User) and obj.auth_user_id:
+                        current.connection().execute(
+                            text("INSERT INTO auth.users (id) VALUES (:id) ON CONFLICT DO NOTHING"),
+                            {"id": obj.auth_user_id},
+                        )
+                    if isinstance(obj, (TutorProfile, TutorRequest)):
+                        if obj.status in ("Approved", "Rejected", "Recruiting", "Hired", "Closed"):
+                            obj.reviewed_by = obj.reviewed_by or admin_id
+                            obj.reviewed_at = obj.reviewed_at or datetime.now(timezone.utc)
+                        if (
+                            isinstance(obj, TutorRequest)
+                            and obj.status == "Recruiting"
+                            and not obj.expires_at
+                        ):
+                            obj.expires_at = datetime.now(timezone.utc) + timedelta(days=30)
+
         yield session
-    Base.metadata.drop_all(engine)
+    if not migrated:
+        Base.metadata.drop_all(engine)
     engine.dispose()
 
 
