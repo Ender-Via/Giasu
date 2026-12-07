@@ -37,6 +37,11 @@ export function RoadmapCard({ roadmap }: { roadmap: RoadmapListItem }) {
       </div>
 
       <div className="flex flex-wrap justify-end gap-2">
+        {roadmap.status === "Active" ? (
+          <Link href={`/tutor/roadmaps/${roadmap.id}?tab=sessions`} className={LINK_CLASS}>
+            Buổi học
+          </Link>
+        ) : null}
         <Link href={`/tutor/roadmaps/${roadmap.id}`} className={LINK_CLASS}>
           Xem chi tiết
         </Link>

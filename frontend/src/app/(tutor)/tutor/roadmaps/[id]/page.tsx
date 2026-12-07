@@ -20,6 +20,7 @@ import type { RoadmapDetail } from "@/types/learning-roadmap";
 import { EditRoadmapForm } from "../_components/EditRoadmapForm";
 import { RoadmapHeader } from "../_components/RoadmapHeader";
 import { RoadmapPlanView } from "../_components/RoadmapPlanView";
+import { SessionsTab } from "../_components/SessionsTab";
 import { useRoadmapDetail, useSubmitRoadmap } from "../_lib/learning-roadmaps-api";
 
 type DetailTab = "plan" | "sessions" | "progress";
@@ -34,7 +35,7 @@ function parseTab(raw: string | null): DetailTab {
   return TABS.find((tab) => tab.value === raw)?.value ?? "plan";
 }
 
-// SCR-TUT-08 — Chi tiết lộ trình (FR-15, FR-16, FR-17). useSearchParams cần Suspense để dựng tĩnh.
+// SCR-TUT-08 — Chi tiết lộ trình (FR-15 – FR-18, FR-20). useSearchParams cần Suspense để dựng tĩnh.
 export default function TutorRoadmapDetailPage() {
   return (
     <Suspense fallback={<LoadingSpinner label="Đang tải lộ trình học..." />}>
@@ -212,27 +213,28 @@ function RoadmapDetailBody({ roadmap, tab }: { roadmap: RoadmapDetail; tab: Deta
           onSaved={() => showSuccess("Đã lưu thay đổi lộ trình.")}
         />
       ) : null}
-      {tab === "plan" ? (
-        isDraft ? null : <RoadmapPlanView roadmap={roadmap} onError={showError} />
-      ) : (
-        // [5], [6] làm ở S08-04 và S09-04
+      {tab === "plan" && !isDraft ? <RoadmapPlanView roadmap={roadmap} onError={showError} /> : null}
+
+      {/* [5] Buổi học & Đổi lịch (S08-04) */}
+      {tab === "sessions" ? <SessionsTab roadmap={roadmap} onSuccess={showSuccess} /> : null}
+
+      {/* [6] Điểm số & Tiến độ: làm ở S09-04 */}
+      {tab === "progress" ? (
         <div className="space-y-3">
           {roadmap.status !== "Active" ? (
             <div
               role="note"
               className="rounded-2xl border border-slate-200 bg-surface-container-low p-4 text-sm text-on-surface-variant"
             >
-              {tab === "sessions"
-                ? "Lộ trình cần được phụ huynh đồng ý trước khi lên lịch hoặc ghi nhận buổi học."
-                : "Lộ trình cần được phụ huynh đồng ý trước khi nhập điểm hoặc tạo báo cáo tiến độ."}
+              Lộ trình cần được phụ huynh đồng ý trước khi nhập điểm hoặc tạo báo cáo tiến độ.
             </div>
           ) : null}
           <EmptyState
-            title={tab === "sessions" ? "Chưa có buổi học nào." : "Chưa có bài kiểm tra nào."}
+            title="Chưa có bài kiểm tra nào."
             message="Phần này sẽ có trong bản cập nhật tiếp theo."
           />
         </div>
-      )}
+      ) : null}
 
       <ConfirmDialog
         isOpen={isSubmitConfirmOpen}
