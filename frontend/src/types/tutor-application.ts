@@ -64,13 +64,18 @@ export interface ApplicationDetail extends ApplicationItem {
   introduction: string;
 }
 
+// Một dòng của GET /api/tutor-applications/mine: kèm lộ trình đã lập từ phiếu Hired (FR-15)
+export interface ApplicationListItem extends ApplicationItem {
+  roadmapId: string | null;
+}
+
 // GET /api/tutor-applications/mine
 export interface ApplicationPage {
   page: number;
   pageSize: number;
   totalCount: number;
   openCount: number;
-  items: ApplicationItem[];
+  items: ApplicationListItem[];
 }
 
 // POST /api/conversations (FR-14, S05-01): 201 khi tạo mới, 200 khi hội thoại đã có
