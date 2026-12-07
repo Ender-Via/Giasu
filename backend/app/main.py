@@ -15,6 +15,7 @@ from app.api.errors import register_service_error_handlers
 from app.api.learning_roadmaps import router as learning_roadmaps_router
 from app.api.notifications import router as notifications_router
 from app.api.parent_candidates import router as parent_candidates_router
+from app.api.progress_reports import router as progress_reports_router
 from app.api.recruitment import router as recruitment_router
 from app.api.student_verifications import router as student_verifications_router
 from app.api.subjects import router as subjects_router
@@ -104,6 +105,7 @@ def create_app() -> FastAPI:
     application.include_router(learning_roadmaps_router)
     application.include_router(class_sessions_router)
     application.include_router(assessments_router)
+    application.include_router(progress_reports_router)
     application.include_router(parent_candidates_router)
     application.include_router(student_verifications_router)
     application.include_router(subjects_router)

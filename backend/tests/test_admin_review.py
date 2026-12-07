@@ -70,7 +70,12 @@ async def _create_pending_profile(
 
 
 async def _create_pending_request(
-    client: AsyncClient, parent_account, student_id: UUID, subject_id: int
+    client: AsyncClient,
+    parent_account,
+    student_id: UUID,
+    subject_id: int,
+    *,
+    requirements: str = "Sinh viên năm 3 trở lên, dạy tối thứ 3 và thứ 6.",
 ) -> dict:
     response = await client.post(
         "/api/tutor-requests",
@@ -87,7 +92,7 @@ async def _create_pending_request(
             "sessionsPerWeek": 2,
             "minFee": 150_000,
             "maxFee": 250_000,
-            "requirements": "Sinh viên năm 3 trở lên, dạy tối thứ 3 và thứ 6.",
+            "requirements": requirements,
         },
     )
     assert response.status_code == 201
@@ -388,42 +393,103 @@ async def test_admin_danh_sach_va_duyet_tin_tim_gia_su(  # AC-ADMIN-REVIEW-05, D
     )
 
 
-async def test_admin_tu_choi_tin_va_xung_dot_trang_thai(  # AC-ADMIN-REVIEW-06, BR-05, BR-06
+async def test_admin_tu_choi_tin_yeu_cau_phi_va_kiem_ly_do(  # AC-ADMIN-REVIEW-06, BR-05, BR-06
     client: AsyncClient, db_session: Session, make_account, make_parent_and_student, subjects
 ) -> None:
     admin = make_account(1)
     parent_account, student = make_parent_and_student()
-    req = await _create_pending_request(client, parent_account, student.id, subjects[0].id)
+    req = await _create_pending_request(
+        client,
+        parent_account,
+        student.id,
+        subjects[0].id,
+        requirements="Chuyển 200k phí nhận lớp qua Zalo.",
+    )
+    assert req["status"] == TutorRequestStatus.PENDING_REVIEW
+    path = f"/api/tutor-requests/{req['id']}"
 
-    empty = await client.post(
-        f"/api/tutor-requests/{req['id']}/reject", json={"reason": "  "}, headers=admin.headers
-    )
-    too_long = await client.post(
-        f"/api/tutor-requests/{req['id']}/reject",
-        json={"reason": "x" * 501},
-        headers=admin.headers,
-    )
-    assert (empty.status_code, too_long.status_code) == (400, 400)
+    for body in ({}, {"reason": "  "}, {"reason": "x" * 501}):
+        invalid = await client.post(f"{path}/reject", json=body, headers=admin.headers)
+        assert invalid.status_code == 400, invalid.text
+        pending = await client.get(path, headers=admin.headers)
+        assert pending.status_code == 200, pending.text
+        assert pending.json()["data"]["status"] == TutorRequestStatus.PENDING_REVIEW
+        assert pending.json()["data"]["rejectReason"] is None
 
-    rejected = await client.post(
-        f"/api/tutor-requests/{req['id']}/reject",
-        json={"reason": "Tin yêu cầu phí nhận lớp, vi phạm quy chế."},
-        headers=admin.headers,
-    )
-    assert rejected.status_code == 200
+    parent_notices = select(Notification).where(Notification.recipient_id == parent_account.user_id)
+    assert list(db_session.scalars(parent_notices)) == []
+
+    reason = "Tin yêu cầu phí nhận lớp, vi phạm quy chế.".ljust(500, "x")
+    rejected = await client.post(f"{path}/reject", json={"reason": reason}, headers=admin.headers)
+    assert rejected.status_code == 200, rejected.text
     assert rejected.json()["data"]["status"] == TutorRequestStatus.REJECTED
-    assert rejected.json()["data"]["rejectReason"] == "Tin yêu cầu phí nhận lớp, vi phạm quy chế."
+    assert rejected.json()["data"]["rejectReason"] == reason
     assert rejected.json()["data"]["expiresAtUtc"] is None
+    assert [notice.type for notice in db_session.scalars(parent_notices)] == [
+        NotificationType.MODERATION_RESULT
+    ]
 
-    approve_rejected = await client.post(
-        f"/api/tutor-requests/{req['id']}/approve", headers=admin.headers
-    )
+    tutor = make_account(2)
+    search = await client.get("/api/tutor-requests/search", headers=tutor.headers)
+    assert search.status_code == 200, search.text
+    assert req["id"] not in {item["id"] for item in search.json()["data"]["items"]}
+
     not_found = await client.post(
         f"/api/tutor-requests/{uuid4()}/reject",
         json={"reason": "Không tồn tại"},
         headers=admin.headers,
     )
-    assert (approve_rejected.status_code, not_found.status_code) == (409, 404)
+    assert not_found.status_code == 404, not_found.text
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        TutorRequestStatus.RECRUITING,
+        TutorRequestStatus.REJECTED,
+        TutorRequestStatus.HIRED,
+        TutorRequestStatus.CLOSED,
+    ],
+)
+async def test_admin_khong_duyet_hoac_tu_choi_tin_ngoai_hang_cho(  # FR-06
+    client: AsyncClient,
+    db_session: Session,
+    make_account,
+    make_parent_and_student,
+    subjects,
+    status: str,
+) -> None:
+    admin = make_account(1)
+    parent_account, student = make_parent_and_student()
+    request = await _create_pending_request(client, parent_account, student.id, subjects[0].id)
+    request_id = UUID(request["id"])
+    row = db_session.get(TutorRequest, request_id)
+    assert row is not None
+    row.status = status
+    if status == TutorRequestStatus.REJECTED:
+        row.reject_reason = "Lý do từ chối đã lưu."
+    db_session.commit()
+
+    path = f"/api/tutor-requests/{request_id}"
+    original = await client.get(path, headers=admin.headers)
+    assert original.status_code == 200, original.text
+    assert original.json()["data"]["status"] == status
+    log_query = select(AuditLog.id).where(AuditLog.entity_id == request_id)
+    existing_logs = set(db_session.scalars(log_query))
+
+    approve = await client.post(f"{path}/approve", headers=admin.headers)
+    reject = await client.post(
+        f"{path}/reject", json={"reason": "Lý do từ chối mới."}, headers=admin.headers
+    )
+
+    assert approve.status_code == 409, approve.text
+    assert reject.status_code == 409, reject.text
+    current = await client.get(path, headers=admin.headers)
+    assert current.status_code == 200, current.text
+    assert current.json()["data"] == original.json()["data"]
+    assert set(db_session.scalars(log_query)) == existing_logs
+    notices = select(Notification.id).where(Notification.recipient_id == parent_account.user_id)
+    assert list(db_session.scalars(notices)) == []
 
 
 async def test_chi_admin_duyet_va_admin_khong_sua_dong(  # AC-ADMIN-REVIEW-07, BR-SCOPE-04

@@ -8,7 +8,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.core.clock import utc_now
+from app.core.clock import as_utc_or_none, utc_now
 from app.core.constants import NotificationType
 from app.core.email_sender import LoggingEmailSender
 from app.db.models import (
@@ -193,8 +193,10 @@ async def test_ac_request_11_nhac_tin_den_han_dung_mot_lan(  # AC-REQUEST-11, FR
         force=True,
     )
 
-    assert [r.processed for r in first_run] == [1]
-    assert [r.processed for r in second_run] == [0]
+    assert {r.name: r.processed for r in first_run}["request-expiry-reminder"] == 1
+    assert all(r.succeeded for r in first_run)
+    assert {r.name: r.processed for r in second_run}["request-expiry-reminder"] == 0
+    assert all(r.succeeded and r.processed == 0 for r in second_run)
 
     db_session.expire_all()
     refreshed_t1 = db_session.get(TutorRequest, t1.id)
@@ -475,8 +477,8 @@ async def test_ac_request_13_gia_han_sai_trang_thai_va_ngoai_pham_vi(  # AC-REQU
 
     db_session.expire_all()
     assert db_session.get(TutorRequest, row1.id).expires_at is None  # type: ignore[union-attr]
-    assert db_session.get(TutorRequest, row2.id).expires_at.replace(tzinfo=timezone.utc) == past  # type: ignore[union-attr]
-    assert db_session.get(TutorRequest, row3.id).expires_at.replace(tzinfo=timezone.utc) == past  # type: ignore[union-attr]
+    assert as_utc_or_none(db_session.get(TutorRequest, row2.id).expires_at) == past  # type: ignore[union-attr]
+    assert as_utc_or_none(db_session.get(TutorRequest, row3.id).expires_at) == past  # type: ignore[union-attr]
 
 
 async def test_dieu_chinh_tin_va_admin_duyet_lai_dat_lai_moc_nhac(  # FR-35, D33
@@ -485,6 +487,7 @@ async def test_dieu_chinh_tin_va_admin_duyet_lai_dat_lai_moc_nhac(  # FR-35, D33
     add_account,
     parent,
     request_body: dict,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     admin = add_account(1)
     created = await _create_request(client, parent, request_body)
@@ -515,12 +518,15 @@ async def test_dieu_chinh_tin_va_admin_duyet_lai_dat_lai_moc_nhac(  # FR-35, D33
     # Giả lập còn sót mốc nhắc cũ ở DB rồi Admin duyệt lại -> vẫn phải xóa expiry_reminded_at.
     refreshed.expiry_reminded_at = past
     db_session.commit()
+    reapproved_at = datetime(2026, 12, 2, 3, tzinfo=timezone.utc)
+    monkeypatch.setattr("app.services.admin_review.utc_now", lambda: reapproved_at)
     approved = await client.post(f"{REQUESTS}/{request.id}/approve", headers=admin[1])
     assert approved.status_code == 200
     db_session.expire_all()
     after_approve = db_session.get(TutorRequest, request.id)
     assert after_approve is not None
     assert after_approve.status == "Recruiting"
+    assert as_utc_or_none(after_approve.expires_at) == reapproved_at + timedelta(days=30)
     assert after_approve.expiry_reminded_at is None
 
 

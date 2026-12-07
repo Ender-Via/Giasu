@@ -151,6 +151,40 @@ async def test_mo_hoi_thoai_theo_trang_thai_phieu(  # AC-CHAT-01
     assert res_p3.json()["message"] == "Phiếu đã kết thúc, không mở được hội thoại."
 
 
+@pytest.mark.parametrize(
+    "status", [TutorApplicationStatus.TRIAL_INVITED, TutorApplicationStatus.HIRED]
+)
+async def test_mo_hoi_thoai_khi_moi_day_thu_hoac_da_nhan(  # D26
+    client: AsyncClient, db_session: Session, make_account, subjects, status
+) -> None:
+    tutor = make_account(2)
+    parent = make_account(3)
+    application = _seed_application(
+        db_session,
+        tutor_id=tutor.user_id,
+        parent_id=parent.user_id,
+        subject_id=subjects[0].id,
+        status=status,
+    )
+
+    opened = await client.post(
+        "/api/conversations", json={"applicationId": str(application.id)}, headers=tutor.headers
+    )
+    assert opened.status_code == 201, opened.text
+    conversation_id = opened.json()["data"]["id"]
+
+    reopened = await client.post(
+        "/api/conversations", json={"applicationId": str(application.id)}, headers=parent.headers
+    )
+    assert reopened.status_code == 200, reopened.text
+    assert reopened.json()["data"]["id"] == conversation_id
+
+    detail = await client.get(f"/api/conversations/{conversation_id}", headers=tutor.headers)
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["data"]["applicationStatus"] == status
+    assert detail.json()["data"]["canSend"] is True
+
+
 async def test_gui_nhan_tin_nhan_va_sap_xep_hoi_thoai(  # AC-CHAT-02
     client: AsyncClient, db_session: Session, make_account, subjects
 ) -> None:
