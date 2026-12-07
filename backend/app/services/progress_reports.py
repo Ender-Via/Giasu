@@ -1,4 +1,3 @@
-from collections import defaultdict
 from collections.abc import Sequence
 from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -152,7 +151,7 @@ class ProgressReportService:
         roadmap_id: UUID,
         body: ProgressReportCreateRequest,
     ) -> ProgressReportItemResponse:
-        roadmap = self.repository.get_roadmap_for_tutor(roadmap_id, tutor_id)
+        roadmap = self.repository.get_roadmap_for_tutor(roadmap_id, tutor_id, for_update=True)
         if roadmap is None:
             raise NotFoundError(ROADMAP_NOT_FOUND)
         if roadmap.status != "Active":
@@ -195,11 +194,12 @@ class ProgressReportService:
         if batch_size < 1:
             raise ValueError("batch_size phải lớn hơn 0.")
 
+        # Chốt mốc thời gian và kỳ tuần một lần cho toàn bộ lượt chạy để các batch đồng nhất.
+        now = utc_now()
+        today_vn = now.astimezone(VIETNAM_TIMEZONE).date()
+        period_start, period_end = latest_closed_weekly_period(now)
         created_count = 0
         while True:
-            now = utc_now()
-            today_vn = now.astimezone(VIETNAM_TIMEZONE).date()
-            period_start, period_end = latest_closed_weekly_period(now)
             roadmaps = self.repository.lock_roadmaps_due_weekly_report(
                 period_start=period_start,
                 period_end=period_end,
@@ -255,37 +255,21 @@ class ProgressReportService:
 
         now = utc_now()
         today_vn = now.astimezone(VIETNAM_TIMEZONE).date()
-        # Tuần nhỏ nhất là week_number = 1 -> ngưỡng sớm nhất là start_date + 21 ngày.
-        max_start_date = today_vn - timedelta(days=7 + BEHIND_DAYS_OFFSET)
-        candidate_rows = self.repository.list_unalerted_active_plan_rows(
-            max_start_date=max_start_date
-        )
-
-        overdue_by_roadmap: dict[UUID, list[UUID]] = defaultdict(list)
-        for roadmap_id, start_date, item_id, week_number in candidate_rows:
-            threshold_date = start_date + timedelta(days=week_number * 7 + BEHIND_DAYS_OFFSET)
-            if today_vn >= threshold_date:
-                overdue_by_roadmap[roadmap_id].append(item_id)
-
-        if not overdue_by_roadmap:
-            return 0
-
         alerted_roadmaps = 0
-        roadmap_ids = list(overdue_by_roadmap.keys())
-        for start_idx in range(0, len(roadmap_ids), batch_size):
-            batch_ids = roadmap_ids[start_idx : start_idx + batch_size]
-            locked_roadmaps = self.repository.lock_active_roadmaps_by_ids(batch_ids)
+        while True:
+            locked_roadmaps = self.repository.lock_roadmaps_due_behind_alert(
+                today_vn=today_vn,
+                limit=batch_size,
+            )
             if not locked_roadmaps:
-                self.repository.rollback()
-                continue
+                break
 
             payloads: list[NotificationPayload] = []
             batch_alerted = 0
             for roadmap in locked_roadmaps:
-                item_ids = overdue_by_roadmap.get(roadmap.id, [])
-                alerted_weeks = self.repository.mark_plan_items_behind_alerted(
-                    roadmap.id,
-                    item_ids,
+                alerted_weeks = self.repository.mark_overdue_plan_items_behind_alerted(
+                    roadmap,
+                    today_vn=today_vn,
                     now=now,
                 )
                 if not alerted_weeks:
@@ -320,6 +304,9 @@ class ProgressReportService:
             self.repository.commit()
             self.notifications.dispatch_emails(pending_emails)
             alerted_roadmaps += batch_alerted
+
+            if len(locked_roadmaps) < batch_size or batch_alerted == 0:
+                break
 
         return alerted_roadmaps
 

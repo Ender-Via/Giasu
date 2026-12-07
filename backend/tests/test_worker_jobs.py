@@ -1,4 +1,7 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
@@ -14,11 +17,14 @@ from app.db.models import (
     Notification,
     ProgressReport,
     RoadmapPlanItem,
+    TutorProfile,
     TutorRequest,
 )
 from app.repositories.notifications import NotificationRepository
+from app.repositories.progress_reports import ProgressReportRepository
 from app.repositories.session_jobs import SessionJobRepository
 from app.services.notifications import NotificationService
+from app.services.progress_reports import ProgressReportService
 from app.services.session_jobs import SessionJobService
 from app.worker.jobs import PeriodicJob, build_default_jobs
 from app.worker.runner import main, run_due_jobs
@@ -425,3 +431,260 @@ async def test_ac_worker_02_chay_lap_once_khong_tao_trung(  # AC-WORKER-02, D15,
         "weekly-progress-report",
         "progress-behind-alert",
     ]
+
+
+async def test_worker_xu_ly_nhieu_batch_va_chan_insert_auto_trung(  # FR-22, FR-23, NFR-03
+    db_session: Session,
+    tutor,
+    other_tutor,
+    profile_factory,
+    requests_factory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sunday_night = datetime(2026, 12, 6, 20, 30, tzinfo=VIETNAM_TIMEZONE).astimezone(timezone.utc)
+    monkeypatch.setattr("app.services.session_jobs.utc_now", lambda: sunday_night)
+    monkeypatch.setattr("app.services.progress_reports.utc_now", lambda: sunday_night)
+
+    r1, _ = _seed_roadmap(
+        db_session,
+        tutor=tutor,
+        profile_factory=profile_factory,
+        requests_factory=requests_factory,
+        status="Active",
+        start_date=date(2026, 11, 2),
+    )
+    r2, _ = _seed_roadmap(
+        db_session,
+        tutor=other_tutor,
+        profile_factory=profile_factory,
+        requests_factory=requests_factory,
+        status="Active",
+        start_date=date(2026, 11, 2),
+    )
+    # Lộ trình r3 có tuần 3 mới kết thúc 14 ngày (chưa đủ mốc >= 2 tuần) -> không bị chọn cảnh báo.
+    r3_req = requests_factory[1](status="Hired")
+    tutor_profile = db_session.scalar(
+        select(TutorProfile).where(TutorProfile.tutor_id == tutor.user_id)
+    )
+    assert tutor_profile is not None
+    r3_app = seed_application(db_session, tutor_profile, r3_req, "Hired")
+    r3 = LearningRoadmap(
+        id=uuid4(),
+        application_id=r3_app.id,
+        tutor_id=tutor.user_id,
+        parent_id=r1.parent_id,
+        student_id=r3_req.student_id,
+        subject_id=r3_req.subject_id,
+        goal="Đạt 8.5 điểm Toán học kỳ 1.",
+        schedule_slots=[{"dayOfWeek": 2, "startTime": "19:00", "endTime": "20:30"}],
+        schedule_note=None,
+        fee_per_session=200_000,
+        start_date=date(2026, 11, 2),
+        end_date=None,
+        status="Active",
+        parent_feedback=None,
+        submitted_at=sunday_night - timedelta(days=30),
+        approved_at=sunday_night - timedelta(days=30),
+        created_at=sunday_night - timedelta(days=30),
+        updated_at=sunday_night - timedelta(days=30),
+    )
+    db_session.add(r3)
+    db_session.flush()
+
+    db_session.add_all(
+        [
+            RoadmapPlanItem(
+                id=uuid4(),
+                roadmap_id=r1.id,
+                week_number=1,
+                planned_content="Tuần 1 quá hạn.",
+                planned_sessions=2,
+                is_done=False,
+            ),
+            RoadmapPlanItem(
+                id=uuid4(),
+                roadmap_id=r2.id,
+                week_number=1,
+                planned_content="Tuần 1 quá hạn.",
+                planned_sessions=2,
+                is_done=False,
+            ),
+            RoadmapPlanItem(
+                id=uuid4(),
+                roadmap_id=r3.id,
+                week_number=3,
+                planned_content="Tuần 3 chưa đủ 15 ngày sau kết thúc.",
+                planned_sessions=2,
+                is_done=False,
+            ),
+            ClassSession(
+                id=uuid4(),
+                roadmap_id=r1.id,
+                scheduled_start_at=sunday_night + timedelta(hours=4),
+                scheduled_end_at=sunday_night + timedelta(hours=5),
+                status="Scheduled",
+                created_at=sunday_night,
+                updated_at=sunday_night,
+            ),
+            ClassSession(
+                id=uuid4(),
+                roadmap_id=r2.id,
+                scheduled_start_at=sunday_night + timedelta(hours=5),
+                scheduled_end_at=sunday_night + timedelta(hours=6),
+                status="Scheduled",
+                created_at=sunday_night,
+                updated_at=sunday_night,
+            ),
+            ClassSession(
+                id=uuid4(),
+                roadmap_id=r1.id,
+                scheduled_start_at=sunday_night - timedelta(hours=52),
+                scheduled_end_at=sunday_night - timedelta(hours=50),
+                status="PendingConfirm",
+                taught_content="Nội dung buổi 1.",
+                understanding_level=4,
+                recorded_at=sunday_night - timedelta(hours=49),
+                created_at=sunday_night - timedelta(days=3),
+                updated_at=sunday_night - timedelta(hours=49),
+            ),
+            ClassSession(
+                id=uuid4(),
+                roadmap_id=r2.id,
+                scheduled_start_at=sunday_night - timedelta(hours=54),
+                scheduled_end_at=sunday_night - timedelta(hours=52),
+                status="PendingConfirm",
+                taught_content="Nội dung buổi 2.",
+                understanding_level=5,
+                recorded_at=sunday_night - timedelta(hours=49),
+                created_at=sunday_night - timedelta(days=3),
+                updated_at=sunday_night - timedelta(hours=49),
+            ),
+        ]
+    )
+    db_session.commit()
+
+    session_jobs = SessionJobService(
+        SessionJobRepository(db_session),
+        NotificationService(NotificationRepository(db_session), LoggingEmailSender()),
+    )
+    progress_repo = ProgressReportRepository(db_session)
+    progress_service = ProgressReportService(
+        progress_repo,
+        NotificationService(NotificationRepository(db_session), LoggingEmailSender()),
+    )
+
+    assert session_jobs.remind_upcoming_sessions(batch_size=1) == 2
+    assert session_jobs.auto_confirm_sessions(batch_size=1) == 2
+    assert progress_service.generate_weekly_reports(batch_size=1) == 3
+    assert progress_service.alert_behind_roadmaps(batch_size=1) == 2
+
+    # Kiểm nhánh try_insert_auto_report gặp trùng ux_progress_reports_auto_period -> trả False.
+    duplicate = ProgressReport(
+        id=uuid4(),
+        roadmap_id=r1.id,
+        period_start=date(2026, 11, 30),
+        period_end=date(2026, 12, 6),
+        sessions_completed=0,
+        plan_completion_percent=Decimal("0.0"),
+        average_score=None,
+        is_behind_schedule=True,
+        tutor_comment=None,
+        is_auto=True,
+        generated_at=sunday_night,
+    )
+    assert progress_repo.try_insert_auto_report(duplicate) is False
+
+
+async def test_worker_dong_thoi_postgresql_khong_gui_trung(  # NFR-03, D15, D27, D35
+    db_session: Session, tutor, profile_factory, requests_factory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if db_session.bind.dialect.name != "postgresql":
+        pytest.skip("Cần PostgreSQL để kiểm khóa hàng khi 4 job mới chạy đồng thời.")
+
+    sunday_night = datetime(2026, 12, 6, 20, 30, tzinfo=VIETNAM_TIMEZONE).astimezone(timezone.utc)
+    monkeypatch.setattr("app.services.session_jobs.utc_now", lambda: sunday_night)
+    monkeypatch.setattr("app.services.progress_reports.utc_now", lambda: sunday_night)
+
+    roadmap, _ = _seed_roadmap(
+        db_session,
+        tutor=tutor,
+        profile_factory=profile_factory,
+        requests_factory=requests_factory,
+        status="Active",
+        start_date=date(2026, 11, 2),
+    )
+    db_session.add_all(
+        [
+            RoadmapPlanItem(
+                id=uuid4(),
+                roadmap_id=roadmap.id,
+                week_number=1,
+                planned_content="Tuần 1 quá hạn.",
+                planned_sessions=2,
+                is_done=False,
+            ),
+            ClassSession(
+                id=uuid4(),
+                roadmap_id=roadmap.id,
+                scheduled_start_at=sunday_night + timedelta(hours=10),
+                scheduled_end_at=sunday_night + timedelta(hours=11, minutes=30),
+                status="Scheduled",
+                created_at=sunday_night,
+                updated_at=sunday_night,
+            ),
+            ClassSession(
+                id=uuid4(),
+                roadmap_id=roadmap.id,
+                scheduled_start_at=sunday_night - timedelta(hours=52),
+                scheduled_end_at=sunday_night - timedelta(hours=50),
+                status="PendingConfirm",
+                taught_content="Nội dung buổi đã quá 48h.",
+                understanding_level=5,
+                recorded_at=sunday_night - timedelta(hours=49),
+                created_at=sunday_night - timedelta(days=3),
+                updated_at=sunday_night - timedelta(hours=49),
+            ),
+        ]
+    )
+    db_session.commit()
+
+    def run_concurrent(call_fn) -> list[int]:
+        barrier = Barrier(2, timeout=5)
+
+        def worker() -> int:
+            with Session(db_session.bind, autoflush=False, expire_on_commit=False) as session:
+                barrier.wait()
+                return call_fn(session)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(worker) for _ in range(2)]
+            return sorted(f.result(timeout=10) for f in futures)
+
+    assert run_concurrent(
+        lambda db: SessionJobService(
+            SessionJobRepository(db),
+            NotificationService(NotificationRepository(db), LoggingEmailSender()),
+        ).remind_upcoming_sessions()
+    ) == [0, 1]
+    assert run_concurrent(
+        lambda db: SessionJobService(
+            SessionJobRepository(db),
+            NotificationService(NotificationRepository(db), LoggingEmailSender()),
+        ).auto_confirm_sessions()
+    ) == [0, 1]
+    assert run_concurrent(
+        lambda db: ProgressReportService(
+            ProgressReportRepository(db),
+            NotificationService(NotificationRepository(db), LoggingEmailSender()),
+        ).generate_weekly_reports()
+    ) == [0, 1]
+    assert run_concurrent(
+        lambda db: ProgressReportService(
+            ProgressReportRepository(db),
+            NotificationService(NotificationRepository(db), LoggingEmailSender()),
+        ).alert_behind_roadmaps()
+    ) == [0, 1]
+
+    assert len(list(db_session.scalars(select(ProgressReport.id)))) == 1
+    # 2 (upcoming) + 2 (auto-confirm) + 1 (weekly report) + 2 (behind alert) = 7
+    assert len(list(db_session.scalars(select(Notification.id)))) == 7

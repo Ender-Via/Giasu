@@ -25,8 +25,10 @@ FIELD_MESSAGES = {
 def _parse_tutor_comment(value: object) -> str | None:
     if value is None:
         return None
-    if not isinstance(value, str) or "\x00" in value:
-        raise ValueError("Nhận xét (tutorComment) tối đa 1000 ký tự.")
+    if not isinstance(value, str):
+        raise ValueError("Nhận xét (tutorComment) phải là chuỗi ký tự.")
+    if "\x00" in value:
+        raise ValueError("Nhận xét (tutorComment) chứa ký tự không hợp lệ.")
     cleaned = unicodedata.normalize("NFC", value).strip()
     if not cleaned:
         return None

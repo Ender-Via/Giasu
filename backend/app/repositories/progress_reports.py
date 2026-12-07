@@ -1,14 +1,41 @@
-from collections.abc import Sequence
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
+from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, exists, func, or_, select, update
+from sqlalchemy import Date, and_, exists, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.clock import VIETNAM_TIMEZONE
 from app.db.models import Assessment, ClassSession, LearningRoadmap, ProgressReport, RoadmapPlanItem
+
+
+class _AddDays(ColumnElement[date]):
+    """Biểu thức cộng số ngày vào cột Date tương thích cả PostgreSQL và SQLite."""
+
+    type = Date()
+    inherit_cache = True
+
+    def __init__(self, base_date: ColumnElement[date], days: ColumnElement[int]) -> None:
+        self.base_date = base_date
+        self.days = days
+
+
+@compiles(_AddDays, "postgresql")
+def _compile_add_days_postgresql(element: _AddDays, compiler: Any, **kw: Any) -> str:
+    base_sql = compiler.process(element.base_date, **kw)
+    days_sql = compiler.process(element.days, **kw)
+    return f"({base_sql} + ({days_sql}))"
+
+
+@compiles(_AddDays, "sqlite")
+def _compile_add_days_sqlite(element: _AddDays, compiler: Any, **kw: Any) -> str:
+    base_sql = compiler.process(element.base_date, **kw)
+    days_sql = compiler.process(element.days, **kw)
+    return f"date({base_sql}, '+' || ({days_sql}) || ' days')"
 
 
 class ProgressReportRepository:
@@ -28,21 +55,32 @@ class ProgressReportRepository:
             )
         )
 
-    def get_roadmap_for_tutor(self, roadmap_id: UUID, tutor_id: UUID) -> LearningRoadmap | None:
-        return self.db.scalar(
-            select(LearningRoadmap).where(
-                LearningRoadmap.id == roadmap_id,
-                LearningRoadmap.tutor_id == tutor_id,
-            )
+    def get_roadmap_for_tutor(
+        self, roadmap_id: UUID, tutor_id: UUID, *, for_update: bool = False
+    ) -> LearningRoadmap | None:
+        statement = select(LearningRoadmap).where(
+            LearningRoadmap.id == roadmap_id,
+            LearningRoadmap.tutor_id == tutor_id,
         )
+        if for_update:
+            statement = statement.with_for_update().execution_options(populate_existing=True)
+        return self.db.scalar(statement)
 
     def list_reports(
         self, roadmap_id: UUID, *, page: int, page_size: int
     ) -> tuple[list[ProgressReport], int]:
-        base = select(ProgressReport).where(ProgressReport.roadmap_id == roadmap_id)
-        total = self.db.scalar(select(func.count()).select_from(base.subquery())) or 0
+        total = (
+            self.db.scalar(
+                select(func.count(ProgressReport.id)).where(
+                    ProgressReport.roadmap_id == roadmap_id
+                )
+            )
+            or 0
+        )
         statement = (
-            base.order_by(
+            select(ProgressReport)
+            .where(ProgressReport.roadmap_id == roadmap_id)
+            .order_by(
                 ProgressReport.period_end.desc(),
                 ProgressReport.generated_at.desc(),
                 ProgressReport.id.desc(),
@@ -126,58 +164,55 @@ class ProgressReportRepository:
         )
         return list(self.db.scalars(statement))
 
-    def list_unalerted_active_plan_rows(
-        self, *, max_start_date: date
-    ) -> list[tuple[UUID, date, UUID, int]]:
-        statement = (
-            select(
-                LearningRoadmap.id,
-                LearningRoadmap.start_date,
-                RoadmapPlanItem.id,
-                RoadmapPlanItem.week_number,
+    def lock_roadmaps_due_behind_alert(
+        self, *, today_vn: date, limit: int
+    ) -> list[LearningRoadmap]:
+        max_start_date = today_vn - timedelta(days=21)
+        overdue_item_exists = exists(
+            select(RoadmapPlanItem.id).where(
+                and_(
+                    RoadmapPlanItem.roadmap_id == LearningRoadmap.id,
+                    RoadmapPlanItem.is_done.is_(False),
+                    RoadmapPlanItem.behind_alerted_at.is_(None),
+                    _AddDays(
+                        LearningRoadmap.start_date,
+                        RoadmapPlanItem.week_number * 7 + 14,
+                    )
+                    <= today_vn,
+                )
             )
-            .join(RoadmapPlanItem, RoadmapPlanItem.roadmap_id == LearningRoadmap.id)
-            .where(
-                LearningRoadmap.status == "Active",
-                LearningRoadmap.start_date <= max_start_date,
-                RoadmapPlanItem.is_done.is_(False),
-                RoadmapPlanItem.behind_alerted_at.is_(None),
-            )
-            .order_by(LearningRoadmap.id.asc(), RoadmapPlanItem.week_number.asc())
         )
-        return [(row[0], row[1], row[2], row[3]) for row in self.db.execute(statement).all()]
-
-    def lock_active_roadmaps_by_ids(self, roadmap_ids: Sequence[UUID]) -> list[LearningRoadmap]:
-        if not roadmap_ids:
-            return []
         statement = (
             select(LearningRoadmap)
             .where(
-                LearningRoadmap.id.in_(roadmap_ids),
                 LearningRoadmap.status == "Active",
+                LearningRoadmap.start_date <= max_start_date,
+                overdue_item_exists,
             )
-            .order_by(LearningRoadmap.id.asc())
+            .order_by(LearningRoadmap.created_at.asc(), LearningRoadmap.id.asc())
+            .limit(limit)
             .with_for_update(skip_locked=True)
             .execution_options(populate_existing=True)
         )
         return list(self.db.scalars(statement))
 
-    def mark_plan_items_behind_alerted(
+    def mark_overdue_plan_items_behind_alerted(
         self,
-        roadmap_id: UUID,
-        item_ids: Sequence[UUID],
+        roadmap: LearningRoadmap,
         *,
+        today_vn: date,
         now: datetime,
     ) -> list[int]:
-        if not item_ids:
+        max_overdue_week = ((today_vn - roadmap.start_date).days - 14) // 7
+        if max_overdue_week < 1:
             return []
         statement = (
             update(RoadmapPlanItem)
             .where(
-                RoadmapPlanItem.id.in_(item_ids),
-                RoadmapPlanItem.roadmap_id == roadmap_id,
+                RoadmapPlanItem.roadmap_id == roadmap.id,
                 RoadmapPlanItem.is_done.is_(False),
                 RoadmapPlanItem.behind_alerted_at.is_(None),
+                RoadmapPlanItem.week_number <= max_overdue_week,
             )
             .values(behind_alerted_at=now)
             .returning(RoadmapPlanItem.week_number)

@@ -12,7 +12,10 @@
     { "key": "adminToken", "value": "", "type": "string" },
     { "key": "roadmapId", "value": "", "type": "string" },
     { "key": "nonActiveRoadmapId", "value": "", "type": "string" },
-    { "key": "assessmentId", "value": "", "type": "string" }
+    { "key": "assessmentId", "value": "", "type": "string" },
+    { "key": "testDate", "value": "2026-12-06", "type": "string" },
+    { "key": "periodStart", "value": "2026-12-06", "type": "string" },
+    { "key": "periodEnd", "value": "2026-12-06", "type": "string" }
   ],
   "item": [
     {
@@ -25,7 +28,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"[TEST] Kiểm tra 45 phút Đại số\",\n  \"testDate\": \"2026-12-04\",\n  \"score\": 7.75,\n  \"targetScore\": 8.5,\n  \"note\": \"Làm tốt phần phương trình bậc nhất.\"\n}"
+          "raw": "{\n  \"title\": \"[TEST] Kiểm tra 45 phút Đại số\",\n  \"testDate\": \"{{testDate}}\",\n  \"score\": 7.75,\n  \"targetScore\": 8.5,\n  \"note\": \"Làm tốt phần phương trình bậc nhất.\"\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/assessments",
@@ -44,7 +47,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"[TEST] Kiểm tra 45 phút Đại số\",\n  \"testDate\": \"2026-12-04\",\n  \"score\": 8.25,\n  \"targetScore\": 8.5,\n  \"note\": \"Đã cộng điểm trình bày sạch đẹp.\"\n}"
+          "raw": "{\n  \"title\": \"[TEST] Kiểm tra 45 phút Đại số\",\n  \"testDate\": \"{{testDate}}\",\n  \"score\": 8.25,\n  \"targetScore\": 8.5,\n  \"note\": \"Đã cộng điểm trình bày sạch đẹp.\"\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/api/assessments/{{assessmentId}}",
@@ -206,7 +209,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"periodStart\": \"2026-11-23\",\n  \"periodEnd\": \"2026-12-05\",\n  \"tutorComment\": \"Học sinh nắm vững kiến thức cơ bản.\"\n}"
+          "raw": "{\n  \"periodStart\": \"{{periodStart}}\",\n  \"periodEnd\": \"{{periodEnd}}\",\n  \"tutorComment\": \"Học sinh nắm vững kiến thức cơ bản.\"\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/progress-reports",
@@ -268,7 +271,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"periodStart\": \"2026-12-01\",\n  \"periodEnd\": \"2026-12-05\"\n}"
+          "raw": "{\n  \"periodStart\": \"{{periodStart}}\",\n  \"periodEnd\": \"{{periodEnd}}\"\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/api/learning-roadmaps/{{nonActiveRoadmapId}}/progress-reports",
@@ -287,7 +290,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"periodStart\": \"2026-12-01\",\n  \"periodEnd\": \"2026-12-05\"\n}"
+          "raw": "{\n  \"periodStart\": \"{{periodStart}}\",\n  \"periodEnd\": \"{{periodEnd}}\"\n}"
         },
         "url": {
           "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/progress-reports",

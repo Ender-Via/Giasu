@@ -179,11 +179,16 @@ async def test_ac_progress_04_tao_bao_cao_theo_khoang_ngay(  # AC-PROGRESS-04, F
     created_2 = await client.post(
         url,
         headers=tutor.headers,
-        json={"periodStart": "2026-11-16", "periodEnd": "2026-11-22"},
+        json={
+            "periodStart": "2026-11-16",
+            "periodEnd": "2026-11-22",
+            "tutorComment": "   ",
+        },
     )
     assert created_2.status_code == 201, created_2.text
     assert created_2.json()["data"]["sessionsCompleted"] == 1
     assert created_2.json()["data"]["averageScore"] is None
+    assert created_2.json()["data"]["tutorComment"] is None
 
     notifications = list(
         db_session.scalars(
@@ -232,6 +237,14 @@ async def test_ac_progress_05_bao_cao_sai_du_lieu_hoac_sai_quyen(  # AC-PROGRESS
     for payload in bad_cases:
         res = await client.post(active_url, headers=tutor.headers, json=payload)
         assert res.status_code == 400, res.text
+
+    res_wrong_type = await client.post(
+        active_url,
+        headers=tutor.headers,
+        json={"periodStart": "2026-12-01", "periodEnd": "2026-12-05", "tutorComment": 123},
+    )
+    assert res_wrong_type.status_code == 400
+    assert res_wrong_type.json()["errors"] == ["Nhận xét (tutorComment) phải là chuỗi ký tự."]
 
     res_ended = await client.post(
         ended_url,
@@ -374,3 +387,30 @@ async def test_ac_progress_07_canh_bao_lech_tien_do_dung_mot_lan(  # AC-PROGRESS
         "overdueWeeks": [1],
         "lagWeeks": 3,
     }
+
+
+async def test_schedule_status_lo_trinh_khong_active_luon_khong_tre(  # FR-23
+    client, progress_setup, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = _vn_utc(2026, 12, 5, 10, 0)
+    monkeypatch.setattr("app.services.progress_reports.utc_now", lambda: now)
+    _, tutor, create_roadmap = progress_setup
+
+    draft_roadmap, _ = create_roadmap(
+        status="Draft",
+        start_date=date(2026, 11, 2),
+        plan_weeks=[(1, False)],
+    )
+    ended_roadmap, _ = create_roadmap(
+        status="Ended",
+        start_date=date(2026, 11, 2),
+        plan_weeks=[(1, False)],
+    )
+    for roadmap in (draft_roadmap, ended_roadmap):
+        res = await client.get(f"{ROADMAPS}/{roadmap.id}/progress-reports", headers=tutor.headers)
+        assert res.status_code == 200, res.text
+        assert res.json()["data"]["scheduleStatus"] == {
+            "isBehindSchedule": False,
+            "overdueWeeks": [],
+            "lagWeeks": 0,
+        }
