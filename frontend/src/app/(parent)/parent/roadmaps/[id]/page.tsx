@@ -29,6 +29,8 @@ import {
   useDecision,
   useRoadmap,
 } from "../_lib/roadmaps";
+import { ParentSessionsTab } from "../_components/ParentSessionsTab";
+
 const date = (s: string | null) => (s ? formatVietnamShortDate(s) : "—");
 export default function RoadmapDetailPage() {
   const router = useRouter();
@@ -155,11 +157,14 @@ export default function RoadmapDetailPage() {
               </Button>
             ))}
           </div>
-          {tab !== "plan" && (
+          {tab === "sessions" && (
+            data.status === "Draft" ? (
+              <EmptyState title="Chưa có buổi học nào được ghi nhận." />
+            ) : <ParentSessionsTab key={data.id} roadmap={data} />
+          )}
+          {tab === "progress" && (
             <EmptyState
-              title={
-                tab === "sessions" ? "Buổi học & Xác nhận" : "Điểm số & Tiến độ"
-              }
+              title="Điểm số & Tiến độ"
               message="Chức năng này sẽ được bổ sung ở nhiệm vụ tiếp theo."
             />
           )}
