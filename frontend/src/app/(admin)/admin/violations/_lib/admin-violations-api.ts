@@ -1,4 +1,5 @@
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -9,83 +10,10 @@ import { NOTIFICATIONS_QUERY_KEY } from "@/lib/notifications-api";
 import type { ApiResponse } from "@/types/auth";
 import type {
   ViolationCategory,
-  ViolationEvidence,
+  AdminReportDetail, AdminReportPage, MessagePage, SanctionType,
   ViolationReportStatus,
 } from "@/types/violation-report";
 
-export type Sanction = "None" | "Warning" | "FeatureLock" | "PermanentBan";
-export interface AdminReportItem {
-  id: string;
-  category: ViolationCategory;
-  status: ViolationReportStatus;
-  reporterName: string;
-  reportedUserName: string;
-  createdAtUtc: string;
-  resolvedAtUtc: string | null;
-}
-export interface AdminReportPage {
-  items: AdminReportItem[];
-  page: number;
-  pageSize: number;
-  totalCount: number;
-}
-interface Party {
-  id: string;
-  fullName: string;
-  role: string;
-  email: string;
-  phone: string | null;
-}
-export interface AdminReportDetail {
-  id: string;
-  category: ViolationCategory;
-  status: ViolationReportStatus;
-  description: string;
-  reporter: Party;
-  reportedUser: Party;
-  application: {
-    id: string;
-    status: string;
-    requestTitle: string | null;
-    subjectName: string;
-  };
-  evidences: ViolationEvidence[];
-  evidenceRequest: string | null;
-  supplementNote: string | null;
-  resolution: string | null;
-  handledByName: string | null;
-  createdAtUtc: string;
-  resolvedAtUtc: string | null;
-  suggestedSanction: Sanction;
-  history: {
-    resolvedCountLast6Months: number;
-    otherReports: {
-      id: string;
-      category: ViolationCategory;
-      status: ViolationReportStatus;
-      resolution: string | null;
-      createdAtUtc: string;
-    }[];
-    sanctions: {
-      id: string;
-      type: Sanction;
-      reason: string;
-      lockedUntilUtc: string | null;
-      createdAtUtc: string;
-      createdByName: string;
-    }[];
-  };
-}
-export interface ReportMessage {
-  id: string;
-  senderName: string;
-  content: string;
-  sentAtUtc: string;
-}
-export interface MessagePage {
-  items: ReportMessage[];
-  hasMore: boolean;
-}
 async function unwrap<T>(
   promise: Promise<{ data: ApiResponse<T> }>,
 ): Promise<T> {
@@ -104,6 +32,7 @@ export function useAdminReports(
   page: number,
 ) {
   return useQuery({
+    placeholderData: (previous, query) => query?.queryKey[2] === status && query?.queryKey[3] === category ? keepPreviousData(previous) : undefined,
     queryKey: ["violation-reports", "admin", status, category, page],
     queryFn: () =>
       unwrap(
@@ -156,7 +85,7 @@ export type Action =
   | {
       kind: "resolve";
       resolution: string;
-      sanctionType: Sanction;
+      sanctionType: SanctionType;
       lockDays?: number;
     };
 export function useAdminReportAction(id: string) {
