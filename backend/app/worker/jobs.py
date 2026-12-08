@@ -6,11 +6,13 @@ from sqlalchemy.orm import Session
 from app.core.email_sender import EmailSender
 from app.repositories.notifications import NotificationRepository
 from app.repositories.progress_reports import ProgressReportRepository
+from app.repositories.reputation import ReputationRepository
 from app.repositories.request_expiry import RequestExpiryRepository
 from app.repositories.session_jobs import SessionJobRepository
 from app.repositories.tuition_invoices import TuitionInvoiceRepository
 from app.services.notifications import NotificationService
 from app.services.progress_reports import ProgressReportService
+from app.services.reputation import ReputationService
 from app.services.request_expiry import RequestExpiryService
 from app.services.session_jobs import SessionJobService
 from app.services.tuition_billing import TuitionBillingService
@@ -67,6 +69,11 @@ def run_tuition_overdue_reminder_job(db: Session, email_sender: EmailSender) -> 
     return service.mark_overdue_invoices()
 
 
+def run_reputation_recalculation_job(db: Session, email_sender: EmailSender) -> int:
+    del email_sender
+    return ReputationService(ReputationRepository(db)).recalculate_nightly()
+
+
 def build_default_jobs() -> tuple[PeriodicJob, ...]:
     """Danh sách tác vụ định kỳ theo D15."""
     return (
@@ -104,5 +111,10 @@ def build_default_jobs() -> tuple[PeriodicJob, ...]:
             name="tuition-overdue-reminder",
             interval_seconds=HOURLY_INTERVAL_SECONDS,
             handler=run_tuition_overdue_reminder_job,
+        ),
+        PeriodicJob(
+            name="reputation-score-recalculation",
+            interval_seconds=HOURLY_INTERVAL_SECONDS,
+            handler=run_reputation_recalculation_job,
         ),
     )

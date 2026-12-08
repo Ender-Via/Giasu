@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.core.clock import as_utc
 from app.core.constants import SanctionType, ViolationCategory, ViolationReportStatus
+from app.schemas.reviews import ReputationSummary
 
 ViolationCategoryName = Literal["Fraud", "NoShow", "Harassment", "Payment", "Other"]
 ViolationReportStatusName = Literal["Submitted", "NeedMoreEvidence", "Resolved", "Dismissed"]
@@ -145,6 +146,10 @@ class ViolationPartyResponse(BaseModel):
     phone: str | None
 
 
+class ViolationReportedUserResponse(ViolationPartyResponse):
+    reputation: ReputationSummary
+
+
 class ViolationApplicationSummaryResponse(BaseModel):
     id: UUID
     status: str
@@ -186,7 +191,7 @@ class AdminViolationReportDetailResponse(BaseModel):
     description: str
     status: ViolationReportStatusName
     reporter: ViolationPartyResponse
-    reportedUser: ViolationPartyResponse
+    reportedUser: ViolationReportedUserResponse
     application: ViolationApplicationSummaryResponse
     evidences: list[ViolationEvidenceResponse]
     evidenceRequest: str | None

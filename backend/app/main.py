@@ -17,6 +17,7 @@ from app.api.notifications import router as notifications_router
 from app.api.parent_candidates import router as parent_candidates_router
 from app.api.progress_reports import router as progress_reports_router
 from app.api.recruitment import router as recruitment_router
+from app.api.reviews import router as reviews_router
 from app.api.student_verifications import router as student_verifications_router
 from app.api.subjects import router as subjects_router
 from app.api.tuition_invoices import router as tuition_invoices_router
@@ -115,6 +116,7 @@ def create_app() -> FastAPI:
     application.include_router(tutor_profile_evidences_router)
     application.include_router(admin_review_router)
     application.include_router(violation_reports_router)
+    application.include_router(reviews_router)
     application.include_router(conversations_router)
     return application
 
