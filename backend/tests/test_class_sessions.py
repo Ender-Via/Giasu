@@ -336,7 +336,9 @@ async def test_ac_session_08_moi_ben_mot_luot_va_moc_hai_gio(client, db_session,
         "status": "Rejected",
         "sessionStatus": "Scheduled",
     }
-    assert db_session.get(ClassSession, UUID(item["id"])).scheduled_start_at.hour == 12
+    assert db_session.get(ClassSession, UUID(item["id"])).scheduled_start_at.astimezone(
+        timezone.utc
+    ) == datetime(2026, 12, 11, 12, tzinfo=timezone.utc)
     second = expect(await client.post(propose_url, headers=parent.headers, json=proposed), 201)
     second_url = request_url(second["request"]["id"])
     expect(await client.post(f"{second_url}/reject", headers=tutor.headers))
