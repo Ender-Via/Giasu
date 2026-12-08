@@ -17,6 +17,7 @@ from app.db.models import (
     Notification,
     ProgressReport,
     RoadmapPlanItem,
+    TuitionInvoice,
     TutorProfile,
     TutorRequest,
 )
@@ -335,6 +336,7 @@ async def test_ac_worker_02_chay_lap_once_khong_tao_trung(  # AC-WORKER-02, D15,
     monkeypatch.setattr("app.services.request_expiry.utc_now", lambda: sunday_night)
     monkeypatch.setattr("app.services.session_jobs.utc_now", lambda: sunday_night)
     monkeypatch.setattr("app.services.progress_reports.utc_now", lambda: sunday_night)
+    monkeypatch.setattr("app.services.tuition_billing.utc_now", lambda: sunday_night)
 
     parent, create_request = requests_factory
     profile = profile_factory(tutor)
@@ -405,6 +407,36 @@ async def test_ac_worker_02_chay_lap_once_khong_tao_trung(  # AC-WORKER-02, D15,
             updated_at=sunday_night - timedelta(hours=49),
         )
     )
+    # 1 buổi Completed trong tháng 11 để tuition-monthly-invoice tạo kỳ 2026-11-01 (due 2026-12-07).
+    nov_session = datetime(2026, 11, 15, 12, 0, tzinfo=timezone.utc)
+    db_session.add(
+        ClassSession(
+            id=uuid4(),
+            roadmap_id=roadmap.id,
+            scheduled_start_at=nov_session,
+            scheduled_end_at=nov_session + timedelta(hours=1, minutes=30),
+            status="Completed",
+            taught_content="Buổi học tháng 11.",
+            understanding_level=5,
+            recorded_at=nov_session + timedelta(hours=2),
+            confirmed_at=nov_session + timedelta(hours=3),
+            created_at=nov_session - timedelta(days=1),
+            updated_at=nov_session + timedelta(hours=3),
+        )
+    )
+    # 1 kỳ tháng 10 Unpaid (due_date 2026-11-07 < 2026-12-06) để job quá hạn xử lý.
+    overdue_invoice = TuitionInvoice(
+        id=uuid4(),
+        roadmap_id=roadmap.id,
+        period_month=date(2026, 10, 1),
+        session_count=1,
+        amount=200_000,
+        due_date=date(2026, 11, 7),
+        status="Unpaid",
+        created_at=sunday_night - timedelta(days=35),
+        updated_at=sunday_night - timedelta(days=35),
+    )
+    db_session.add(overdue_invoice)
     db_session.commit()
 
     def make_session() -> Session:
@@ -414,13 +446,20 @@ async def test_ac_worker_02_chay_lap_once_khong_tao_trung(  # AC-WORKER-02, D15,
     assert main(["--once"]) == 0
 
     first_reports = len(list(db_session.scalars(select(ProgressReport.id))))
+    first_invoices = len(list(db_session.scalars(select(TuitionInvoice.id))))
     first_notifications = len(list(db_session.scalars(select(Notification.id))))
     assert first_reports == 1
-    # 1 (expiry) + 2 (upcoming) + 2 (auto-confirm) + 1 (weekly report) + 2 (behind alert) = 8
-    assert first_notifications == 8
+    assert first_invoices == 2
+    # 1 expiry + 2 upcoming + 2 auto-confirm + 1 weekly + 2 behind + 2 invoice + 2 overdue = 12
+    assert first_notifications == 12
+    db_session.expire_all()
+    refreshed_overdue = db_session.get(TuitionInvoice, overdue_invoice.id)
+    assert refreshed_overdue is not None
+    assert refreshed_overdue.status == "Overdue"
 
     assert main(["--once"]) == 0
     assert len(list(db_session.scalars(select(ProgressReport.id)))) == first_reports
+    assert len(list(db_session.scalars(select(TuitionInvoice.id)))) == first_invoices
     assert len(list(db_session.scalars(select(Notification.id)))) == first_notifications
 
     default_names = [job.name for job in build_default_jobs()]
@@ -430,6 +469,8 @@ async def test_ac_worker_02_chay_lap_once_khong_tao_trung(  # AC-WORKER-02, D15,
         "session-auto-confirm",
         "weekly-progress-report",
         "progress-behind-alert",
+        "tuition-monthly-invoice",
+        "tuition-overdue-reminder",
     ]
 
 

@@ -7,7 +7,7 @@ import { EDUCATION_LEVEL_LABELS } from "@/types/catalog";
 import {
   TUTOR_APPLICATION_STATUS_LABELS,
   TUTOR_APPLICATION_STATUS_TONES,
-  type ApplicationItem,
+  type ApplicationListItem,
 } from "@/types/tutor-application";
 import { formatFeeRange, formatJobArea } from "../../jobs/_lib/tutor-job-rules";
 import {
@@ -17,11 +17,11 @@ import {
 } from "../_lib/tutor-application-rules";
 
 interface ApplicationCardProps {
-  application: ApplicationItem;
+  application: ApplicationListItem;
   isMessaging: boolean;
-  onViewDetail: (application: ApplicationItem) => void;
-  onWithdraw: (application: ApplicationItem) => void;
-  onStartMessage: (application: ApplicationItem) => void;
+  onViewDetail: (application: ApplicationListItem) => void;
+  onWithdraw: (application: ApplicationListItem) => void;
+  onStartMessage: (application: ApplicationListItem) => void;
 }
 
 // SCR-TUT-06 [3] — Thẻ một phiếu ứng tuyển của gia sư (FR-09, FR-10)
@@ -144,6 +144,16 @@ export function ApplicationCard({
           Chi tiết phiếu
         </Button>
 
+        {/* Phiếu Hired chưa có lộ trình: sang SCR-TUT-07 mở sẵn hộp thoại tạo (hành vi 5, BR-11) */}
+        {application.status === "Hired" && application.roadmapId === null ? (
+          <Link
+            href={`/tutor/roadmaps?applicationId=${application.id}`}
+            className="inline-flex min-h-11 sm:min-h-0 items-center justify-center rounded-full border border-slate-300 bg-surface-container-lowest px-4 py-2 text-sm font-semibold text-on-surface hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            Tạo lộ trình
+          </Link>
+        ) : null}
+
         {showWithdraw ? (
           <Button
             variant="outline"
@@ -154,8 +164,7 @@ export function ApplicationCard({
           </Button>
         ) : null}
 
-        {/* Menu phụ: Báo cáo vi phạm có ở mọi phiếu (SCR-TUT-06 hành vi 1, SCR-COM-04).
-            Tạo lộ trình (SCR-TUT-07, S07) ẩn cho tới khi màn hình đó có */}
+        {/* Menu phụ: Báo cáo vi phạm có ở mọi phiếu (SCR-TUT-06 hành vi 1, SCR-COM-04) */}
         <OverflowMenu
           className="relative ml-auto"
           summaryClassName="list-none inline-flex h-11 w-11 sm:h-9 sm:w-9 items-center justify-center rounded-full text-lg font-bold text-on-surface-variant hover:bg-surface-container-low cursor-pointer [&::-webkit-details-marker]:hidden"

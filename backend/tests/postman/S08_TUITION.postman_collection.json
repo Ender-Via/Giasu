@@ -1,0 +1,395 @@
+{
+  "info": {
+    "name": "TUITION — Học phí và thanh toán (S08-03)",
+    "description": "Chạy trên dữ liệu kiểm thử mới cho mỗi lượt. Điền tutorToken, parentToken của cùng lộ trình, otherParentToken ngoài phạm vi, adminToken của Admin và unpaidInvoiceId (kỳ Unpaid chưa có payment của lộ trình).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{parentToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5015",
+      "type": "string"
+    },
+    {
+      "key": "parentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tutorToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "otherParentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "unpaidInvoiceId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "AC-TUITION-02 — Xem danh sách kỳ học phí của tôi (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tuition-invoices/mine?page=1&pageSize=20"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json().data;",
+              "pm.test('Có danh sách items và totalCount', () => { pm.expect(data.items).to.be.an('array'); pm.expect(data.totalCount).to.be.a('number'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "FR-24 — Lọc trạng thái không hợp lệ (400)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tuition-invoices/mine?status=InvalidStatus"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-TUITION-02 — Xem chi tiết kỳ học phí và buổi tính tiền (200)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tuition-invoices/{{unpaidInvoiceId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tutorToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const data = pm.response.json().data;",
+              "pm.test('Có completedSessions', () => pm.expect(data.completedSessions).to.be.an('array'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-TUITION-07 — Admin xem danh sách kỳ học phí bị chặn (403)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tuition-invoices/mine",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{adminToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-TUITION-07 — Phụ huynh ngoài phạm vi xem chi tiết kỳ (404)",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/tuition-invoices/{{unpaidInvoiceId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{otherParentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-TUITION-04 — Chuyển khoản thiếu mã giao dịch (400)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tuition-invoices/{{unpaidInvoiceId}}/payments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"method\": \"BankTransfer\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-TUITION-07 — Gia sư ghi nhận thanh toán bị chặn (403)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tuition-invoices/{{unpaidInvoiceId}}/payments",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tutorToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"method\": \"Cash\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-TUITION-03 — Phụ huynh ghi nhận thanh toán chuyển khoản (201)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tuition-invoices/{{unpaidInvoiceId}}/payments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"method\": \"BankTransfer\",\n  \"transactionCode\": \"VCB123456\",\n  \"amount\": 1000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const data = pm.response.json().data;",
+              "pm.test('Bỏ qua amount từ client', () => pm.expect(data.amount).to.be.above(1000));",
+              "pm.test('Chưa xác nhận', () => pm.expect(data.confirmedByTutorAtUtc).to.eql(null));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-TUITION-04 — Ghi nhận lặp kỳ đã thanh toán (409)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tuition-invoices/{{unpaidInvoiceId}}/payments",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"method\": \"Cash\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-TUITION-07 — Phụ huynh xác nhận nhận tiền bị chặn (403)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tuition-invoices/{{unpaidInvoiceId}}/confirm-payment"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-TUITION-05 — Gia sư xác nhận đã nhận tiền (200)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tuition-invoices/{{unpaidInvoiceId}}/confirm-payment",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tutorToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Có confirmedByTutorAtUtc', () => pm.expect(pm.response.json().data.confirmedByTutorAtUtc).to.be.a('string'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-TUITION-05 — Gia sư xác nhận lại lần hai (409)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/tuition-invoices/{{unpaidInvoiceId}}/confirm-payment",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{tutorToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -476,8 +476,9 @@ def test_bai_kiem_tra_check(db: Db) -> None:  # FR-21, BR-16
     connection.execute(insert_assessment, base)
 
 
-def test_bao_cao_tien_do_check(db: Db) -> None:  # FR-22, FR-23
-    connection, tutor_id, _ = db
+def _seed_active_roadmap_for_checks(
+    connection: Connection, tutor_id: UUID, *, start_date: date
+) -> tuple[UUID, UUID]:
     parent_id, app_id = _seed_application_for_checks(connection, tutor_id)
     roadmap_id = uuid4()
     student_id = connection.scalar(
@@ -496,7 +497,7 @@ def test_bao_cao_tien_do_check(db: Db) -> None:  # FR-22, FR-23
             "VALUES (:id, :app_id, :tutor_id, :parent_id, :student_id, :subject_id, "
             "'Đạt 8 điểm Toán cuối kỳ.', "
             "'[{\"dayOfWeek\": 2, \"startTime\": \"19:00\", \"endTime\": \"20:30\"}]'::jsonb, "
-            "200000, '2026-11-16', 'Active', now(), now())"
+            "200000, :start_date, 'Active', now(), now())"
         ),
         {
             "id": roadmap_id,
@@ -505,7 +506,16 @@ def test_bao_cao_tien_do_check(db: Db) -> None:  # FR-22, FR-23
             "parent_id": parent_id,
             "student_id": student_id,
             "subject_id": subject_id,
+            "start_date": start_date,
         },
+    )
+    return parent_id, roadmap_id
+
+
+def test_bao_cao_tien_do_check(db: Db) -> None:  # FR-22, FR-23
+    connection, tutor_id, _ = db
+    _, roadmap_id = _seed_active_roadmap_for_checks(
+        connection, tutor_id, start_date=date(2026, 11, 16)
     )
 
     insert_report = text(
@@ -546,3 +556,69 @@ def test_bao_cao_tien_do_check(db: Db) -> None:  # FR-22, FR-23
         == "ux_progress_reports_auto_period"
     )
     connection.execute(insert_report, base | {"id": uuid4(), "is_auto": False})
+
+
+def test_ky_hoc_phi_va_giao_dich_check(db: Db) -> None:  # FR-24, FR-25, BR-17, BR-18
+    connection, tutor_id, _ = db
+    parent_id, roadmap_id = _seed_active_roadmap_for_checks(
+        connection, tutor_id, start_date=date(2026, 11, 1)
+    )
+
+    insert_invoice = text(
+        "INSERT INTO tuition_invoices (id, roadmap_id, period_month, session_count, amount, "
+        "due_date, status, created_at, updated_at) "
+        "VALUES (:id, :roadmap_id, :period_month, :session_count, :amount, "
+        ":due_date, :status, now(), now())"
+    )
+    invoice_id = uuid4()
+    invoice_base = {
+        "id": invoice_id,
+        "roadmap_id": roadmap_id,
+        "period_month": date(2026, 11, 1),
+        "session_count": 4,
+        "amount": 800_000,
+        "due_date": date(2026, 12, 7),
+        "status": "Unpaid",
+    }
+    invoice_cases = [
+        ({"session_count": 0}, "ck_tuition_invoices_session_count"),
+        ({"amount": -1}, "ck_tuition_invoices_amount"),
+        ({"due_date": date(2026, 11, 1)}, "ck_tuition_invoices_due_date"),
+        ({"status": "Cancelled"}, "ck_tuition_invoices_status"),
+        ({"period_month": date(2026, 11, 2)}, "ck_tuition_invoices_period_day"),
+    ]
+    for changes, constraint in invoice_cases:
+        assert violated_constraint(connection, insert_invoice, invoice_base | changes) == constraint
+    connection.execute(insert_invoice, invoice_base)
+    assert (
+        violated_constraint(connection, insert_invoice, invoice_base | {"id": uuid4()})
+        == "uq_tuition_invoices_roadmap_period"
+    )
+
+    insert_payment = text(
+        "INSERT INTO payments (id, invoice_id, amount, method, transaction_code, "
+        "recorded_by, paid_at) VALUES (:id, :invoice_id, :amount, :method, "
+        ":transaction_code, :recorded_by, now())"
+    )
+    payment_base = {
+        "id": uuid4(),
+        "invoice_id": invoice_id,
+        "amount": 800_000,
+        "method": "BankTransfer",
+        "transaction_code": "VCB123456",
+        "recorded_by": parent_id,
+    }
+    payment_cases = [
+        ({"amount": -1}, "ck_payments_amount"),
+        ({"method": "CreditCard"}, "ck_payments_method"),
+        ({"method": "Cash", "transaction_code": "   "}, "ck_payments_transaction_code"),
+        ({"method": "Cash", "transaction_code": "X" * 101}, "ck_payments_transaction_code"),
+        ({"transaction_code": None}, "ck_payments_bank_transfer_code"),
+    ]
+    for changes, constraint in payment_cases:
+        assert violated_constraint(connection, insert_payment, payment_base | changes) == constraint
+    connection.execute(insert_payment, payment_base)
+    assert (
+        violated_constraint(connection, insert_payment, payment_base | {"id": uuid4()})
+        == "uq_payments_invoice_id"
+    )

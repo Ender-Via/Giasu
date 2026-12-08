@@ -922,3 +922,89 @@ class Message(Base):
 
     conversation: Mapped[Conversation] = relationship(foreign_keys=[conversation_id])
     sender: Mapped[User] = relationship(foreign_keys=[sender_id])
+
+
+class TuitionInvoice(Base):
+    __tablename__ = "tuition_invoices"
+    __table_args__ = (
+        UniqueConstraint("roadmap_id", "period_month", name="uq_tuition_invoices_roadmap_period"),
+        Index("ix_tuition_invoices_status_due_date", "status", "due_date"),
+        Index(
+            "ix_tuition_invoices_roadmap_period",
+            "roadmap_id",
+            "period_month",
+            "created_at",
+            "id",
+        ),
+        CheckConstraint("session_count >= 1", name="ck_tuition_invoices_session_count"),
+        CheckConstraint("amount >= 0", name="ck_tuition_invoices_amount"),
+        CheckConstraint("due_date > period_month", name="ck_tuition_invoices_due_date"),
+        CheckConstraint(
+            "status IN ('Unpaid', 'Overdue', 'Paid')", name="ck_tuition_invoices_status"
+        ),
+        CheckConstraint(
+            "EXTRACT(DAY FROM period_month) = 1", name="ck_tuition_invoices_period_day"
+        ).ddl_if(dialect="postgresql"),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    roadmap_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "learning_roadmaps.id", name="fk_tuition_invoices_roadmap_id", ondelete="RESTRICT"
+        ),
+        nullable=False,
+    )
+    period_month: Mapped[date] = mapped_column(Date, nullable=False)
+    session_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    due_date: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default="Unpaid")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    roadmap: Mapped[LearningRoadmap] = relationship(foreign_keys=[roadmap_id])
+    payment: Mapped["Payment | None"] = relationship(back_populates="invoice", uselist=False)
+
+
+class Payment(Base):
+    __tablename__ = "payments"
+    __table_args__ = (
+        UniqueConstraint("invoice_id", name="uq_payments_invoice_id"),
+        Index("ix_payments_recorded_by", "recorded_by"),
+        CheckConstraint("amount >= 0", name="ck_payments_amount"),
+        CheckConstraint("method IN ('Cash', 'BankTransfer')", name="ck_payments_method"),
+        CheckConstraint(
+            "transaction_code IS NULL OR length(trim(transaction_code)) BETWEEN 1 AND 100",
+            name="ck_payments_transaction_code",
+        ),
+        CheckConstraint(
+            "method <> 'BankTransfer' OR "
+            "(transaction_code IS NOT NULL AND length(trim(transaction_code)) BETWEEN 1 AND 100)",
+            name="ck_payments_bank_transfer_code",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    invoice_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("tuition_invoices.id", name="fk_payments_invoice_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    amount: Mapped[int] = mapped_column(Integer, nullable=False)
+    method: Mapped[str] = mapped_column(Text, nullable=False)
+    transaction_code: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recorded_by: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_payments_recorded_by", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    paid_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    confirmed_by_tutor_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+    invoice: Mapped[TuitionInvoice] = relationship(
+        foreign_keys=[invoice_id], back_populates="payment"
+    )
+    recorder: Mapped[User] = relationship(foreign_keys=[recorded_by])
