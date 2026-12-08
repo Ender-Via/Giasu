@@ -10,11 +10,12 @@ import {
   Pagination,
 } from "@/components";
 import { toApiError } from "@/lib/axios";
-import { formatVietnamDateTime } from "@/lib/datetime";
+import { formatVietnamDateTime, formatVietnamShortDate } from "@/lib/datetime";
 import { formatMoney } from "@/lib/format";
-import { labels, useRoadmaps, type Status } from "./_lib/roadmaps";
+import { useRoadmaps } from "./_lib/roadmaps";
+import { ROADMAP_STATUS_LABELS, ROADMAP_STATUS_TONES, type RoadmapStatus } from "@/types/learning-roadmap";
 const tabs: {
-  value: Status | "";
+  value: RoadmapStatus | "";
   label: string;
 }[] = [
   { value: "", label: "Tất cả" },
@@ -24,7 +25,7 @@ const tabs: {
   { value: "Ended", label: "Đã kết thúc" },
 ];
 export default function RoadmapsPage() {
-  const [status, setStatus] = useState<Status | "">("");
+  const [status, setStatus] = useState<RoadmapStatus | "">("");
   const [page, setPage] = useState(1);
   const query = useRoadmaps(status, page);
   const data = query.data;
@@ -39,6 +40,7 @@ export default function RoadmapsPage() {
       </p>
       {pending > 0 && status !== "PendingParent" && (
         <button
+          type="button"
           className="min-h-11 rounded-xl bg-amber-100 p-3 text-amber-800"
           onClick={() => {
             setStatus("PendingParent");
@@ -111,15 +113,9 @@ export default function RoadmapsPage() {
             >
               <div className="flex flex-wrap justify-between gap-2">
                 <Badge
-                  tone={
-                    item.status === "PendingParent"
-                      ? "warning"
-                      : item.status === "Active"
-                        ? "positive"
-                        : "neutral"
-                  }
+                  tone={ROADMAP_STATUS_TONES[item.status]}
                 >
-                  {labels[item.status]}
+                  {ROADMAP_STATUS_LABELS[item.status]}
                 </Badge>
                 <span className="text-sm">
                   Cập nhật {formatVietnamDateTime(item.updatedAtUtc)}
@@ -131,7 +127,7 @@ export default function RoadmapsPage() {
               </p>
               <p>
                 Gia sư: {item.counterpart.fullName} · Bắt đầu{" "}
-                {item.startDate.split("-").reverse().join("/")} ·{" "}
+                {formatVietnamShortDate(item.startDate)} ·{" "}
                 {formatMoney(item.feePerSession)}/buổi
               </p>
               <span className="mt-3 inline-flex min-h-11 items-center text-primary underline">
@@ -144,7 +140,7 @@ export default function RoadmapsPage() {
         </div>
       )}
       {data && page > 1 && data.items.length === 0 && (
-        <Button variant="outline" onClick={() => setPage(page - 1)}>
+        <Button className="min-h-11" variant="outline" onClick={() => setPage(page - 1)}>
           Về trang trước
         </Button>
       )}
