@@ -23,12 +23,12 @@ import {
   VIOLATION_CATEGORY_LABELS,
   VIOLATION_REPORT_STATUS_LABELS,
   VIOLATION_REPORT_STATUS_TONES,
+  type AdminReportItem,
   type ViolationCategory,
   type ViolationReportStatus,
 } from "@/types/violation-report";
 import {
   useAdminReports,
-  type AdminReportItem,
 } from "./_lib/admin-violations-api";
 import { ReportDetailModal } from "./_components/ReportDetailModal";
 const statuses: ViolationReportStatus[] = [
@@ -86,6 +86,7 @@ export default function ViolationsPage() {
             {value === status && data ? ` (${data.totalCount})` : ""}
           </Button>
         ))}
+        <div className="w-full sm:w-56">
         <Select
           label="Loại vi phạm"
           value={category}
@@ -100,6 +101,7 @@ export default function ViolationsPage() {
             setPage(1);
           }}
         />
+        </div>
         <Button
           className="min-h-11"
           variant="outline"
@@ -124,7 +126,7 @@ export default function ViolationsPage() {
             }
           />
           {page > 1 && (
-            <Button onClick={() => setPage(page - 1)}>Về trang trước</Button>
+            <Button className="min-h-11" variant="outline" onClick={() => setPage(page - 1)}>Về trang trước</Button>
           )}
         </>
       )}
