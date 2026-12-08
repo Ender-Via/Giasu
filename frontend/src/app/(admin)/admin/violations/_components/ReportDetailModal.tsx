@@ -1,6 +1,9 @@
 "use client";
 import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import { TUTOR_APPLICATION_STATUS_LABELS } from "@/types/tutor-application";
 import {
+  ApiErrorAlert,
   Badge,
   Button,
   ConfirmDialog,
@@ -15,6 +18,8 @@ import {
 import { toApiError } from "@/lib/axios";
 import { formatVietnamDateTime } from "@/lib/datetime";
 import {
+  SANCTION_TYPE_LABELS as sanctions,
+  type SanctionType,
   VIOLATION_CATEGORY_LABELS,
   VIOLATION_REPORT_STATUS_LABELS,
   VIOLATION_REPORT_STATUS_TONES,
@@ -24,14 +29,7 @@ import {
   useAdminReportAction,
   useAdminReportMessages,
   type Action,
-  type Sanction,
 } from "../_lib/admin-violations-api";
-const sanctions: Record<Sanction, string> = {
-  None: "Không chế tài",
-  Warning: "Cảnh cáo",
-  FeatureLock: "Khóa tính năng",
-  PermanentBan: "Khóa vĩnh viễn",
-};
 type Mode = "request-evidence" | "dismiss" | "resolve";
 export function ReportDetailModal({
   id,
@@ -46,52 +44,22 @@ export function ReportDetailModal({
   const messages = useAdminReportMessages(id);
   const mutation = useAdminReportAction(id);
   const [mode, setMode] = useState<Mode | null>(null);
-  const [value, setValue] = useState("");
-  const [chosen, setChosen] = useState<Sanction | null>(null);
-  const [days, setDays] = useState("");
-  const [error, setError] = useState("");
+  const { register, control, reset, handleSubmit, formState: { errors } } = useForm<{ value: string; days: string; sanction: SanctionType }>({ defaultValues: { value: "", days: "", sanction: "None" } });
+  const sanction = useWatch({ control, name: "sanction" });
+  const [apiError, setApiError] = useState<unknown>(null);
   const [confirm, setConfirm] = useState<Action | null>(null);
   const [images, setImages] = useState<Record<string, number>>({});
   const item = report.data;
-  const sanction = chosen ?? item?.suggestedSanction ?? "None";
   function begin(next: Mode) {
-    setValue("");
-    setError("");
-    setDays("");
-    setChosen(null);
+    reset({ value: "", days: "", sanction: item?.suggestedSanction ?? "None" });
+    setApiError(null);
     setMode(next);
   }
-  function prepare() {
-    const cleaned = value.trim();
-    if (cleaned.length < 1 || cleaned.length > 500) {
-      setError(
-        mode === "request-evidence"
-          ? "Lời nhắn yêu cầu bổ sung từ 1 đến 500 ký tự"
-          : mode === "dismiss"
-            ? "Lý do bác bỏ từ 1 đến 500 ký tự"
-            : "Kết luận xử lý từ 1 đến 500 ký tự",
-      );
-      return;
-    }
-    if (
-      mode === "resolve" &&
-      sanction === "FeatureLock" &&
-      (!/^\d+$/.test(days) || Number(days) < 30 || Number(days) > 90)
-    ) {
-      setError("Số ngày khóa tính năng từ 30 đến 90 ngày");
-      return;
-    }
-    setError("");
-    if (mode === "request-evidence")
-      setConfirm({ kind: mode, message: cleaned });
+  function prepare(fields: { value: string; days: string; sanction: SanctionType }) {
+    const cleaned = fields.value.trim();
+    if (mode === "request-evidence") setConfirm({ kind: mode, message: cleaned });
     else if (mode === "dismiss") setConfirm({ kind: mode, reason: cleaned });
-    else if (mode === "resolve")
-      setConfirm({
-        kind: mode,
-        resolution: cleaned,
-        sanctionType: sanction,
-        ...(sanction === "FeatureLock" ? { lockDays: Number(days) } : {}),
-      });
+    else if (mode === "resolve") setConfirm({ kind: mode, resolution: cleaned, sanctionType: fields.sanction, ...(fields.sanction === "FeatureLock" ? { lockDays: Number(fields.days) } : {}) });
   }
   async function execute() {
     if (!confirm) return;
@@ -110,7 +78,7 @@ export function ReportDetailModal({
       setConfirm(null);
       if (api.status === 409 || api.status === 404)
         onResult(api.message, "alert");
-      else setError(api.errors?.join(" ") || api.message);
+      else setApiError(e);
     }
   }
   return (
@@ -154,7 +122,7 @@ export function ReportDetailModal({
             ))}
             <p>
               <strong>Phiếu ứng tuyển:</strong> {item.application.subjectName} ·{" "}
-              {item.application.requestTitle || "—"} · {item.application.status}
+              {item.application.requestTitle || "—"} · {TUTOR_APPLICATION_STATUS_LABELS[item.application.status] ?? "Không xác định"}
             </p>
             <p className="whitespace-pre-wrap break-words">
               <strong>Mô tả:</strong> {item.description}
@@ -163,6 +131,7 @@ export function ReportDetailModal({
               <h3 className="font-bold">
                 Minh chứng ({item.evidences.length})
               </h3>
+              {item.evidences.length === 0 && <p>Không có minh chứng đính kèm.</p>}
               <div className="grid gap-3 sm:grid-cols-2">
                 {item.evidences.map((file) => (
                   <div className="rounded-xl border p-3" key={file.id}>
@@ -294,7 +263,7 @@ export function ReportDetailModal({
             {item.status === "Submitted" && (
               <section className="space-y-3">
                 <h3 className="font-bold">Xử lý báo cáo</h3>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Thao tác xử lý báo cáo">
                   <Button
                     className="min-h-11"
                     variant="outline"
@@ -314,7 +283,8 @@ export function ReportDetailModal({
                   </Button>
                 </div>
                 {mode && (
-                  <>
+                  <form key={mode} onSubmit={handleSubmit(prepare)} className="space-y-3">
+                    <ApiErrorAlert error={apiError} />
                     <Textarea
                       autoFocus
                       label={
@@ -324,21 +294,17 @@ export function ReportDetailModal({
                             ? "Lý do bác bỏ"
                             : "Kết luận xử lý"
                       }
-                      value={value}
-                      onChange={(e) => setValue(e.target.value)}
+                      {...register("value", { validate: value => (value.trim().length >= 1 && value.trim().length <= 500) || "Vui lòng nhập từ 1 đến 500 ký tự" })}
+                      error={errors.value?.message}
                       maxLength={500}
                       showCount
-                      currentValue={value}
                       disabled={mutation.isPending}
                     />
                     {mode === "resolve" && (
                       <>
                         <Select
                           label="Chế tài"
-                          value={sanction}
-                          onChange={(e) =>
-                            setChosen(e.target.value as Sanction)
-                          }
+                          {...register("sanction")}
                           options={[
                             {
                               value: item.suggestedSanction,
@@ -362,16 +328,15 @@ export function ReportDetailModal({
                             min={30}
                             max={90}
                             step={1}
-                            value={days}
-                            onChange={(e) => setDays(e.target.value)}
+                            {...register("days", { validate: value => sanction !== "FeatureLock" || (/^\d+$/.test(value) && Number(value) >= 30 && Number(value) <= 90) || "Số ngày khóa tính năng từ 30 đến 90 ngày" })}
+                            error={errors.days?.message}
                           />
                         )}
                       </>
                     )}
-                    {error && <ErrorAlert message={error} />}
                     <Button
                       className="min-h-11"
-                      onClick={prepare}
+                      type="submit"
                       disabled={mutation.isPending}
                     >
                       {mode === "resolve"
@@ -380,7 +345,7 @@ export function ReportDetailModal({
                           ? "Tiếp tục bác bỏ"
                           : "Tiếp tục yêu cầu bổ sung"}
                     </Button>
-                  </>
+                  </form>
                 )}
               </section>
             )}
@@ -395,7 +360,7 @@ export function ReportDetailModal({
             confirm.kind === "request-evidence"
               ? "Gửi yêu cầu bổ sung minh chứng cho người báo cáo?"
               : confirm.kind === "dismiss"
-                ? "Bác bỏ báo cáo này? Chỉ người báo cáo nhận thông báo kết quả."
+                ? "Bác bỏ báo cáo vi phạm này? Chỉ người báo cáo nhận thông báo kết quả."
                 : `Kết luận đối với ${item.reportedUser.fullName}: ${sanctions[confirm.sanctionType]}${confirm.sanctionType === "FeatureLock" ? ` trong ${confirm.lockDays} ngày` : confirm.sanctionType === "PermanentBan" ? "; tài khoản sẽ bị khóa đăng nhập vĩnh viễn" : ""}?`
           }
           variant={
