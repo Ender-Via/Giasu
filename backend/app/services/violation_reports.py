@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.clock import as_utc, as_utc_or_none, utc_now
 from app.core.constants import (
+    ROLE_ID_TUTOR,
     ROLE_PARENT,
     ROLE_TUTOR,
     NotificationType,
@@ -22,6 +23,8 @@ from app.core.file_validation import (
     validate_evidence_file,
 )
 from app.db.models import AccountSanction, User, ViolationEvidence, ViolationReport
+from app.repositories.reputation import ReputationRepository
+from app.repositories.reputation_flags import ReputationFlagRepository
 from app.repositories.violation_reports import ViolationReportRepository
 from app.schemas.violation_reports import (
     MAX_VIOLATION_EVIDENCES,
@@ -50,6 +53,7 @@ from app.schemas.violation_reports import (
     ViolationReportCreatedResponse,
     ViolationReportDetailResponse,
     ViolationReportedUserHistoryResponse,
+    ViolationReportedUserResponse,
     ViolationReportListItemResponse,
     ViolationReportMessageItemResponse,
     ViolationReportMessageListResponse,
@@ -64,6 +68,8 @@ from app.schemas.violation_reports import (
 from app.services.audit_logs import AuditLogService
 from app.services.errors import ConflictError, InvalidInputError, NotFoundError
 from app.services.notifications import NotificationPayload, NotificationService
+from app.services.reputation import ReputationService
+from app.services.reputation_flags import ReputationFlagService
 
 logger = logging.getLogger(__name__)
 
@@ -213,11 +219,17 @@ class ViolationReportService:
         storage: FileStorage,
         notifications: NotificationService,
         audit: AuditLogService,
+        reputation: ReputationService | None = None,
+        flags: ReputationFlagService | None = None,
     ) -> None:
         self.reports = reports
         self.storage = storage
         self.notifications = notifications
         self.audit = audit
+        self.reputation = reputation or ReputationService(ReputationRepository(reports.db))
+        self.flags = flags or ReputationFlagService(
+            ReputationFlagRepository(reports.db), audit, notifications
+        )
 
     def create(
         self,
@@ -298,6 +310,14 @@ class ViolationReportService:
                 f"Một báo cáo vi phạm ({category_label}) mới vừa được gửi.",
                 link="/admin/violations",
             )
+            if clean_category == ViolationCategory.FRAUD:
+                reported_user = self.reports.get_user(reported_user_id)
+                if reported_user is not None and reported_user.role_id == ROLE_ID_TUTOR:
+                    pending_emails.extend(
+                        self.flags.create_fraud_flag_for_report(
+                            reported_user_id, report_id=report.id, now=now
+                        )
+                    )
             self.reports.commit()
         except Exception:
             self.reports.rollback()
@@ -493,6 +513,7 @@ class ViolationReportService:
         else:
             suggested = _expected_sanction_for_count(resolved_count + 1)
 
+        reported_reputation = self.reputation.get_summary(report.reported_user_id)
         evidence_rows = [
             (item.id, item.file_name, item.file_ref, as_utc(item.created_at))
             for item in report.evidences
@@ -504,7 +525,10 @@ class ViolationReportService:
             "description": report.description,
             "status": cast(ViolationReportStatusName, report.status),
             "reporter": _to_party_response(report.reporter),
-            "reportedUser": _to_party_response(report.reported_user),
+            "reportedUser": ViolationReportedUserResponse(
+                **_to_party_response(report.reported_user).model_dump(),
+                reputation=reported_reputation,
+            ),
             "application": ViolationApplicationSummaryResponse(
                 id=report.application.id,
                 status=report.application.status,
@@ -753,6 +777,9 @@ class ViolationReportService:
 
         if body.sanctionType == SanctionType.PERMANENT_BAN and reported_user is not None:
             reported_user.is_active = False
+
+        self.reports.flush()
+        self.reputation.recalculate_for_user(report.reported_user_id, now=now)
 
         self.reports.commit()
         self.notifications.dispatch_emails(pending_emails)
