@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from datetime import datetime, timezone
 from functools import lru_cache
+from math import isfinite
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -48,11 +49,13 @@ class SupabaseTokenVerifier:
                     "verify_nbf": False,
                 },
             )
-            # Allow small clock differences for token activation, without extending expiry.
+            # Cho phép lệch đồng hồ nhỏ khi kích hoạt token, không kéo dài hạn sử dụng.
             now = datetime.now(timezone.utc).timestamp()
             for claim in ("iat", "nbf"):
-                if claim in claims and int(claims[claim]) > now + 5:
-                    raise jwt.ImmatureSignatureError(f"Token {claim} is in the future")
+                if claim in claims:
+                    value = float(claims[claim])
+                    if not isfinite(value) or value > now + 5:
+                        raise jwt.ImmatureSignatureError(f"Invalid token {claim}")
             return UUID(claims["sub"])
         except jwt.ExpiredSignatureError as exc:
             raise TokenVerificationError(
