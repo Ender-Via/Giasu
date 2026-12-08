@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import {
+  ApiErrorAlert,
   Badge,
   Button,
   ConfirmDialog,
@@ -14,22 +16,20 @@ import {
   Textarea,
 } from "@/components";
 import { toApiError } from "@/lib/axios";
+import { formatVietnamShortDate } from "@/lib/datetime";
+import { DAY_OF_WEEK_LABELS, ROADMAP_STATUS_LABELS, ROADMAP_STATUS_TONES, type RoadmapDetail } from "@/types/learning-roadmap";
 import { formatMoney } from "@/lib/format";
 import { useNotice } from "@/lib/use-notice";
 import {
   EDUCATION_LEVEL_LABELS,
   TEACHING_MODE_LABELS,
-  type EducationLevel,
-  type TeachingMode,
 } from "@/types/catalog";
 import {
   isRoadmapId,
-  labels,
   useDecision,
   useRoadmap,
-  type Detail,
 } from "../_lib/roadmaps";
-const date = (s: string | null) => (s ? s.split("-").reverse().join("/") : "—");
+const date = (s: string | null) => (s ? formatVietnamShortDate(s) : "—");
 export default function RoadmapDetailPage() {
   const router = useRouter();
   const search = useSearchParams();
@@ -46,15 +46,13 @@ export default function RoadmapDetailPage() {
   const mutation = useDecision(id);
   const { notice, setNotice } = useNotice();
   const [dialog, setDialog] = useState<"approve" | "feedback" | null>(null);
-  const [feedback, setFeedback] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<unknown>(null);
   const data = query.data;
   async function decide(value?: string) {
-    setError("");
+    setError(null);
     try {
       await mutation.mutateAsync({ feedback: value });
       setDialog(null);
-      setFeedback("");
       setNotice({
         role: "status",
         message:
@@ -68,7 +66,7 @@ export default function RoadmapDetailPage() {
         setDialog(null);
         setNotice({ role: "alert", message: api.message });
         void query.refetch();
-      } else setError(api.errors?.join(" ") || api.message);
+      } else setError(e);
     }
   }
   const missing =
@@ -122,15 +120,14 @@ export default function RoadmapDetailPage() {
           <ReviewBanner
             data={data}
             onFeedback={() => {
-              setError("");
+              setError(null);
               setDialog("feedback");
             }}
             onApprove={() => {
-              setError("");
+              setError(null);
               setDialog("approve");
             }}
           />
-          {error && dialog === null && <ErrorAlert message={error} />}
           <div
             className="flex flex-wrap gap-2"
             role="group"
@@ -167,15 +164,12 @@ export default function RoadmapDetailPage() {
             />
           )}
           {tab === "plan" && <PlanSection data={data} />}
-          <DecisionDialogs
+          <DecisionDialogs key={dialog ?? "none"}
             data={data}
             dialog={dialog}
             error={error}
-            feedback={feedback}
             pending={mutation.isPending}
-            onClose={() => setDialog(null)}
-            onError={setError}
-            onFeedbackChange={setFeedback}
+            onClose={() => { setDialog(null); setError(null); }}
             onDecide={decide}
           />
         </>
@@ -184,7 +178,7 @@ export default function RoadmapDetailPage() {
   );
 }
 
-function RoadmapHeader({ data }: { data: Detail }) {
+function RoadmapHeader({ data }: { data: RoadmapDetail }) {
   return (
     <header>
       <h1 className="text-2xl font-bold">
@@ -193,15 +187,9 @@ function RoadmapHeader({ data }: { data: Detail }) {
       </h1>
       <div className="mt-2">
         <Badge
-          tone={
-            data.status === "PendingParent"
-              ? "warning"
-              : data.status === "Active"
-                ? "positive"
-                : "neutral"
-          }
+          tone={ROADMAP_STATUS_TONES[data.status]}
         >
-          {labels[data.status]}
+          {ROADMAP_STATUS_LABELS[data.status]}
         </Badge>
       </div>
       <p className="mt-2">
@@ -223,7 +211,7 @@ function ReviewBanner({
   onFeedback,
   onApprove,
 }: {
-  data: Detail;
+  data: RoadmapDetail;
   onFeedback: () => void;
   onApprove: () => void;
 }) {
@@ -252,7 +240,7 @@ function ReviewBanner({
     )
   );
 }
-function PlanSection({ data }: { data: Detail }) {
+function PlanSection({ data }: { data: RoadmapDetail }) {
   return (
     <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
       <h2 className="text-xl font-bold">Lộ trình &amp; Kế hoạch</h2>
@@ -265,14 +253,14 @@ function PlanSection({ data }: { data: Detail }) {
           <dt>Cấp học</dt>
           <dd>
             {EDUCATION_LEVEL_LABELS[
-              data.relation.educationLevel as EducationLevel
+              data.relation.educationLevel
             ] ?? data.relation.educationLevel}
           </dd>
         </div>
         <div>
           <dt>Hình thức</dt>
           <dd>
-            {TEACHING_MODE_LABELS[data.relation.teachingMode as TeachingMode] ??
+            {TEACHING_MODE_LABELS[data.relation.teachingMode] ??
               data.relation.teachingMode}
           </dd>
         </div>
@@ -303,9 +291,7 @@ function PlanSection({ data }: { data: Detail }) {
           <dd>
             {data.scheduleSlots.map((slot, i) => (
               <p key={i}>
-                {slot.dayOfWeek === 7
-                  ? "Chủ nhật"
-                  : `Thứ ${slot.dayOfWeek + 1}`}{" "}
+                {DAY_OF_WEEK_LABELS[slot.dayOfWeek] ?? "Không xác định"}{" "}
                 · {slot.startTime} – {slot.endTime}
               </p>
             ))}
@@ -345,23 +331,19 @@ function DecisionDialogs({
   data,
   dialog,
   error,
-  feedback,
   pending,
   onClose,
-  onError,
-  onFeedbackChange,
   onDecide,
 }: {
-  data: Detail;
+  data: RoadmapDetail;
   dialog: "approve" | "feedback" | null;
-  error: string;
-  feedback: string;
+  error: unknown;
   pending: boolean;
   onClose: () => void;
-  onError: (value: string) => void;
-  onFeedbackChange: (value: string) => void;
   onDecide: (value?: string) => Promise<void>;
 }) {
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<{ feedback: string }>({ defaultValues: { feedback: "" } });
+  const close = () => { reset(); onClose(); };
   return (
     <>
       <ConfirmDialog
@@ -371,7 +353,7 @@ function DecisionDialogs({
           <>
             {error && (
               <span role="alert">
-                {error}
+                {toApiError(error).message}
                 <br />
               </span>
             )}
@@ -382,14 +364,14 @@ function DecisionDialogs({
         }
         confirmText="Đồng ý"
         isLoading={pending}
-        onClose={() => onClose()}
+        onClose={close}
         onConfirm={() => onDecide()}
       />
       <Modal
         isOpen={dialog === "feedback"}
         title="Yêu cầu sửa lộ trình"
         onClose={() => {
-          if (!pending) onClose();
+          if (!pending) close();
         }}
         closeOnEscape={!pending}
         closeOnBackdropClick={!pending}
@@ -398,33 +380,25 @@ function DecisionDialogs({
         <form
           noValidate
           className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!feedback.trim()) {
-              onError("Góp ý từ 1 đến 1000 ký tự");
-              return;
-            }
-            void onDecide(feedback.trim());
-          }}
+          onSubmit={handleSubmit(({ feedback }) => void onDecide(feedback.trim()))}
         >
+          <ApiErrorAlert error={error} />
           <Textarea
             autoFocus
             label="Góp ý"
             required
             maxLength={1000}
             showCount
-            currentValue={feedback}
-            value={feedback}
             disabled={pending}
-            onChange={(e) => onFeedbackChange(e.target.value)}
-            error={error || undefined}
+            {...register("feedback", { validate: (value) => (value.trim().length >= 1 && value.trim().length <= 1000) || "Góp ý từ 1 đến 1000 ký tự" })}
+            error={errors.feedback?.message}
           />
           <div className="flex justify-end gap-2">
             <Button
               className="min-h-11"
               variant="outline"
               disabled={pending}
-              onClick={() => onClose()}
+              onClick={close}
             >
               Hủy
             </Button>
