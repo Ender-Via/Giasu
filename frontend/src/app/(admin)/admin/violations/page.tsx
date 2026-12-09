@@ -87,20 +87,20 @@ export default function ViolationsPage() {
           </Button>
         ))}
         <div className="w-full sm:w-56">
-        <Select
-          label="Loại vi phạm"
-          value={category}
-          options={[
-            { value: "", label: "Tất cả" },
-            ...Object.entries(VIOLATION_CATEGORY_LABELS).map(
-              ([value, label]) => ({ value, label }),
-            ),
-          ]}
-          onChange={(e) => {
-            setCategory(e.target.value as ViolationCategory | "");
-            setPage(1);
-          }}
-        />
+          <Select
+            label="Loại vi phạm"
+            value={category}
+            options={[
+              { value: "", label: "Tất cả" },
+              ...Object.entries(VIOLATION_CATEGORY_LABELS).map(
+                ([value, label]) => ({ value, label }),
+              ),
+            ]}
+            onChange={(e) => {
+              setCategory(e.target.value as ViolationCategory | "");
+              setPage(1);
+            }}
+          />
         </div>
         <Button
           className="min-h-11"
