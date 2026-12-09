@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.clock import VIETNAM_TIMEZONE
+from app.core.clock import VIETNAM_TIMEZONE, as_utc_or_none
 from app.core.constants import NotificationType
 from app.core.email_sender import LoggingEmailSender
 from app.db.models import (
@@ -153,13 +153,20 @@ async def test_ac_session_05_tu_xac_nhan_buoi_sau_48h(  # AC-SESSION-05, FR-19, 
     assert {n.recipient_id for n in notis} == {tutor.user_id, parent.user_id}
 
 
-async def test_d27_dung_moc_48_gio_tinh_theo_moc_muon_hon(
-    db_session: Session, tutor, profile_factory, requests_factory, monkeypatch: pytest.MonkeyPatch
+async def test_d27_dung_moc_48_gio_tinh_theo_moc_muon_hon(  # AC-SESSION-05, FR-19, D27
+    db_session: Session,
+    tutor,
+    profile_factory,
+    requests_factory,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     now = datetime(2026, 12, 6, 10, 0, tzinfo=timezone.utc)
     monkeypatch.setattr("app.services.session_jobs.utc_now", lambda: now)
     roadmap, parent = _seed_roadmap(
-        db_session, tutor=tutor, profile_factory=profile_factory, requests_factory=requests_factory
+        db_session,
+        tutor=tutor,
+        profile_factory=profile_factory,
+        requests_factory=requests_factory,
     )
     deadline = now - timedelta(hours=48)
     cases = []
@@ -170,11 +177,16 @@ async def test_d27_dung_moc_48_gio_tinh_theo_moc_muon_hon(
         (deadline - timedelta(hours=1), deadline + timedelta(seconds=1)),
     ):
         session = ClassSession(
-            id=uuid4(), roadmap_id=roadmap.id,
-            scheduled_start_at=ended - timedelta(hours=1), scheduled_end_at=ended,
-            status="PendingConfirm", taught_content="Bài học thử nghiệm",
-            understanding_level=4, recorded_at=recorded,
-            created_at=now - timedelta(days=5), updated_at=recorded,
+            id=uuid4(),
+            roadmap_id=roadmap.id,
+            scheduled_start_at=ended - timedelta(hours=1),
+            scheduled_end_at=ended,
+            status="PendingConfirm",
+            taught_content="Bài học thử nghiệm",
+            understanding_level=4,
+            recorded_at=recorded,
+            created_at=now - timedelta(days=5),
+            updated_at=recorded,
         )
         db_session.add(session)
         cases.append(session)
@@ -186,14 +198,15 @@ async def test_d27_dung_moc_48_gio_tinh_theo_moc_muon_hon(
     assert service.auto_confirm_sessions() == 2
     assert service.auto_confirm_sessions() == 0
     db_session.expire_all()
-    assert [db_session.get(ClassSession, row.id).status for row in cases] == [
-        "Completed", "Completed", "PendingConfirm", "PendingConfirm"
+    assert [(row.status, as_utc_or_none(row.confirmed_at)) for row in cases] == [
+        ("Completed", now),
+        ("Completed", now),
+        ("PendingConfirm", None),
+        ("PendingConfirm", None),
     ]
-    notifications = list(db_session.scalars(
-        select(Notification).where(Notification.type == NotificationType.SESSION)
-    ))
-    assert len(notifications) == 4
-    assert {n.recipient_id for n in notifications} == {parent.user_id, tutor.user_id}
+    statement = select(Notification).where(Notification.type == NotificationType.SESSION)
+    recipients = [notice.recipient_id for notice in db_session.scalars(statement)]
+    assert sorted(recipients) == sorted([parent.user_id, tutor.user_id] * 2)
 
 
 async def test_ac_session_09_nhac_lich_hoc_truoc_24h(  # AC-SESSION-09, FR-18, D15
