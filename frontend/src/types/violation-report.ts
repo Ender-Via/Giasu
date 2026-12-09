@@ -1,7 +1,7 @@
 // Kiểu phản chiếu DTO báo cáo vi phạm của backend và bảng nhãn tiếng Việt (FR-30, BR-20;
 // business-rules.md §2.8, design-system.md §3.2).
 import type { BadgeTone } from "@/components";
-import type { ApplicationDetail } from "./tutor-application";
+import type { ApplicationDetail, TutorApplicationStatus } from "./tutor-application";
 
 export type ViolationCategory = "Fraud" | "NoShow" | "Harassment" | "Payment" | "Other";
 export type ViolationReportStatus = "Submitted" | "NeedMoreEvidence" | "Resolved" | "Dismissed";
@@ -94,7 +94,6 @@ export interface ReportTargetApplication extends ApplicationDetail {
   tutor?: { fullName: string };
 }
 
-import type { TutorApplicationStatus } from "./tutor-application";
 
 export type SanctionType = "None" | "Warning" | "FeatureLock" | "PermanentBan";
 export interface AdminReportItem {
