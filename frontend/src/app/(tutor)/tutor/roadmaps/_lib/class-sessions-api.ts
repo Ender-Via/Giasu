@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { apiClient } from "@/lib/axios";
 import type { ApiResponse } from "@/types/auth";
 import type {
+  ClassSessionItem,
   ClassSessionPage,
   ClassSessionQueryParams,
   GeneratedSessions,
@@ -116,6 +117,36 @@ export function useProposeReschedule() {
     },
     onSettled: invalidate,
   });
+}
+
+// Cỡ trang lớn nhất backend nhận (PageSize ≤ 100)
+const LOOKUP_PAGE_SIZE = 100;
+
+// Đọc lại buổi Scheduled mới nhất từ server ngay trước khi gửi đề nghị đổi lịch. myRescheduleCount
+// trong danh sách đang hiện có thể đã cũ (tab khác vừa gửi đề nghị), mà gửi lần hai thì backend hủy
+// buổi (D22). Trả null khi buổi không còn Scheduled; khi dữ liệu đã đổi thì làm mới danh sách
+export function useFetchLatestScheduledSession(roadmapId: string) {
+  const invalidate = useInvalidateSessions();
+  return async (session: ClassSessionItem): Promise<ClassSessionItem | null> => {
+    for (let page = 1; ; page++) {
+      const res = await apiClient.get<ApiResponse<ClassSessionPage>>(
+        `/api/learning-roadmaps/${roadmapId}/sessions`,
+        { params: { status: "Scheduled", page, pageSize: LOOKUP_PAGE_SIZE } }
+      );
+      const data = res.data.data;
+      if (!data) return null;
+      const { items, totalCount } = data;
+      const latest = items.find((item) => item.id === session.id);
+      if (latest) {
+        if (latest.myRescheduleCount !== session.myRescheduleCount) void invalidate();
+        return latest;
+      }
+      if (items.length === 0 || page * LOOKUP_PAGE_SIZE >= totalCount) {
+        void invalidate();
+        return null;
+      }
+    }
+  };
 }
 
 // Chấp nhận hoặc từ chối đề nghị đổi lịch của phụ huynh (FR-20)

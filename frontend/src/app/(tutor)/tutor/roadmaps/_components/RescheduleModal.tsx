@@ -11,13 +11,17 @@ import {
   MAX_REASON_LENGTH,
   REASON_VALIDATE,
   START_TIME_VALIDATE,
+  canProposeReschedule,
   endTimeValidate,
   sessionDateValidate,
   toRescheduleRequest,
   type RescheduleFormValues,
 } from "../_lib/class-session-rules";
-import { useProposeReschedule } from "../_lib/class-sessions-api";
+import { useFetchLatestScheduledSession, useProposeReschedule } from "../_lib/class-sessions-api";
 import { SessionFormModal, TimeRangeInputs } from "./SessionFormModal";
+
+const STALE_SESSION_MESSAGE =
+  "Buổi học đã thay đổi nên không còn đề nghị đổi lịch được. Danh sách đã được làm mới.";
 
 const SECOND_REQUEST_WARNING =
   "Bạn đã dùng 1 lượt đổi lịch cho buổi này. Đề nghị lần thứ hai sẽ chuyển buổi học sang Đã hủy để hai bên tự sắp xếp lại.";
@@ -34,12 +38,13 @@ interface RescheduleModalProps {
 // buổi phải xác nhận thêm vì backend sẽ hủy buổi thay vì tạo đề nghị
 export function RescheduleModal({ roadmap, session, onClose, onDone }: RescheduleModalProps) {
   const proposeMutation = useProposeReschedule();
+  const fetchLatestSession = useFetchLatestScheduledSession(roadmap.id);
   const {
     register,
     handleSubmit,
     reset,
     control,
-    formState: { errors, isDirty },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm<RescheduleFormValues>({
     mode: "onTouched",
     defaultValues: { ...EMPTY_TIME_RANGE, reason: "" },
@@ -47,15 +52,28 @@ export function RescheduleModal({ roadmap, session, onClose, onDone }: Reschedul
   const reason = useWatch({ control, name: "reason" });
   const { reset: resetMutation } = proposeMutation;
   const [pendingValues, setPendingValues] = useState<RescheduleFormValues | null>(null);
+  // Lượt đổi lịch đọc lại từ server lúc gửi; null: chưa đọc, dùng số trong danh sách
+  const [latestCount, setLatestCount] = useState<number | null>(null);
+  const [checkError, setCheckError] = useState<unknown>(null);
   const isOpen = session !== null;
-  const isSecondRequest = (session?.myRescheduleCount ?? 0) >= 1;
-  const isPending = proposeMutation.isPending;
+  const isSecondRequest = (latestCount ?? session?.myRescheduleCount ?? 0) >= 1;
+  const isPending = proposeMutation.isPending || isSubmitting;
 
   useEffect(() => {
     if (!isOpen) return;
     reset({ ...EMPTY_TIME_RANGE, reason: "" });
     resetMutation();
   }, [isOpen, reset, resetMutation]);
+
+  function clearCheck() {
+    setLatestCount(null);
+    setCheckError(null);
+  }
+
+  function handleClose() {
+    clearCheck();
+    onClose();
+  }
 
   function send(values: RescheduleFormValues) {
     if (!session) return;
@@ -65,16 +83,41 @@ export function RescheduleModal({ roadmap, session, onClose, onDone }: Reschedul
         onSuccess: (outcome) => {
           reset(values);
           setPendingValues(null);
+          clearCheck();
           onDone(outcome);
         },
       }
     );
   }
 
-  function onSubmit(values: RescheduleFormValues) {
+  function askSecondRequest(values: RescheduleFormValues) {
+    resetMutation();
+    setPendingValues(values);
+  }
+
+  async function onSubmit(values: RescheduleFormValues) {
+    if (!session) return;
     if (isSecondRequest) {
-      resetMutation();
-      setPendingValues(values);
+      askSecondRequest(values);
+      return;
+    }
+    // Danh sách có thể đã cũ: tab khác vừa dùng lượt đổi lịch thì lần gửi này sẽ hủy buổi (D22),
+    // nên đọc lại buổi học và hỏi xác nhận trước khi gửi
+    resetMutation();
+    setCheckError(null);
+    try {
+      const latest = await fetchLatestSession(session);
+      if (!latest || !canProposeReschedule(latest, roadmap)) {
+        setCheckError(STALE_SESSION_MESSAGE);
+        return;
+      }
+      setLatestCount(latest.myRescheduleCount);
+      if (latest.myRescheduleCount >= 1) {
+        askSecondRequest(values);
+        return;
+      }
+    } catch (error) {
+      setCheckError(error);
       return;
     }
     send(values);
@@ -88,9 +131,12 @@ export function RescheduleModal({ roadmap, session, onClose, onDone }: Reschedul
         submitText="Gửi đề nghị"
         isDirty={isDirty}
         isPending={isPending}
-        error={proposeMutation.isError && pendingValues === null ? proposeMutation.error : null}
+        error={
+          checkError ??
+          (proposeMutation.isError && pendingValues === null ? proposeMutation.error : null)
+        }
         onSubmit={handleSubmit(onSubmit)}
-        onClose={onClose}
+        onClose={handleClose}
       >
         {session ? (
           <p className="rounded-2xl bg-surface-container-low px-4 py-3 text-sm text-on-surface">
