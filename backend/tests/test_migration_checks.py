@@ -622,3 +622,120 @@ def test_ky_hoc_phi_va_giao_dich_check(db: Db) -> None:  # FR-24, FR-25, BR-17, 
         violated_constraint(connection, insert_payment, payment_base | {"id": uuid4()})
         == "uq_payments_invoice_id"
     )
+
+
+def test_danh_gia_va_co_uy_tin_check(db: Db) -> None:  # FR-27..29, BR-19, D29, D31
+    connection, tutor_id, admin_id = db
+    parent_id, roadmap_id = _seed_active_roadmap_for_checks(
+        connection, tutor_id, start_date=date(2026, 11, 1)
+    )
+
+    insert_review = text(
+        "INSERT INTO reviews (id, roadmap_id, reviewer_id, reviewee_id, stars, comment, "
+        "reply, replied_at, created_at) VALUES (:id, :roadmap_id, :reviewer_id, :reviewee_id, "
+        ":stars, :comment, :reply, :replied_at, now())"
+    )
+    review_base = {
+        "id": uuid4(),
+        "roadmap_id": roadmap_id,
+        "reviewer_id": parent_id,
+        "reviewee_id": tutor_id,
+        "stars": 5,
+        "comment": "Nhiệt tình.",
+        "reply": None,
+        "replied_at": None,
+    }
+    review_cases = [
+        ({"reviewee_id": parent_id}, "ck_reviews_distinct_parties"),
+        ({"stars": 0}, "ck_reviews_stars"),
+        ({"stars": 6}, "ck_reviews_stars"),
+        ({"comment": "   "}, "ck_reviews_comment"),
+        ({"comment": "A" * 1001}, "ck_reviews_comment"),
+        ({"reply": "   ", "replied_at": datetime.now(timezone.utc)}, "ck_reviews_reply"),
+        ({"reply": "B" * 1001, "replied_at": datetime.now(timezone.utc)}, "ck_reviews_reply"),
+        ({"reply": "Cảm ơn"}, "ck_reviews_reply_pair"),
+    ]
+    for changes, constraint in review_cases:
+        assert violated_constraint(connection, insert_review, review_base | changes) == constraint
+    connection.execute(insert_review, review_base)
+    assert (
+        violated_constraint(connection, insert_review, review_base | {"id": uuid4()})
+        == "uq_reviews_roadmap_reviewer"
+    )
+
+    app_id = connection.scalar(
+        text("SELECT application_id FROM learning_roadmaps WHERE id = :id"),
+        {"id": roadmap_id},
+    )
+    report_id = uuid4()
+    connection.execute(
+        text(
+            "INSERT INTO violation_reports (id, reporter_id, reported_user_id, application_id, "
+            "category, description, status, created_at, updated_at) "
+            "VALUES (:id, :reporter_id, :reported_user_id, :application_id, 'Fraud', "
+            "'Mô tả đủ hai mươi ký tự để kiểm tra.', 'Submitted', now(), now())"
+        ),
+        {
+            "id": report_id,
+            "reporter_id": parent_id,
+            "reported_user_id": tutor_id,
+            "application_id": app_id,
+        },
+    )
+
+    insert_flag = text(
+        "INSERT INTO reputation_flags (id, tutor_id, kind, reason, report_id, created_at, "
+        "handled_at, handled_by, handling_note) VALUES (:id, :tutor_id, :kind, :reason, "
+        ":report_id, now(), :handled_at, :handled_by, :handling_note)"
+    )
+    flag_base = {
+        "id": uuid4(),
+        "tutor_id": tutor_id,
+        "kind": "LowRating",
+        "reason": "3/5 đánh giá 1 sao (60,0%)",
+        "report_id": None,
+        "handled_at": None,
+        "handled_by": None,
+        "handling_note": None,
+    }
+    flag_cases = [
+        ({"kind": "Other"}, "ck_reputation_flags_kind"),
+        ({"reason": "   "}, "ck_reputation_flags_reason"),
+        ({"kind": "FraudReport", "report_id": None}, "ck_reputation_flags_kind_report"),
+        ({"kind": "LowRating", "report_id": report_id}, "ck_reputation_flags_kind_report"),
+        (
+            {
+                "handled_at": datetime.now(timezone.utc),
+                "handled_by": admin_id,
+                "handling_note": None,
+            },
+            "ck_reputation_flags_handled_fields",
+        ),
+        (
+            {
+                "handled_at": datetime.now(timezone.utc),
+                "handled_by": admin_id,
+                "handling_note": "N" * 501,
+            },
+            "ck_reputation_flags_handling_note",
+        ),
+    ]
+    for changes, constraint in flag_cases:
+        assert violated_constraint(connection, insert_flag, flag_base | changes) == constraint
+
+    connection.execute(insert_flag, flag_base)
+    assert (
+        violated_constraint(connection, insert_flag, flag_base | {"id": uuid4()})
+        == "ux_reputation_flags_open_low_rating"
+    )
+    fraud_flag = flag_base | {
+        "id": uuid4(),
+        "kind": "FraudReport",
+        "reason": "Bị báo cáo lừa đảo.",
+        "report_id": report_id,
+    }
+    connection.execute(insert_flag, fraud_flag)
+    assert (
+        violated_constraint(connection, insert_flag, fraud_flag | {"id": uuid4()})
+        == "ux_reputation_flags_report_id"
+    )

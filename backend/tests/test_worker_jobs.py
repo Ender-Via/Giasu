@@ -380,6 +380,7 @@ async def test_ac_worker_02_chay_lap_once_khong_tao_trung(  # AC-WORKER-02, D15,
     monkeypatch.setattr("app.services.session_jobs.utc_now", lambda: sunday_night)
     monkeypatch.setattr("app.services.progress_reports.utc_now", lambda: sunday_night)
     monkeypatch.setattr("app.services.tuition_billing.utc_now", lambda: sunday_night)
+    monkeypatch.setattr("app.services.reputation.utc_now", lambda: sunday_night)
 
     parent, create_request = requests_factory
     profile = profile_factory(tutor)
@@ -514,6 +515,7 @@ async def test_ac_worker_02_chay_lap_once_khong_tao_trung(  # AC-WORKER-02, D15,
         "progress-behind-alert",
         "tuition-monthly-invoice",
         "tuition-overdue-reminder",
+        "reputation-score-recalculation",
     ]
 
 
