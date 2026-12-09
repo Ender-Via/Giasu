@@ -1391,4 +1391,4 @@ sư vào danh sách cho Admin xem xét, không tự khóa tài khoản (D31).
 - **API dự kiến:** `GET /api/admin/dashboard?fromDate=&toDate=` → `{ fromDate, toDate,
   generatedAtUtc, queue, requests, funnel, roadmaps, assessments, tuition, violations }` theo bảng
   trên.
-- **Nghiệm thu:** AC-DASH-01 … AC-DASH-03 · **Màn hình:** SCR-ADM-01 (viết ở S08-07).
+- **Nghiệm thu:** AC-DASH-01 … AC-DASH-03 · **Màn hình:** SCR-ADM-01.

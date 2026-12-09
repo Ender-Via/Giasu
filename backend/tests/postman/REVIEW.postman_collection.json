@@ -1,0 +1,254 @@
+{
+  "info": {
+    "name": "REVIEW — Đánh giá, điểm uy tín và gắn cờ (S09-01, FR-27..29, UC-09)",
+    "description": "Kiểm thử API đánh giá hai chiều, phản hồi một lần, điểm uy tín cá nhân và cờ cảnh báo Admin.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5015", "type": "string" },
+    { "key": "tutorToken", "value": "", "type": "string" },
+    { "key": "parentToken", "value": "", "type": "string" },
+    { "key": "otherTutorToken", "value": "", "type": "string" },
+    { "key": "adminToken", "value": "", "type": "string" },
+    { "key": "roadmapId", "value": "", "type": "string" },
+    { "key": "uncompletedRoadmapId", "value": "", "type": "string" },
+    { "key": "reviewId", "value": "", "type": "string" },
+    { "key": "flagId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "AC-REVIEW-01 - Xem đánh giá của lộ trình (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/reviews",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "reviews"]
+        }
+      }
+    },
+    {
+      "name": "W — AC-REVIEW-01 - Phụ huynh đánh giá gia sư (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{parentToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"stars\": 4,\n  \"comment\": \"[TEST] Gia sư dạy dễ hiểu và đúng giờ.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/reviews",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "reviews"]
+        }
+      }
+    },
+    {
+      "name": "AC-REVIEW-02 - Đánh giá lộ trình chưa có buổi hoàn thành (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{parentToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"stars\": 5,\n  \"comment\": \"[TEST] Chưa đủ điều kiện.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{uncompletedRoadmapId}}/reviews",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{uncompletedRoadmapId}}", "reviews"]
+        }
+      }
+    },
+    {
+      "name": "AC-REVIEW-03 - Số sao không hợp lệ (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{parentToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"stars\": 0,\n  \"comment\": \"Sai số sao\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/reviews",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "reviews"]
+        }
+      }
+    },
+    {
+      "name": "AC-REVIEW-03 - Gia sư ngoài lộ trình xem đánh giá (404)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{otherTutorToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/reviews",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "reviews"]
+        }
+      }
+    },
+    {
+      "name": "AC-REVIEW-03 - Admin xem đánh giá lộ trình bị từ chối quyền (403)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/reviews",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "learning-roadmaps", "{{roadmapId}}", "reviews"]
+        }
+      }
+    },
+    {
+      "name": "W — AC-REVIEW-04 - Gia sư phản hồi đánh giá (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tutorToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reply\": \"[TEST] Cảm ơn phụ huynh đã đồng hành.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/reviews/{{reviewId}}/reply",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "reviews", "{{reviewId}}", "reply"]
+        }
+      }
+    },
+    {
+      "name": "AC-REVIEW-04 - Tự phản hồi đánh giá của mình (403)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{parentToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reply\": \"[TEST] Tự trả lời\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/reviews/{{reviewId}}/reply",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "reviews", "{{reviewId}}", "reply"]
+        }
+      }
+    },
+    {
+      "name": "AC-REVIEW-05 - Xem điểm uy tín cá nhân (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tutorToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/reputation/me",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "reputation", "me"]
+        }
+      }
+    },
+    {
+      "name": "AC-REVIEW-05 - Admin gọi /api/reputation/me bị từ chối (403)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/reputation/me",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "reputation", "me"]
+        }
+      }
+    },
+    {
+      "name": "AC-REVIEW-08 - Admin xem danh sách cờ cảnh báo (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/reputation-flags?status=Open&page=1&pageSize=20",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "reputation-flags"],
+          "query": [
+            { "key": "status", "value": "Open" },
+            { "key": "page", "value": "1" },
+            { "key": "pageSize", "value": "20" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "AC-REVIEW-08 - Gia sư xem cờ cảnh báo bị từ chối (403)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tutorToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/reputation-flags",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "reputation-flags"]
+        }
+      }
+    },
+    {
+      "name": "AC-REVIEW-08 - Admin xem đánh giá của gia sư bị gắn cờ (200)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/reputation-flags/{{flagId}}/reviews",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "reputation-flags", "{{flagId}}", "reviews"]
+        }
+      }
+    },
+    {
+      "name": "AC-REVIEW-08 - Admin xử lý cờ thiếu ghi chú (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"note\": \"   \"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/reputation-flags/{{flagId}}/handle",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "reputation-flags", "{{flagId}}", "handle"]
+        }
+      }
+    },
+    {
+      "name": "W — AC-REVIEW-08 - Admin đánh dấu đã xử lý cờ (200)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"note\": \"[TEST] Đã xem xét các đánh giá liên quan.\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/reputation-flags/{{flagId}}/handle",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "reputation-flags", "{{flagId}}", "handle"]
+        }
+      }
+    }
+  ]
+}

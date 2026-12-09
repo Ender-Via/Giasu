@@ -80,6 +80,9 @@ class Tutor(Base):
         Text, nullable=False, default="Unverified", server_default="Unverified"
     )
     reputation_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    reputation_calculated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     user: Mapped[User] = relationship(back_populates="tutor")
 
@@ -94,6 +97,9 @@ class Parent(Base):
     )
     phone: Mapped[str] = mapped_column(Text, nullable=False)
     reputation_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    reputation_calculated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     user: Mapped[User] = relationship(back_populates="parent")
 
@@ -1008,3 +1014,131 @@ class Payment(Base):
         foreign_keys=[invoice_id], back_populates="payment"
     )
     recorder: Mapped[User] = relationship(foreign_keys=[recorded_by])
+
+
+class Review(Base):
+    __tablename__ = "reviews"
+    __table_args__ = (
+        UniqueConstraint("roadmap_id", "reviewer_id", name="uq_reviews_roadmap_reviewer"),
+        Index("ix_reviews_reviewee_created", "reviewee_id", "created_at", "id"),
+        Index("ix_reviews_reviewer_id", "reviewer_id"),
+        CheckConstraint("reviewer_id <> reviewee_id", name="ck_reviews_distinct_parties"),
+        CheckConstraint("stars BETWEEN 1 AND 5", name="ck_reviews_stars"),
+        CheckConstraint(
+            "comment IS NULL OR length(trim(comment)) BETWEEN 1 AND 1000",
+            name="ck_reviews_comment",
+        ),
+        CheckConstraint(
+            "reply IS NULL OR length(trim(reply)) BETWEEN 1 AND 1000",
+            name="ck_reviews_reply",
+        ),
+        CheckConstraint(
+            "(reply IS NULL AND replied_at IS NULL) "
+            "OR (reply IS NOT NULL AND replied_at IS NOT NULL)",
+            name="ck_reviews_reply_pair",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    roadmap_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("learning_roadmaps.id", name="fk_reviews_roadmap_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    reviewer_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_reviews_reviewer_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    reviewee_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_reviews_reviewee_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    stars: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reply: Mapped[str | None] = mapped_column(Text, nullable=True)
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    roadmap: Mapped[LearningRoadmap] = relationship(foreign_keys=[roadmap_id])
+    reviewer: Mapped[User] = relationship(foreign_keys=[reviewer_id])
+    reviewee: Mapped[User] = relationship(foreign_keys=[reviewee_id])
+
+
+class ReputationFlag(Base):
+    __tablename__ = "reputation_flags"
+    __table_args__ = (
+        Index(
+            "ux_reputation_flags_report_id",
+            "report_id",
+            unique=True,
+            postgresql_where=text("report_id IS NOT NULL"),
+            sqlite_where=text("report_id IS NOT NULL"),
+        ),
+        Index(
+            "ux_reputation_flags_open_low_rating",
+            "tutor_id",
+            unique=True,
+            postgresql_where=text("kind = 'LowRating' AND handled_at IS NULL"),
+            sqlite_where=text("kind = 'LowRating' AND handled_at IS NULL"),
+        ),
+        Index("ix_reputation_flags_handled_created", "handled_at", "created_at", "id"),
+        Index("ix_reputation_flags_tutor_kind_handled", "tutor_id", "kind", "handled_at"),
+        CheckConstraint(
+            "kind IN ('LowRating', 'FraudReport')", name="ck_reputation_flags_kind"
+        ),
+        CheckConstraint(
+            "length(trim(reason)) BETWEEN 1 AND 500", name="ck_reputation_flags_reason"
+        ),
+        CheckConstraint(
+            "handling_note IS NULL OR length(trim(handling_note)) BETWEEN 1 AND 500",
+            name="ck_reputation_flags_handling_note",
+        ),
+        CheckConstraint(
+            "(kind <> 'FraudReport' OR report_id IS NOT NULL) AND "
+            "(kind <> 'LowRating' OR report_id IS NULL)",
+            name="ck_reputation_flags_kind_report",
+        ),
+        CheckConstraint(
+            "(handled_at IS NULL AND handled_by IS NULL AND handling_note IS NULL) OR "
+            "(handled_at IS NOT NULL AND handled_by IS NOT NULL AND handling_note IS NOT NULL)",
+            name="ck_reputation_flags_handled_fields",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
+    tutor_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("tutors.user_id", name="fk_reputation_flags_tutor_id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    report_id: Mapped[UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey(
+            "violation_reports.id", name="fk_reputation_flags_report_id", ondelete="RESTRICT"
+        ),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    handled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    handled_by: Mapped[UUID | None] = mapped_column(
+        Uuid,
+        ForeignKey("users.id", name="fk_reputation_flags_handled_by", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    handling_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    tutor: Mapped[Tutor] = relationship(foreign_keys=[tutor_id])
+    report: Mapped[ViolationReport | None] = relationship(foreign_keys=[report_id])
+    handler: Mapped[User | None] = relationship(foreign_keys=[handled_by])
+
+
+class WorkerJobState(Base):
+    __tablename__ = "worker_job_states"
+
+    job_name: Mapped[str] = mapped_column(Text, primary_key=True)
+    last_run_date: Mapped[date] = mapped_column(Date, nullable=False)
+    last_run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

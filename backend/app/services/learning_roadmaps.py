@@ -7,6 +7,7 @@ from app.core.recruitment_status import TutorApplicationStatus
 from app.db.models import LearningRoadmap, RoadmapPlanItem
 from app.repositories.class_sessions import ClassSessionRepository
 from app.repositories.learning_roadmaps import RoadmapRepository
+from app.repositories.reputation import ReputationRepository
 from app.repositories.tutor_applications import TutorApplicationRepository
 from app.schemas.learning_roadmaps import (
     CreateRoadmapRequest,
@@ -23,9 +24,11 @@ from app.schemas.learning_roadmaps import (
     RoadmapWriteRequest,
     ScheduleSlot,
 )
+from app.schemas.reviews import ReputationSummary
 from app.services.audit_logs import AuditLogService
 from app.services.errors import ConflictError, InvalidInputError, NotFoundError
 from app.services.notifications import NotificationService
+from app.services.reputation import ReputationService
 from app.services.session_scheduling import generate_session_window
 from app.services.tutor_applications import APPLICATION_NOT_FOUND
 
@@ -61,7 +64,9 @@ def _list_item(roadmap: LearningRoadmap, *, is_tutor: bool) -> RoadmapListItem:
     )
 
 
-def _detail(roadmap: LearningRoadmap, *, is_tutor: bool) -> RoadmapDetail:
+def _detail(
+    roadmap: LearningRoadmap, *, is_tutor: bool, reputation: ReputationSummary
+) -> RoadmapDetail:
     request = roadmap.application.request
     counterpart = roadmap.parent if is_tutor else roadmap.tutor
     return RoadmapDetail(
@@ -88,7 +93,9 @@ def _detail(roadmap: LearningRoadmap, *, is_tutor: bool) -> RoadmapDetail:
             studentName=roadmap.student.full_name,
             studentGradeLevel=roadmap.student.grade_level,
             counterpart=RoadmapContact(
-                fullName=counterpart.user.full_name, phone=counterpart.phone
+                fullName=counterpart.user.full_name,
+                phone=counterpart.phone,
+                reputation=reputation,
             ),
         ),
         createdAtUtc=as_utc(roadmap.created_at),
@@ -106,12 +113,14 @@ class RoadmapService:
         audit: AuditLogService,
         notifications: NotificationService,
         sessions: ClassSessionRepository,
+        reputation: ReputationService | None = None,
     ) -> None:
         self.roadmaps = roadmaps
         self.applications = applications
         self.audit = audit
         self.notifications = notifications
         self.sessions = sessions
+        self.reputation = reputation or ReputationService(ReputationRepository(roadmaps.db))
 
     def list_mine(self, user_id: UUID, query: RoadmapQuery, *, is_tutor: bool) -> RoadmapPage:
         rows, total = self.roadmaps.list_mine(user_id, is_tutor=is_tutor, query=query)
@@ -126,7 +135,9 @@ class RoadmapService:
         roadmap = self.roadmaps.get_for_participant(roadmap_id, user_id, is_tutor=is_tutor)
         if roadmap is None:
             raise NotFoundError(NOT_FOUND)
-        return _detail(roadmap, is_tutor=is_tutor)
+        counterpart_id = roadmap.parent_id if is_tutor else roadmap.tutor_id
+        reputation = self.reputation.get_summary(counterpart_id)
+        return _detail(roadmap, is_tutor=is_tutor, reputation=reputation)
 
     def create(self, tutor_id: UUID, body: CreateRoadmapRequest) -> RoadmapResult:
         # Khóa phiếu để hai lần tạo đồng thời chỉ có một lần thành công.

@@ -145,7 +145,7 @@ bảng này.
 | SCR-PAR-06 | Lộ trình và buổi học | `/parent/roadmaps` | FR-15–FR-19 | S07 | SV4 | **đã viết** | UI-08 |
 | SCR-PAR-07 | Chi tiết lộ trình | `/parent/roadmaps/[id]` | FR-15–FR-23 | S07–S10 | SV4 | **đã viết** | UI-09, UI-10 |
 | SCR-PAR-08 | Học phí | `/parent/payments` | FR-24–FR-26 | S09 | SV4 | **đã viết** | UI-11 |
-| SCR-ADM-01 | Tổng quan | `/admin/dashboard` | FR-33 | S11 | SV4 | chưa viết (S08) | UI-18 |
+| SCR-ADM-01 | Tổng quan | `/admin/dashboard` | FR-33 | S11 | SV4 | **đã viết** | UI-18 |
 | SCR-ADM-02 | Duyệt hồ sơ gia sư | `/admin/tutor-profiles` | FR-04 | S04 | SV4 | **đã viết** | UI-15 |
 | SCR-ADM-03 | Xác thực sinh viên | `/admin/student-verifications` | FR-02 | S03 | SV4 | **đã viết** | UI-15 |
 | SCR-ADM-04 | Duyệt tin | `/admin/jobs` | FR-06 | S04 | SV4 | **đã viết** | UI-16 |
@@ -1622,6 +1622,86 @@ có kỳ: như SCR-TUT-09.
 
 ## 8. Quản trị viên
 
+### SCR-ADM-01 — Tổng quan
+
+- **Mục đích:** Admin xem số liệu tổng hợp của nền tảng trong một khoảng ngày và mở nhanh các hàng
+  chờ cần xử lý.
+- **Route:** `/admin/dashboard` (nhận `?fromDate=&toDate=` dạng `yyyy-MM-dd`) · **Vai trò:** Admin
+- **Yêu cầu:** FR-33 · UC-19 · AC-DASH-01 … AC-DASH-03
+- **API:** `GET /api/admin/dashboard?fromDate=&toDate=` (chờ S10-01)
+
+**Bố cục**
+
+```text
+Tổng quan
+[1] Từ ngày [ 08/11/2026 ]  Đến ngày [ 07/12/2026 ]  ( Xem )  ( 30 ngày gần nhất )   ( Làm mới )
+    Số liệu lúc 07/12/2026 09:15
+
+[2] Việc cần xử lý (hiện tại)
+    ┌────────────────┬────────────────┬────────────────┬────────────────┬────────────────┐
+    │ Hồ sơ chờ duyệt│ Tin chờ duyệt  │ Xác thực SV    │ Báo cáo vi phạm│ Cờ cảnh báo    │
+    │ 5   ( Xem → )  │ 3   ( Xem → )  │ 2   ( Xem → )  │ 4   ( Xem → )  │ 1   ( Xem → )  │
+    └────────────────┴────────────────┴────────────────┴────────────────┴────────────────┘
+
+[3] Tin tìm gia sư                         [4] Phễu tuyển chọn
+    Tạo mới 42 · Đã duyệt 38                   Phiếu ứng tuyển  120 ████████████████ 100%
+    Nhận gia sư 15 · Đã đóng 6                 Đã xem             80 ███████████      67%
+    Đang tuyển (hiện tại) 21                   Mời dạy thử        30 ████             25%
+                                               Nhận dạy           15 ██               13%
+
+[5] Lộ trình học                           [6] Điểm kiểm tra
+    Đang học (hiện tại) 18                     Số bài 64 · Điểm trung bình 7,25
+    ● Đúng tiến độ 15 · ⚠ Lệch tiến độ 3
+    Bắt đầu trong khoảng 9 · Kết thúc 2
+
+[7] Học phí                                [8] Vi phạm
+    12 kỳ · Tổng 9.600.000 ₫                   Báo cáo mới 7 · Đã xử lý 5 · Bác bỏ 1
+    Đã thanh toán 7.200.000 ₫                  Chế tài: Cảnh cáo 2 · Khóa tính năng 1 · Khóa vĩnh viễn 0
+    Quá hạn 2 kỳ · 1.400.000 ₫
+```
+
+**Vùng**
+
+| # | Thành phần | Dữ liệu | API |
+| :-- | :-- | :-- | :-- |
+| 1 | Bộ lọc khoảng ngày | Hai ô `date`, mặc định 30 ngày gần nhất tính cả hôm nay giờ VN (`fromDate` = hôm nay − 29 ngày, `toDate` = hôm nay, dùng `getTodayVietnamDateString()` và `addDaysToDateString()`); `max` của cả hai ô là hôm nay. Dòng "Số liệu lúc" từ `generatedAtUtc` | `GET /api/admin/dashboard` |
+| 2 | Việc cần xử lý | Năm thẻ số của `queue`, **không phụ thuộc khoảng ngày** (ghi chú "hiện tại" ở tiêu đề vùng). Mỗi thẻ có liên kết: `pendingProfiles` → SCR-ADM-02, `pendingRequests` → SCR-ADM-04, `pendingVerifications` → SCR-ADM-03, `openViolationReports` → SCR-ADM-05; `openReputationFlags` → SCR-ADM-05 (liên kết bật khi vùng cờ cảnh báo của SCR-ADM-05 có ở S11-07, trước đó chỉ hiện số). Số > 0 dùng tông Cảnh báo | như trên |
+| 3 | Tin tìm gia sư | `requests.created`, `approved`, `hired`, `closed` trong khoảng; `recruitingNow` ghi "(hiện tại)" | như trên |
+| 4 | Phễu tuyển chọn | `funnel.applications`, `viewed`, `trialInvited`, `hired`; thanh ngang HTML/Tailwind thuần, độ dài = tỷ lệ so với `applications` (`formatPercent`), `applications = 0` thì không vẽ thanh. Không cài thư viện biểu đồ (D03) | như trên |
+| 5 | Lộ trình học | `roadmaps.activeNow` (hiện tại) chia `onTrack` / `behind` theo FR-23; `startedInRange`, `endedInRange` | như trên |
+| 6 | Điểm kiểm tra | `assessments.count`; `averageScore` qua `formatScore` (`null` → "—") | như trên |
+| 7 | Học phí | `tuition.invoiceCount`, `invoicedAmount`, `paidAmount`, `overdueCount`, `overdueAmount` (`formatMoney`) | như trên |
+| 8 | Vi phạm | `violations.reportsCreated`, `resolved`, `dismissed`; `sanctions.Warning`, `FeatureLock`, `PermanentBan` với nhãn chế tài ở §4.4 | như trên |
+
+**Trạng thái** — Đang tải lần đầu: `LoadingSpinner` "Đang tải số liệu...". Lỗi khi chưa có dữ liệu:
+`ErrorAlert` thay vùng [2]–[8]. Đổi khoảng ngày thì giữ số liệu cũ (`placeholderData:
+keepPreviousData`) và làm mờ nhẹ các vùng đang tải. Mọi chỉ số trong khoảng ([3]–[8], trừ phần ghi
+"hiện tại") bằng 0 và `averageScore = null` → hiện dải "Không có dữ liệu trong khoảng thời gian
+này." dưới bộ lọc, vẫn hiện vùng [2] và các số 0. Màn hình chỉ đọc, không có thao tác ghi.
+
+**Hành vi**
+
+1. Mở trang: đọc `fromDate`, `toDate` từ query; thiếu hoặc sai dạng thì dùng mặc định và không
+   ghi lại vào URL.
+2. **Xem:** kiểm tra phía client đúng thứ tự và câu của FR-33 rồi mới gọi API: thiếu một ô →
+   "Cần chọn cả ngày bắt đầu và ngày kết thúc."; `fromDate > toDate` → "Ngày bắt đầu không được sau
+   ngày kết thúc."; `toDate` sau hôm nay → "Ngày kết thúc không được sau hôm nay."; dài quá 366 ngày
+   → "Khoảng thời gian tối đa 366 ngày.". Lỗi hiện dưới ô. Hợp lệ → `router.replace` với
+   `?fromDate=&toDate=` (không cuộn trang), query key `["admin-dashboard", { fromDate, toDate }]`.
+3. **30 ngày gần nhất:** đặt lại hai ô về mặc định và bỏ tham số khỏi URL.
+4. **Làm mới:** `refetch()` khoảng đang xem; nút khóa trong lúc tải. Không tự tải lại theo chu kỳ.
+5. 400 từ backend (ví dụ đổi tay tham số trên URL) → `ApiErrorAlert` dưới bộ lọc, giữ số liệu cũ
+   nếu có.
+6. Bấm liên kết ở vùng [2] → sang màn hình duyệt tương ứng, mở sẵn tab chờ xử lý mặc định của màn
+   hình đó.
+7. Trên điện thoại: vùng [2] xếp lưới 2 cột (5 thẻ), các vùng [3]–[8] xếp dọc một cột; từ `lg` xếp
+   hai cột như bố cục.
+
+**Quy tắc liên quan** — BR-SCOPE-04; D03, D11; NFR-01, NFR-02 (không hiện họ tên hay dữ liệu cá
+nhân).
+
+---
+
 ### SCR-ADM-02 — Duyệt hồ sơ gia sư
 
 - **Mục đích:** Admin đối chiếu nội dung và minh chứng của hồ sơ gia sư rồi duyệt hoặc từ chối.
@@ -1897,10 +1977,10 @@ D23.
 
 ---
 
-### Màn hình Admin chưa viết
+### Phần Admin còn viết sau
 
-SCR-ADM-01 — xem bảng §3 (FR-33 đã viết; màn hình viết ở S08-07). Phần cờ cảnh báo uy tín FR-29
-của SCR-ADM-05 viết chi tiết cùng thẻ FE S11-07, theo FR-29 và AC-REVIEW-07, AC-REVIEW-08.
+Phần cờ cảnh báo uy tín FR-29 của SCR-ADM-05 viết chi tiết cùng thẻ FE S11-07, theo FR-29 và
+AC-REVIEW-07, AC-REVIEW-08.
 
 ---
 

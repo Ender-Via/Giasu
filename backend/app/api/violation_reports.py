@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_audit_log_service, require_roles
 from app.api.notifications import get_notification_service
+from app.api.reviews import get_reputation_flag_service, get_reputation_service
 from app.core.constants import ROLE_ADMIN, ROLE_PARENT, ROLE_TUTOR
 from app.core.file_storage import FileStorage, get_file_storage
 from app.core.file_validation import MAX_EVIDENCE_BYTES, IncomingFile
@@ -28,6 +29,8 @@ from app.schemas.violation_reports import (
 )
 from app.services.audit_logs import AuditLogService
 from app.services.notifications import NotificationService
+from app.services.reputation import ReputationService
+from app.services.reputation_flags import ReputationFlagService
 from app.services.violation_reports import ViolationReportService
 
 router = APIRouter(prefix="/api/violation-reports", tags=["ViolationReports"])
@@ -45,9 +48,11 @@ def get_violation_report_service(
     storage: Annotated[FileStorage, Depends(get_file_storage)],
     notifications: Annotated[NotificationService, Depends(get_notification_service)],
     audit: Annotated[AuditLogService, Depends(get_audit_log_service)],
+    reputation: Annotated[ReputationService, Depends(get_reputation_service)],
+    flags: Annotated[ReputationFlagService, Depends(get_reputation_flag_service)],
 ) -> ViolationReportService:
     return ViolationReportService(
-        ViolationReportRepository(db), storage, notifications, audit
+        ViolationReportRepository(db), storage, notifications, audit, reputation, flags
     )
 
 
