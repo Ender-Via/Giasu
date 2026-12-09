@@ -31,6 +31,20 @@ import {
   type Action,
 } from "../_lib/admin-violations-api";
 type Mode = "request-evidence" | "dismiss" | "resolve";
+
+interface ReportActionFields {
+  value: string;
+  days: string;
+  sanction: SanctionType;
+}
+
+const MAX_ACTION_TEXT_LENGTH = 500;
+const ACTION_FIELD_LABELS: Record<Mode, string> = {
+  "request-evidence": "Lời nhắn yêu cầu bổ sung",
+  dismiss: "Lý do bác bỏ",
+  resolve: "Kết luận xử lý",
+};
+
 export function ReportDetailModal({
   id,
   onClose,
@@ -44,7 +58,15 @@ export function ReportDetailModal({
   const messages = useAdminReportMessages(id);
   const mutation = useAdminReportAction(id);
   const [mode, setMode] = useState<Mode | null>(null);
-  const { register, control, reset, handleSubmit, formState: { errors } } = useForm<{ value: string; days: string; sanction: SanctionType }>({ defaultValues: { value: "", days: "", sanction: "None" } });
+  const {
+    register,
+    control,
+    reset,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ReportActionFields>({
+    defaultValues: { value: "", days: "", sanction: "None" },
+  });
   const sanction = useWatch({ control, name: "sanction" });
   const [apiError, setApiError] = useState<unknown>(null);
   const [confirm, setConfirm] = useState<Action | null>(null);
@@ -55,12 +77,26 @@ export function ReportDetailModal({
     setApiError(null);
     setMode(next);
   }
-  function prepare(fields: { value: string; days: string; sanction: SanctionType }) {
-    const cleaned = fields.value.trim();
-    if (mode === "request-evidence") setConfirm({ kind: mode, message: cleaned });
-    else if (mode === "dismiss") setConfirm({ kind: mode, reason: cleaned });
-    else if (mode === "resolve") setConfirm({ kind: mode, resolution: cleaned, sanctionType: fields.sanction, ...(fields.sanction === "FeatureLock" ? { lockDays: Number(fields.days) } : {}) });
+  function prepare({ value, days, sanction }: ReportActionFields) {
+    const text = value.trim();
+    switch (mode) {
+      case "request-evidence":
+        setConfirm({ kind: mode, message: text });
+        break;
+      case "dismiss":
+        setConfirm({ kind: mode, reason: text });
+        break;
+      case "resolve":
+        setConfirm({
+          kind: mode,
+          resolution: text,
+          sanctionType: sanction,
+          ...(sanction === "FeatureLock" ? { lockDays: Number(days) } : {}),
+        });
+        break;
+    }
   }
+
   async function execute() {
     if (!confirm) return;
     try {
@@ -283,20 +319,27 @@ export function ReportDetailModal({
                   </Button>
                 </div>
                 {mode && (
-                  <form key={mode} onSubmit={handleSubmit(prepare)} className="space-y-3">
+                  <form
+                    key={mode}
+                    noValidate
+                    onSubmit={handleSubmit(prepare)}
+                    className="space-y-3"
+                  >
                     <ApiErrorAlert error={apiError} />
                     <Textarea
                       autoFocus
-                      label={
-                        mode === "request-evidence"
-                          ? "Lời nhắn yêu cầu bổ sung"
-                          : mode === "dismiss"
-                            ? "Lý do bác bỏ"
-                            : "Kết luận xử lý"
-                      }
-                      {...register("value", { validate: value => (value.trim().length >= 1 && value.trim().length <= 500) || "Vui lòng nhập từ 1 đến 500 ký tự" })}
+                      label={ACTION_FIELD_LABELS[mode]}
+                      {...register("value", {
+                        validate: (value) => {
+                          const length = value.trim().length;
+                          return (
+                            (length >= 1 && length <= MAX_ACTION_TEXT_LENGTH) ||
+                            `${ACTION_FIELD_LABELS[mode]} từ 1 đến ${MAX_ACTION_TEXT_LENGTH} ký tự`
+                          );
+                        },
+                      })}
                       error={errors.value?.message}
-                      maxLength={500}
+                      maxLength={MAX_ACTION_TEXT_LENGTH}
                       showCount
                       disabled={mutation.isPending}
                     />
@@ -328,7 +371,16 @@ export function ReportDetailModal({
                             min={30}
                             max={90}
                             step={1}
-                            {...register("days", { validate: value => sanction !== "FeatureLock" || (/^\d+$/.test(value) && Number(value) >= 30 && Number(value) <= 90) || "Số ngày khóa tính năng từ 30 đến 90 ngày" })}
+                            {...register("days", {
+                              validate: (value, fields) => {
+                                if (fields.sanction !== "FeatureLock") return true;
+                                const days = Number(value);
+                                return (
+                                  (/^\d+$/.test(value) && days >= 30 && days <= 90) ||
+                                  "Số ngày khóa tính năng từ 30 đến 90 ngày"
+                                );
+                              },
+                            })}
                             error={errors.days?.message}
                           />
                         )}
