@@ -49,14 +49,15 @@ export function toTimeRangeRequest(fields: TimeRangeFields): ScheduleSessionRequ
   };
 }
 
-// Ngày phải nằm trong thời gian của lộ trình (startDate ≤ ngày ≤ endDate nếu có)
-export function sessionDateValidate(roadmap: RoadmapDetail) {
+// Ngày phải nằm trong thời gian của lộ trình (startDate ≤ ngày ≤ endDate nếu có). Ghi nhận trực
+// tiếp buổi đã dạy thì bỏ mốc endDate (enforceEnd = false), giống backend record_direct (FR-18)
+export function sessionDateValidate(roadmap: RoadmapDetail, enforceEnd = true) {
   return {
     required: (value: string) => value !== "" || "Vui lòng chọn ngày học",
     range: (value: string) => {
       if (value === "") return true;
       if (value < roadmap.startDate) return "Ngày học không được trước ngày bắt đầu lộ trình";
-      if (roadmap.endDate && value > roadmap.endDate) {
+      if (enforceEnd && roadmap.endDate && value > roadmap.endDate) {
         return "Ngày học không được sau ngày kết thúc lộ trình";
       }
       return true;
@@ -91,10 +92,11 @@ export function endTimeValidate<T extends TimeRangeFields>(when: "future" | "pas
 }
 
 // Ngày mặc định của ô chọn ngày: hôm nay theo giờ Việt Nam, kẹp vào khoảng của lộ trình
-export function defaultSessionDate(roadmap: RoadmapDetail): string {
+// (enforceEnd như sessionDateValidate)
+export function defaultSessionDate(roadmap: RoadmapDetail, enforceEnd = true): string {
   const today = getTodayVietnamDateString();
   if (today < roadmap.startDate) return roadmap.startDate;
-  if (roadmap.endDate && today > roadmap.endDate) return roadmap.endDate;
+  if (enforceEnd && roadmap.endDate && today > roadmap.endDate) return roadmap.endDate;
   return today;
 }
 

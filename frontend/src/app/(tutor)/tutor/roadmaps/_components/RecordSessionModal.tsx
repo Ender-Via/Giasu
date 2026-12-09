@@ -64,7 +64,7 @@ export function RecordSessionModal({ isOpen, roadmap, session, onClose, onRecord
 
   useEffect(() => {
     if (!isOpen) return;
-    reset(emptyRecordForm(isDirect ? defaultSessionDate(roadmap) : ""));
+    reset(emptyRecordForm(isDirect ? defaultSessionDate(roadmap, false) : ""));
     resetMutation();
   }, [isOpen, isDirect, roadmap, reset, resetMutation]);
 
@@ -108,7 +108,7 @@ export function RecordSessionModal({ isOpen, roadmap, session, onClose, onRecord
             startTime: errors.startTime?.message,
             endTime: errors.endTime?.message,
           }}
-          date={register("date", { validate: sessionDateValidate(roadmap), deps: ["endTime"] })}
+          date={register("date", { validate: sessionDateValidate(roadmap, false), deps: ["endTime"] })}
           startTime={register("startTime", { validate: START_TIME_VALIDATE, deps: ["endTime"] })}
           endTime={register("endTime", { validate: endTimeValidate<RecordFormValues>("past") })}
         />
