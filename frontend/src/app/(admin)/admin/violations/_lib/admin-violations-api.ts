@@ -32,7 +32,10 @@ export function useAdminReports(
   page: number,
 ) {
   return useQuery({
-    placeholderData: (previous, query) => query?.queryKey[2] === status && query?.queryKey[3] === category ? keepPreviousData(previous) : undefined,
+    placeholderData: (previous, query) =>
+      query?.queryKey[2] === status && query.queryKey[3] === category
+        ? keepPreviousData(previous)
+        : undefined,
     queryKey: ["violation-reports", "admin", status, category, page],
     queryFn: () =>
       unwrap(
