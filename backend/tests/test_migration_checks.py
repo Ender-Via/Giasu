@@ -869,7 +869,11 @@ def test_ra_soat_check_va_index_toan_db(db: Db) -> None:  # FR-15, S09-02
                     FROM pg_index i
                     WHERE i.indrelid = c.conrelid
                       AND i.indisvalid
-                      AND (i.indkey::int2[])[1:cardinality(c.conkey)] = c.conkey::int2[]
+                      AND (
+                        SELECT array_agg(u.k ORDER BY u.ord)::int2[]
+                        FROM unnest(i.indkey) WITH ORDINALITY AS u(k, ord)
+                        WHERE u.ord <= cardinality(c.conkey)
+                      ) = c.conkey::int2[]
                   )
                 """
             )
