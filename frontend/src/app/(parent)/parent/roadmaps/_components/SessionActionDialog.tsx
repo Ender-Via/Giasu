@@ -6,6 +6,8 @@ import { isFutureVietnamDateTime, toVietnamIsoString } from "@/lib/datetime";
 import type { RoadmapDetail } from "@/types/learning-roadmap";
 import type { SessionAction } from "../_lib/class-sessions";
 
+const MAX_REASON_LENGTH = 500;
+
 type FormFields = { reason: string; start: string; end: string };
 
 export const SECOND_RESCHEDULE_WARNING =
@@ -97,13 +99,13 @@ export function SessionActionDialog({
             label={propose ? "Lý do đổi lịch" : "Lý do khiếu nại"}
             required
             autoFocus={!propose}
-            maxLength={500}
+            maxLength={MAX_REASON_LENGTH}
             showCount
             {...register("reason", {
               validate: (value) => {
                 const length = value.trim().length;
-                return (length >= 1 && length <= 500) ||
-                  (propose ? "Lý do đổi lịch từ 1 đến 500 ký tự" : "Lý do khiếu nại từ 1 đến 500 ký tự");
+                return (length >= 1 && length <= MAX_REASON_LENGTH) ||
+                  `${propose ? "Lý do đổi lịch" : "Lý do khiếu nại"} từ 1 đến ${MAX_REASON_LENGTH} ký tự`;
               },
             })}
             error={errors.reason?.message}
