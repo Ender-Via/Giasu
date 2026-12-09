@@ -2,7 +2,9 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { apiClient } from "@/lib/axios";
 import { NOTIFICATIONS_QUERY_KEY } from "@/lib/notifications-api";
 import type { ApiResponse } from "@/types/auth";
-import type { ClassSessionPage, SessionStatus } from "@/types/class-session";
+import type {
+  ClassSessionPage, ProposeRescheduleRequest, RescheduleOutcome, SessionStatus,
+} from "@/types/class-session";
 import { unwrap } from "../../_lib/api-response";
 
 export const SESSION_PAGE_SIZE = 20;
@@ -10,13 +12,7 @@ export const SESSION_PAGE_SIZE = 20;
 export type SessionAction =
   | { kind: "confirm"; id: string }
   | { kind: "dispute"; id: string; reason: string }
-  | {
-      kind: "propose";
-      id: string;
-      proposedStartAtUtc: string;
-      proposedEndAtUtc: string;
-      reason: string;
-    }
+  | ({ kind: "propose"; id: string } & ProposeRescheduleRequest)
   | { kind: "accept" | "reject"; id: string };
 
 export function useClassSessions(roadmapId: string, status: SessionStatus | "", page: number) {
@@ -35,6 +31,18 @@ export function useClassSessions(roadmapId: string, status: SessionStatus | "", 
   });
 }
 
+export async function fetchLatestScheduledSession(roadmapId: string, sessionId: string) {
+  for (let page = 1; ; page++) {
+    const data = await unwrap(apiClient.get<ApiResponse<ClassSessionPage>>(
+      `/api/learning-roadmaps/${roadmapId}/sessions`,
+      { params: { status: "Scheduled", page, pageSize: SESSION_PAGE_SIZE } },
+    ));
+    const session = data.items.find((item) => item.id === sessionId);
+    if (session) return session;
+    if (data.items.length === 0 || page * data.pageSize >= data.totalCount) return null;
+  }
+}
+
 export function useSessionAction(roadmapId: string) {
   const client = useQueryClient();
 
@@ -45,9 +53,12 @@ export function useSessionAction(roadmapId: string) {
 
       if (action.kind === "propose") {
         const { proposedStartAtUtc, proposedEndAtUtc, reason } = action;
-        const result = await unwrap(apiClient.post<ApiResponse<{
-          outcome: "Pending" | "SessionCancelled";
-        }>>(`${sessionUrl}/reschedule-requests`, { proposedStartAtUtc, proposedEndAtUtc, reason }));
+        const result = await unwrap(
+          apiClient.post<ApiResponse<RescheduleOutcome>>(
+            `${sessionUrl}/reschedule-requests`,
+            { proposedStartAtUtc, proposedEndAtUtc, reason },
+          ),
+        );
 
         return result.outcome === "SessionCancelled"
           ? "Đã hủy buổi học để hai bên sắp xếp lại."
@@ -75,7 +86,9 @@ export function useSessionAction(roadmapId: string) {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["class-sessions", roadmapId] }),
         client.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY }),
-        ...(error ? [client.invalidateQueries({ queryKey: ["learning-roadmaps", "detail", roadmapId] })] : []),
+        ...(error
+          ? [client.invalidateQueries({ queryKey: ["learning-roadmaps", "detail", roadmapId] })]
+          : []),
       ]);
     },
   });
