@@ -10,12 +10,21 @@ import { toApiError } from "@/lib/axios";
 import { formatVietnamDateTime } from "@/lib/datetime";
 import { useNotice } from "@/lib/use-notice";
 import {
-  RESCHEDULE_STATUS_LABELS, SESSION_STATUS_LABELS, SESSION_STATUS_TONES,
-  type ClassSession, type RescheduleRequest, type SessionStatus,
+  RESCHEDULE_STATUS_LABELS,
+  RESCHEDULE_STATUS_TONES,
+  SESSION_STATUSES,
+  SESSION_STATUS_LABELS,
+  SESSION_STATUS_TONES,
+  UNDERSTANDING_LEVEL_LABELS,
+  type ClassSessionItem, type RescheduleRequestItem, type SessionStatus,
 } from "@/types/class-session";
 import type { RoadmapDetail } from "@/types/learning-roadmap";
 import {
-  SESSION_PAGE_SIZE, useClassSessions, useSessionAction, type SessionAction,
+  fetchLatestScheduledSession,
+  SESSION_PAGE_SIZE,
+  useClassSessions,
+  useSessionAction,
+  type SessionAction,
 } from "../_lib/class-sessions";
 import { SECOND_RESCHEDULE_WARNING, SessionActionDialog } from "./SessionActionDialog";
 
@@ -27,30 +36,43 @@ type Confirmation = {
   danger?: boolean;
 };
 type Dialog =
-  | { kind: "form"; action: "dispute" | "propose"; session: ClassSession }
+  | { kind: "form"; action: "dispute" | "propose"; session: ClassSessionItem }
   | { kind: "confirm"; confirmation: Confirmation };
 
-const statusOptions = Object.entries(SESSION_STATUS_LABELS).map(([value, label]) => ({
-  value, label,
+const statusOptions = SESSION_STATUSES.map((value) => ({
+  value,
+  label: SESSION_STATUS_LABELS[value],
 }));
+
+const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
+
+function canRequestReschedule(session: ClassSessionItem, now: number) {
+  return session.status === "Scheduled" &&
+    Date.parse(session.scheduledStartAtUtc) - now >= TWO_HOURS_MS &&
+    !session.rescheduleRequests.some((request) => request.status === "Pending");
+}
 
 function timeRange(start: string, end: string) {
   return `${formatVietnamDateTime(start)} – ${formatVietnamDateTime(end)}`;
 }
 
-function LessonNotes({ session }: { session: ClassSession }) {
+function LessonNotes({ session }: { session: ClassSessionItem }) {
+  const level = session.understandingLevel;
   return (
     <div className="space-y-1 whitespace-pre-wrap break-words">
       <p><strong>Nội dung đã dạy:</strong> {session.taughtContent ?? "—"}</p>
       <p><strong>Bài tập:</strong> {session.homework ?? "—"}</p>
-      <p><strong>Tiếp thu:</strong> {session.understandingLevel === null ? "—" : `${session.understandingLevel}/5`}</p>
+      <p>
+        <strong>Tiếp thu:</strong>{" "}
+        {level === null ? "—" : `${level}/5 · ${UNDERSTANDING_LEVEL_LABELS[level]}`}
+      </p>
       {session.tutorNote && <p><strong>Nhận xét:</strong> {session.tutorNote}</p>}
       {session.disputeReason && <p><strong>Lý do khiếu nại:</strong> {session.disputeReason}</p>}
     </div>
   );
 }
 
-function RescheduleHistory({ session, userId }: { session: ClassSession; userId?: string }) {
+function RescheduleHistory({ session, userId }: { session: ClassSessionItem; userId?: string }) {
   if (!session.rescheduleRequests.length) return <p>Chưa có đề nghị đổi lịch.</p>;
 
   return (
@@ -58,7 +80,10 @@ function RescheduleHistory({ session, userId }: { session: ClassSession; userId?
       {session.rescheduleRequests.map((request) => (
         <li key={request.id} className="space-y-1 break-words">
           <p className="font-semibold">
-            {request.requestedBy === userId ? "Phụ huynh" : "Gia sư"} · {RESCHEDULE_STATUS_LABELS[request.status]}
+            {request.requestedBy === userId ? "Phụ huynh" : "Gia sư"}{" "}
+            <Badge tone={RESCHEDULE_STATUS_TONES[request.status]}>
+              {RESCHEDULE_STATUS_LABELS[request.status]}
+            </Badge>
           </p>
           <p>{timeRange(request.proposedStartAtUtc, request.proposedEndAtUtc)}</p>
           <p className="whitespace-pre-wrap">{request.reason}</p>
@@ -71,37 +96,65 @@ function RescheduleHistory({ session, userId }: { session: ClassSession; userId?
 function SessionActions({
   session, canPropose, disabled, open, respond,
 }: {
-  session: ClassSession;
+  session: ClassSessionItem;
   canPropose: boolean;
   disabled: boolean;
   open: (kind: "confirm" | "dispute" | "propose") => void;
-  respond: (kind: "accept" | "reject", request: RescheduleRequest) => void;
+  respond: (kind: "accept" | "reject", request: RescheduleRequestItem) => void;
 }) {
   const request = session.rescheduleRequests.find((item) => item.status === "Pending" && item.canRespond);
 
   return (
     <div className="flex flex-wrap gap-2" role="group" aria-label="Thao tác buổi học">
       {session.canConfirm && (
-        <Button size="sm" className="min-h-11" disabled={disabled} onClick={() => open("confirm")}>
+        <Button
+          size="sm"
+          className="min-h-11"
+          disabled={disabled}
+          onClick={() => open("confirm")}
+        >
           {session.status === "Disputed" ? "Xác nhận lại" : "Xác nhận"}
         </Button>
       )}
       {session.canDispute && (
-        <Button size="sm" className="min-h-11" variant="outline" disabled={disabled} onClick={() => open("dispute")}>
+        <Button
+          size="sm"
+          className="min-h-11"
+          variant="outline"
+          disabled={disabled}
+          onClick={() => open("dispute")}
+        >
           Khiếu nại
         </Button>
       )}
       {canPropose && (
-        <Button size="sm" className="min-h-11" variant="outline" disabled={disabled} onClick={() => open("propose")}>
+        <Button
+          size="sm"
+          className="min-h-11"
+          variant="outline"
+          disabled={disabled}
+          onClick={() => open("propose")}
+        >
           Đề nghị đổi lịch
         </Button>
       )}
       {request && (
         <>
-          <Button size="sm" className="min-h-11" disabled={disabled} onClick={() => respond("accept", request)}>
+          <Button
+            size="sm"
+            className="min-h-11"
+            disabled={disabled}
+            onClick={() => respond("accept", request)}
+          >
             Chấp nhận
           </Button>
-          <Button size="sm" className="min-h-11" variant="outline" disabled={disabled} onClick={() => respond("reject", request)}>
+          <Button
+            size="sm"
+            className="min-h-11"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => respond("reject", request)}
+          >
             Từ chối
           </Button>
         </>
@@ -116,13 +169,14 @@ export function ParentSessionsTab({ roadmap }: { roadmap: RoadmapDetail }) {
   const [page, setPage] = useState(1);
   const [now, setNow] = useState(Date.now);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [checkingSession, setCheckingSession] = useState(false);
   const [submitError, setSubmitError] = useState<unknown>(null);
   const { notice, showSuccess, showError, clear } = useNotice();
   const query = useClassSessions(roadmap.id, status, page);
   const mutation = useSessionAction(roadmap.id);
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(timer);
   }, []);
 
@@ -131,7 +185,7 @@ export function ParentSessionsTab({ roadmap }: { roadmap: RoadmapDetail }) {
     setDialog(next);
   }
 
-  function openAction(kind: "confirm" | "dispute" | "propose", session: ClassSession) {
+  function openAction(kind: "confirm" | "dispute" | "propose", session: ClassSessionItem) {
     if (kind !== "confirm") {
       openDialog({ kind: "form", action: kind, session });
       return;
@@ -147,7 +201,7 @@ export function ParentSessionsTab({ roadmap }: { roadmap: RoadmapDetail }) {
     });
   }
 
-  function respond(kind: "accept" | "reject", request: RescheduleRequest) {
+  function respond(kind: "accept" | "reject", request: RescheduleRequestItem) {
     openDialog({
       kind: "confirm",
       confirmation: {
@@ -185,7 +239,26 @@ export function ParentSessionsTab({ roadmap }: { roadmap: RoadmapDetail }) {
   }
 
   async function submitForm(action: SessionAction) {
-    if (action.kind === "propose" && dialog?.kind === "form" && dialog.session.myRescheduleCount >= 1) {
+    if (action.kind !== "propose") {
+      await execute(action);
+      return;
+    }
+
+    setSubmitError(null);
+    setCheckingSession(true);
+    try {
+      const latest = await fetchLatestScheduledSession(roadmap.id, action.id);
+      if (!latest || !canRequestReschedule(latest, Date.now())) {
+        closeDialog();
+        showError("Buổi học không còn đổi lịch được. Vui lòng kiểm tra lịch mới nhất.");
+        void query.refetch();
+        return;
+      }
+      if (latest.myRescheduleCount === 0) {
+        await execute(action);
+        return;
+      }
+
       openDialog({
         kind: "confirm",
         confirmation: {
@@ -196,21 +269,28 @@ export function ParentSessionsTab({ roadmap }: { roadmap: RoadmapDetail }) {
           danger: true,
         },
       });
-      return;
+    } catch (error) {
+      const apiError = toApiError(error);
+      if (apiError.status === 404 || apiError.status === 409) {
+        closeDialog();
+        showError(apiError.message);
+        void query.refetch();
+      } else {
+        setSubmitError(error);
+      }
+    } finally {
+      setCheckingSession(false);
     }
-    await execute(action);
   }
 
-  function rowActions(session: ClassSession) {
-    const canPropose = roadmap.status === "Active" && session.status === "Scheduled" &&
-      Date.parse(session.scheduledStartAtUtc) - now >= 2 * 60 * 60 * 1000 &&
-      !session.rescheduleRequests.some((request) => request.status === "Pending");
+  function rowActions(session: ClassSessionItem) {
+    const canPropose = roadmap.status === "Active" && canRequestReschedule(session, now);
 
     return (
       <SessionActions
         session={session}
         canPropose={canPropose}
-        disabled={query.isPlaceholderData || mutation.isPending}
+        disabled={query.isPlaceholderData || checkingSession || mutation.isPending}
         open={(kind) => openAction(kind, session)}
         respond={respond}
       />
@@ -316,7 +396,7 @@ export function ParentSessionsTab({ roadmap }: { roadmap: RoadmapDetail }) {
           secondRequest={dialog.action === "propose" && dialog.session.myRescheduleCount >= 1}
           roadmap={roadmap}
           error={submitError}
-          pending={mutation.isPending}
+          pending={checkingSession || mutation.isPending}
           onClose={closeDialog}
           onSubmit={submitForm}
         />
