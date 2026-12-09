@@ -155,6 +155,10 @@ class RoadmapResult(BaseModel):
     status: RoadmapStatus
 
 
+class RoadmapEndResult(RoadmapResult):
+    endedAtUtc: datetime
+
+
 class RoadmapCounterpart(BaseModel):
     fullName: str
 
@@ -214,3 +218,4 @@ class RoadmapDetail(RoadmapResult):
     updatedAtUtc: datetime
     submittedAtUtc: datetime | None
     approvedAtUtc: datetime | None
+    endedAtUtc: datetime | None = None

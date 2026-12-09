@@ -7,10 +7,20 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.email_sender import LoggingEmailSender
 from app.db.models import Assessment, LearningRoadmap
 from app.repositories.assessments import AssessmentRepository
+from app.repositories.audit_logs import AuditLogRepository
+from app.repositories.class_sessions import ClassSessionRepository
+from app.repositories.learning_roadmaps import RoadmapRepository
+from app.repositories.notifications import NotificationRepository
+from app.repositories.tutor_applications import TutorApplicationRepository
 from app.schemas.assessments import AssessmentWriteRequest
 from app.services.assessments import AssessmentService
+from app.services.audit_logs import AuditLogService
+from app.services.errors import ConflictError
+from app.services.learning_roadmaps import RoadmapService
+from app.services.notifications import NotificationService
 from tests.test_tutor_recruitment import profile_factory as profile_factory
 from tests.test_tutor_recruitment import requests_factory as requests_factory
 from tests.test_tutor_recruitment import seed_application
@@ -421,3 +431,110 @@ async def test_hai_lenh_sua_dong_thoi_giu_nhat_quan_phan_hoi_va_db(
     saved = db_session.get(Assessment, assessment_id)
     assert saved is not None
     assert (float(saved.score), saved.note) in returned
+
+
+async def test_ket_thuc_lo_trinh_dong_thoi_voi_nhap_va_sua_diem_postgresql(
+    client, db_session, learning_setup
+):
+    bind = db_session.get_bind()
+    if bind.dialect.name != "postgresql":
+        pytest.skip("Cần PostgreSQL để kiểm tra khóa lộ trình đồng thời với nhập điểm.")
+
+    parent, tutor, create_roadmap_row = learning_setup
+    roadmap = create_roadmap_row(status="Active", start_date=date(2026, 12, 1))
+    created = await client.post(
+        f"{ROADMAPS}/{roadmap.id}/assessments",
+        headers=tutor.headers,
+        json=assessment_payload(score=7.5),
+    )
+    assert created.status_code == 201
+    existing_id = UUID(created.json()["data"]["id"])
+
+    barrier = Barrier(2, timeout=10)
+
+    def end_roadmap() -> str:
+        with Session(bind, autoflush=False, expire_on_commit=False) as session:
+            service = RoadmapService(
+                RoadmapRepository(session),
+                TutorApplicationRepository(session),
+                AuditLogService(AuditLogRepository(session)),
+                NotificationService(NotificationRepository(session), LoggingEmailSender()),
+                ClassSessionRepository(session),
+            )
+            barrier.wait()
+            return service.end(parent.user_id, roadmap.id, is_tutor=False).status
+
+    def create_or_conflict() -> str:
+        body = AssessmentWriteRequest.model_validate(
+            assessment_payload(title="Bài đua khóa", score=9.0)
+        )
+        with Session(bind, autoflush=False, expire_on_commit=False) as session:
+            service = AssessmentService(AssessmentRepository(session))
+            barrier.wait()
+            try:
+                service.create_assessment(tutor.user_id, roadmap.id, body)
+                return "Created"
+            except ConflictError:
+                return "Conflict"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_end = pool.submit(end_roadmap)
+        f_create = pool.submit(create_or_conflict)
+        assert f_end.result(timeout=15) == "Ended"
+        create_outcome = f_create.result(timeout=15)
+
+    assert create_outcome in {"Created", "Conflict"}
+    db_session.expire_all()
+    saved_assessments = list(
+        db_session.scalars(select(Assessment).where(Assessment.roadmap_id == roadmap.id))
+    )
+    assert len(saved_assessments) == (2 if create_outcome == "Created" else 1)
+
+    roadmap_two = create_roadmap_row(status="Active", start_date=date(2026, 12, 1))
+    created_two = await client.post(
+        f"{ROADMAPS}/{roadmap_two.id}/assessments",
+        headers=tutor.headers,
+        json=assessment_payload(score=6.5),
+    )
+    assert created_two.status_code == 201
+    target_id = UUID(created_two.json()["data"]["id"])
+    assert target_id != existing_id
+
+    barrier_two = Barrier(2, timeout=10)
+
+    def end_second() -> str:
+        with Session(bind, autoflush=False, expire_on_commit=False) as session:
+            service = RoadmapService(
+                RoadmapRepository(session),
+                TutorApplicationRepository(session),
+                AuditLogService(AuditLogRepository(session)),
+                NotificationService(NotificationRepository(session), LoggingEmailSender()),
+                ClassSessionRepository(session),
+            )
+            barrier_two.wait()
+            return service.end(parent.user_id, roadmap_two.id, is_tutor=False).status
+
+    def update_or_conflict() -> str:
+        body = AssessmentWriteRequest.model_validate(
+            assessment_payload(title="Cập nhật đua khóa", score=8.75)
+        )
+        with Session(bind, autoflush=False, expire_on_commit=False) as session:
+            service = AssessmentService(AssessmentRepository(session))
+            barrier_two.wait()
+            try:
+                service.update_assessment(tutor.user_id, target_id, body)
+                return "Updated"
+            except ConflictError:
+                return "Conflict"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_end2 = pool.submit(end_second)
+        f_update = pool.submit(update_or_conflict)
+        assert f_end2.result(timeout=15) == "Ended"
+        update_outcome = f_update.result(timeout=15)
+
+    assert update_outcome in {"Updated", "Conflict"}
+    db_session.expire_all()
+    refreshed = db_session.get(Assessment, target_id)
+    assert refreshed is not None
+    assert float(refreshed.score) == (8.75 if update_outcome == "Updated" else 6.5)
