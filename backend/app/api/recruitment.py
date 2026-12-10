@@ -79,7 +79,7 @@ def list_requests(
     service: Service,
     status: TutorRequestStatusName | None = None,
     student_id: Annotated[UUID | None, Query(alias="studentId")] = None,
-    page: Annotated[int, Query(ge=1)] = 1,
+    page: Annotated[int, Query(ge=1, le=2_147_483_647)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100, alias="pageSize")] = 20,
 ) -> ApiResponse[TutorRequestPageResponse]:
     result = service.list_requests(user.userId, status, student_id, page, page_size)
