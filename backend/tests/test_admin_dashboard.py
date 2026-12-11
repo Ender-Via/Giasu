@@ -833,6 +833,7 @@ async def test_dashboard_bo_loc_ngay_khong_hop_le_tra_400(client, admin, freeze_
         ("fromDate=2026-12-01&toDate=2026-12-08", "Ngày kết thúc không được sau hôm nay."),
         ("fromDate=2026-13-01", "Ngày bắt đầu không đúng định dạng yyyy-MM-dd."),
         ("fromDate=2026-02-30&toDate=2026-03-01", "Ngày bắt đầu không đúng định dạng yyyy-MM-dd."),
+        ("fromDate=0001-01-01&toDate=0001-01-01", "Ngày bắt đầu không đúng định dạng yyyy-MM-dd."),
         ("fromDate=2026-11-01&toDate=invalid", "Ngày kết thúc không đúng định dạng yyyy-MM-dd."),
     ]
     for query_string, expected_message in cases:

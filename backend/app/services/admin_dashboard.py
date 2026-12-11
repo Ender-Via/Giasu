@@ -93,12 +93,18 @@ class AdminDashboardService:
         today_vn = now.astimezone(VIETNAM_TIMEZONE).date()
         from_date, to_date = _resolve_date_range(from_date_raw, to_date_raw, today_vn)
 
-        start_utc = datetime.combine(from_date, time.min, tzinfo=VIETNAM_TIMEZONE).astimezone(
-            timezone.utc
-        )
-        end_exclusive_utc = datetime.combine(
-            to_date + timedelta(days=1), time.min, tzinfo=VIETNAM_TIMEZONE
-        ).astimezone(timezone.utc)
+        try:
+            start_utc = datetime.combine(from_date, time.min, tzinfo=VIETNAM_TIMEZONE).astimezone(
+                timezone.utc
+            )
+        except OverflowError as exc:
+            raise InvalidInputError(MSG_INVALID_FROM_DATE) from exc
+        try:
+            end_exclusive_utc = datetime.combine(
+                to_date + timedelta(days=1), time.min, tzinfo=VIETNAM_TIMEZONE
+            ).astimezone(timezone.utc)
+        except OverflowError as exc:
+            raise InvalidInputError(MSG_INVALID_TO_DATE) from exc
         from_month = from_date.replace(day=1)
         to_month = to_date.replace(day=1)
 
