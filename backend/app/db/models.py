@@ -146,6 +146,8 @@ class TutorRequest(Base):
         Index("ix_tutor_requests_parent_updated", "parent_id", "updated_at", "id"),
         Index("ix_tutor_requests_student_id", "student_id"),
         Index("ix_tutor_requests_subject_id", "subject_id"),
+        Index("ix_tutor_requests_parent_student", "parent_id", "student_id"),
+        Index("ix_tutor_requests_reviewed_by", "reviewed_by"),
         Index("ix_tutor_requests_status_submitted", "status", "submitted_at"),
         Index("ix_tutor_requests_status_reviewed", "status", "reviewed_at", "id"),
         Index(
@@ -226,6 +228,15 @@ class TutorApplication(Base):
     __table_args__ = (
         Index("ix_tutor_applications_request_status", "request_id", "status"),
         Index("ix_tutor_applications_tutor_status", "tutor_id", "status"),
+        Index("ix_tutor_applications_profile_id", "profile_id"),
+        CheckConstraint(
+            "length(trim(introduction)) BETWEEN 1 AND 1000",
+            name="ck_tutor_applications_introduction",
+        ),
+        CheckConstraint(
+            "trial_note IS NULL OR length(trim(trial_note)) BETWEEN 1 AND 500",
+            name="ck_tutor_applications_trial_note",
+        ),
         Index(
             "ux_tutor_applications_request_hired",
             "request_id",
@@ -276,6 +287,8 @@ class LearningRoadmap(Base):
         UniqueConstraint("application_id", name="uq_learning_roadmaps_application_id"),
         Index("ix_learning_roadmaps_tutor_updated", "tutor_id", "updated_at", "id"),
         Index("ix_learning_roadmaps_parent_updated", "parent_id", "updated_at", "id"),
+        Index("ix_learning_roadmaps_student_id", "student_id"),
+        Index("ix_learning_roadmaps_subject_id", "subject_id"),
         CheckConstraint(
             "status IN ('Draft', 'PendingParent', 'Active', 'Ended')",
             name="ck_learning_roadmaps_status",
@@ -295,6 +308,10 @@ class LearningRoadmap(Base):
         CheckConstraint(
             "parent_feedback IS NULL OR length(trim(parent_feedback)) BETWEEN 1 AND 1000",
             name="ck_learning_roadmaps_parent_feedback",
+        ),
+        CheckConstraint(
+            "ended_at IS NULL OR status = 'Ended'",
+            name="ck_learning_roadmaps_ended_at",
         ),
         CheckConstraint(
             "CASE WHEN jsonb_typeof(schedule_slots) = 'array' "
@@ -335,6 +352,7 @@ class LearningRoadmap(Base):
     parent_feedback: Mapped[str | None] = mapped_column(Text)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
@@ -385,9 +403,23 @@ class ClassSession(Base):
     __table_args__ = (
         Index("ix_class_sessions_roadmap_start", "roadmap_id", "scheduled_start_at"),
         Index(
+            "ix_class_sessions_roadmap_status_start",
+            "roadmap_id",
+            "status",
+            "scheduled_start_at",
+        ),
+        Index(
             "ix_class_sessions_upcoming_reminders",
             "scheduled_start_at",
             postgresql_where=text("status = 'Scheduled' AND reminder_sent_at IS NULL"),
+        ),
+        Index(
+            "ix_class_sessions_pending_auto_confirm",
+            "recorded_at",
+            "scheduled_end_at",
+            "id",
+            postgresql_where=text("status = 'PendingConfirm' AND recorded_at IS NOT NULL"),
+            sqlite_where=text("status = 'PendingConfirm' AND recorded_at IS NOT NULL"),
         ),
         CheckConstraint(
             "status IN ('Scheduled', 'PendingConfirm', 'Completed', 'Disputed', 'Cancelled')",
@@ -437,6 +469,7 @@ class RescheduleRequest(Base):
     __tablename__ = "reschedule_requests"
     __table_args__ = (
         UniqueConstraint("session_id", "requested_by", name="uq_reschedule_requests_actor"),
+        Index("ix_reschedule_requests_requested_by", "requested_by"),
         Index(
             "uq_reschedule_requests_pending",
             "session_id",
@@ -551,7 +584,19 @@ class ProgressReport(Base):
 
 class AuditLog(Base):
     __tablename__ = "audit_logs"
-    __table_args__ = (Index("ix_audit_logs_entity_entity_id", "entity", "entity_id"),)
+    __table_args__ = (
+        Index("ix_audit_logs_entity_entity_id", "entity", "entity_id"),
+        Index("ix_audit_logs_actor_id", "actor_id"),
+        CheckConstraint("length(trim(entity)) BETWEEN 1 AND 100", name="ck_audit_logs_entity"),
+        CheckConstraint("length(trim(action)) BETWEEN 1 AND 100", name="ck_audit_logs_action"),
+        CheckConstraint(
+            "from_status IS NULL OR length(trim(from_status)) BETWEEN 1 AND 100",
+            name="ck_audit_logs_from_status",
+        ),
+        CheckConstraint(
+            "length(trim(to_status)) BETWEEN 1 AND 100", name="ck_audit_logs_to_status"
+        ),
+    )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     actor_id: Mapped[UUID] = mapped_column(
@@ -754,6 +799,8 @@ class ViolationReport(Base):
     __table_args__ = (
         Index("ix_violation_reports_reporter_created", "reporter_id", "created_at", "id"),
         Index("ix_violation_reports_reported_user_id", "reported_user_id"),
+        Index("ix_violation_reports_application_id", "application_id"),
+        Index("ix_violation_reports_handled_by", "handled_by"),
         Index("ix_violation_reports_status_created", "status", "created_at", "id"),
         Index("ix_violation_reports_status_updated", "status", "updated_at", "id"),
         Index(
@@ -769,6 +816,14 @@ class ViolationReport(Base):
             unique=True,
             postgresql_where=text("status IN ('Submitted', 'NeedMoreEvidence')"),
             sqlite_where=text("status IN ('Submitted', 'NeedMoreEvidence')"),
+        ),
+        CheckConstraint(
+            "evidence_request IS NULL OR length(trim(evidence_request)) BETWEEN 1 AND 500",
+            name="ck_violation_reports_evidence_request",
+        ),
+        CheckConstraint(
+            "resolution IS NULL OR length(trim(resolution)) BETWEEN 1 AND 500",
+            name="ck_violation_reports_resolution",
         ),
     )
 
@@ -1085,6 +1140,7 @@ class ReputationFlag(Base):
         ),
         Index("ix_reputation_flags_handled_created", "handled_at", "created_at", "id"),
         Index("ix_reputation_flags_tutor_kind_handled", "tutor_id", "kind", "handled_at"),
+        Index("ix_reputation_flags_handled_by", "handled_by"),
         CheckConstraint(
             "kind IN ('LowRating', 'FraudReport')", name="ck_reputation_flags_kind"
         ),

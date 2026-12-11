@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.api.admin_dashboard import router as admin_dashboard_router
 from app.api.admin_review import router as admin_review_router
 from app.api.assessments import router as assessments_router
 from app.api.auth import router as auth_router
@@ -115,6 +116,7 @@ def create_app() -> FastAPI:
     application.include_router(tutor_profiles_router)
     application.include_router(tutor_profile_evidences_router)
     application.include_router(admin_review_router)
+    application.include_router(admin_dashboard_router)
     application.include_router(violation_reports_router)
     application.include_router(reviews_router)
     application.include_router(conversations_router)

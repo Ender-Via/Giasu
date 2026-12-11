@@ -1,0 +1,328 @@
+{
+  "info": {
+    "name": "DASH — Thống kê quản trị (S10-01, FR-33, UC-19)",
+    "description": "Kiểm thử API thống kê quản trị theo khoảng thời gian, lọc mặc định, kiểm tra dữ liệu đầu vào và phân quyền Admin.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5015", "type": "string" },
+    { "key": "adminToken", "value": "", "type": "string" },
+    { "key": "tutorToken", "value": "", "type": "string" },
+    { "key": "parentToken", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "AC-DASH-01 - Xem thống kê quản trị theo khoảng ngày (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test(\"ApiResponse\", () => pm.expect(json.success).to.equal(true));",
+              "pm.test(\"Đủ 7 nhóm thống kê\", () => {",
+              "  pm.expect(json.data).to.include.all.keys(\"fromDate\", \"toDate\", \"generatedAtUtc\", \"queue\", \"requests\", \"funnel\", \"roadmaps\", \"assessments\", \"tuition\", \"violations\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/dashboard?fromDate=2026-11-01&toDate=2026-11-30",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "dashboard"],
+          "query": [
+            { "key": "fromDate", "value": "2026-11-01" },
+            { "key": "toDate", "value": "2026-11-30" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "AC-DASH-02 - Xem thống kê mặc định 30 ngày gần nhất (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test(\"ApiResponse\", () => pm.expect(json.success).to.equal(true));",
+              "pm.test(\"Có khoảng ngày mặc định\", () => {",
+              "  pm.expect(json.data.fromDate).to.be.a(\"string\");",
+              "  pm.expect(json.data.toDate).to.be.a(\"string\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/dashboard",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "dashboard"]
+        }
+      }
+    },
+    {
+      "name": "AC-DASH-02 - Khoảng thời gian không có dữ liệu (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const json = pm.response.json();",
+              "pm.test(\"ApiResponse\", () => pm.expect(json.success).to.equal(true));",
+              "pm.test(\"Không có dữ liệu trả 0 và null\", () => {",
+              "  pm.expect(json.data.requests.created).to.equal(0);",
+              "  pm.expect(json.data.assessments.averageScore).to.equal(null);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/dashboard?fromDate=2020-01-01&toDate=2020-12-31",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "dashboard"],
+          "query": [
+            { "key": "fromDate", "value": "2020-01-01" },
+            { "key": "toDate", "value": "2020-12-31" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "AC-DASH-02 - Thiếu ngày kết thúc (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test(\"ApiResponse fail\", () => pm.expect(json.success).to.equal(false));",
+              "pm.test(\"Thông báo thiếu ngày\", () => pm.expect(json.message).to.equal(\"Cần chọn cả ngày bắt đầu và ngày kết thúc.\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/dashboard?fromDate=2026-11-01",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "dashboard"],
+          "query": [{ "key": "fromDate", "value": "2026-11-01" }]
+        }
+      }
+    },
+    {
+      "name": "AC-DASH-02 - Ngày bắt đầu sau ngày kết thúc (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test(\"ApiResponse fail\", () => pm.expect(json.success).to.equal(false));",
+              "pm.test(\"Thông báo ngày ngược\", () => pm.expect(json.message).to.equal(\"Ngày bắt đầu không được sau ngày kết thúc.\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/dashboard?fromDate=2026-12-05&toDate=2026-12-01",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "dashboard"],
+          "query": [
+            { "key": "fromDate", "value": "2026-12-05" },
+            { "key": "toDate", "value": "2026-12-01" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "AC-DASH-02 - Khoảng thời gian vượt 366 ngày (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test(\"ApiResponse fail\", () => pm.expect(json.success).to.equal(false));",
+              "pm.test(\"Thông báo vượt 366 ngày\", () => pm.expect(json.message).to.equal(\"Khoảng thời gian tối đa 366 ngày.\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/dashboard?fromDate=2025-01-01&toDate=2026-12-07",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "dashboard"],
+          "query": [
+            { "key": "fromDate", "value": "2025-01-01" },
+            { "key": "toDate", "value": "2026-12-07" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "AC-DASH-02 - Ngày kết thúc sau hôm nay (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test(\"ApiResponse fail\", () => pm.expect(json.success).to.equal(false));",
+              "pm.test(\"Thông báo sau hôm nay\", () => pm.expect(json.message).to.equal(\"Ngày kết thúc không được sau hôm nay.\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/dashboard?fromDate=2099-12-01&toDate=2099-12-05",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "dashboard"],
+          "query": [
+            { "key": "fromDate", "value": "2099-12-01" },
+            { "key": "toDate", "value": "2099-12-05" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "AC-DASH-02 - Định dạng ngày không hợp lệ (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const json = pm.response.json();",
+              "pm.test(\"ApiResponse fail\", () => pm.expect(json.success).to.equal(false));",
+              "pm.test(\"Thông báo sai định dạng\", () => pm.expect(json.message).to.equal(\"Ngày bắt đầu không đúng định dạng yyyy-MM-dd.\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/dashboard?fromDate=2026-13-01&toDate=2026-13-10",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "dashboard"],
+          "query": [
+            { "key": "fromDate", "value": "2026-13-01" },
+            { "key": "toDate", "value": "2026-13-10" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "AC-DASH-03 - Thiếu token khi gọi thống kê quản trị (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+              "pm.test(\"ApiResponse fail\", () => pm.expect(pm.response.json().success).to.equal(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/dashboard",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "dashboard"]
+        }
+      }
+    },
+    {
+      "name": "AC-DASH-03 - Gia sư gọi thống kê quản trị bị từ chối quyền (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"ApiResponse fail\", () => pm.expect(pm.response.json().success).to.equal(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tutorToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/dashboard",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "dashboard"]
+        }
+      }
+    },
+    {
+      "name": "AC-DASH-03 - Phụ huynh gọi thống kê quản trị bị từ chối quyền (403)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+              "pm.test(\"ApiResponse fail\", () => pm.expect(pm.response.json().success).to.equal(false));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{parentToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/admin/dashboard",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "admin", "dashboard"]
+        }
+      }
+    }
+  ]
+}

@@ -83,6 +83,27 @@ class ClassSessionRepository:
         )
         return result.rowcount > 0
 
+    def cancel_scheduled_sessions(self, roadmap_id: UUID, now: datetime) -> list[UUID]:
+        # Khóa các buổi Scheduled theo thứ tự định danh để tránh kẹt khóa khi kết thúc lộ trình.
+        session_ids = list(
+            self.db.scalars(
+                select(ClassSession.id)
+                .where(
+                    ClassSession.roadmap_id == roadmap_id,
+                    ClassSession.status == "Scheduled",
+                )
+                .order_by(ClassSession.id.asc())
+                .with_for_update()
+            )
+        )
+        if session_ids:
+            self.db.execute(
+                update(ClassSession)
+                .where(ClassSession.id.in_(session_ids), ClassSession.status == "Scheduled")
+                .values(status="Cancelled", updated_at=now)
+            )
+        return session_ids
+
     def get_request_session_id(self, request_id: UUID) -> UUID | None:
         return self.db.scalar(
             select(RescheduleRequest.session_id).where(RescheduleRequest.id == request_id)
