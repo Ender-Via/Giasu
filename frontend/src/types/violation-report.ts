@@ -1,7 +1,7 @@
 // Kiểu phản chiếu DTO báo cáo vi phạm của backend và bảng nhãn tiếng Việt (FR-30, BR-20;
 // business-rules.md §2.8, design-system.md §3.2).
 import type { BadgeTone } from "@/components";
-import type { ApplicationDetail } from "./tutor-application";
+import type { ApplicationDetail, TutorApplicationStatus } from "./tutor-application";
 
 export type ViolationCategory = "Fraud" | "NoShow" | "Harassment" | "Payment" | "Other";
 export type ViolationReportStatus = "Submitted" | "NeedMoreEvidence" | "Resolved" | "Dismissed";
@@ -93,3 +93,80 @@ export interface SupplementViolationReportRequest {
 export interface ReportTargetApplication extends ApplicationDetail {
   tutor?: { fullName: string };
 }
+
+
+export type SanctionType = "None" | "Warning" | "FeatureLock" | "PermanentBan";
+export interface AdminReportItem {
+  id: string;
+  category: ViolationCategory;
+  status: ViolationReportStatus;
+  reporterName: string;
+  reportedUserName: string;
+  createdAtUtc: string;
+  resolvedAtUtc: string | null;
+}
+export interface AdminReportPage {
+  items: AdminReportItem[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+interface Party {
+  id: string;
+  fullName: string;
+  role: string;
+  email: string;
+  phone: string | null;
+}
+export interface AdminReportDetail {
+  id: string;
+  category: ViolationCategory;
+  status: ViolationReportStatus;
+  description: string;
+  reporter: Party;
+  reportedUser: Party;
+  application: {
+    id: string;
+    status: TutorApplicationStatus;
+    requestTitle: string | null;
+    subjectName: string;
+  };
+  evidences: ViolationEvidence[];
+  evidenceRequest: string | null;
+  supplementNote: string | null;
+  resolution: string | null;
+  handledByName: string | null;
+  createdAtUtc: string;
+  resolvedAtUtc: string | null;
+  suggestedSanction: SanctionType;
+  history: {
+    resolvedCountLast6Months: number;
+    otherReports: {
+      id: string;
+      category: ViolationCategory;
+      status: ViolationReportStatus;
+      resolution: string | null;
+      createdAtUtc: string;
+    }[];
+    sanctions: {
+      id: string;
+      type: SanctionType;
+      reason: string;
+      lockedUntilUtc: string | null;
+      createdAtUtc: string;
+      createdByName: string;
+    }[];
+  };
+}
+export interface ReportMessage {
+  id: string;
+  senderName: string;
+  content: string;
+  sentAtUtc: string;
+}
+export interface MessagePage {
+  items: ReportMessage[];
+  hasMore: boolean;
+}
+
+export const SANCTION_TYPE_LABELS: Record<SanctionType, string> = { None: "Chỉ ghi nhận", Warning: "Cảnh cáo", FeatureLock: "Khóa tính năng", PermanentBan: "Khóa vĩnh viễn" };

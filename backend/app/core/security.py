@@ -1,5 +1,7 @@
 from collections.abc import Callable
+from datetime import datetime, timezone
 from functools import lru_cache
+from math import isfinite
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -41,8 +43,19 @@ class SupabaseTokenVerifier:
                 algorithms=self.settings.supabase_jwt_algorithms,
                 audience=self.settings.supabase_jwt_audience,
                 issuer=self.settings.supabase_issuer,
-                options={"require": ["sub", "exp", "iss", "aud"]},
+                options={
+                    "require": ["sub", "exp", "iss", "aud"],
+                    "verify_iat": False,
+                    "verify_nbf": False,
+                },
             )
+            # Cho phép lệch đồng hồ nhỏ khi kích hoạt token, không kéo dài hạn sử dụng.
+            now = datetime.now(timezone.utc).timestamp()
+            for claim in ("iat", "nbf"):
+                if claim in claims:
+                    value = float(claims[claim])
+                    if not isfinite(value) or value > now + 5:
+                        raise jwt.ImmatureSignatureError(f"Invalid token {claim}")
             return UUID(claims["sub"])
         except jwt.ExpiredSignatureError as exc:
             raise TokenVerificationError(
