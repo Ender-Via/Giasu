@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { ApiError, apiClient, toApiError } from "@/lib/axios";
+import { apiClient, toApiError } from "@/lib/axios";
 import { NOTIFICATIONS_QUERY_KEY } from "@/lib/notifications-api";
 import type { ApiResponse } from "@/types/auth";
 import type { EducationLevel, TeachingMode } from "@/types/catalog";
@@ -71,13 +71,8 @@ const STUDENTS_KEY = ["students", "mine"] as const;
 const REQUESTS_KEY = ["tutor-requests", "mine"] as const;
 const requestKey = (id: string) => ["tutor-requests", "detail", id] as const;
 
-export async function unwrap<T>(response: Promise<{ data: ApiResponse<T> }>): Promise<T> {
-  const { data } = await response;
-  if (!data.success || data.data == null) {
-    throw new ApiError(data.message ?? "Không thể thực hiện yêu cầu.", data.errors, null);
-  }
-  return data.data;
-}
+export { unwrap } from "./api-response";
+import { unwrap } from "./api-response";
 
 export function useParentStudents() {
   return useQuery({

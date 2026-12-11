@@ -1,6 +1,11 @@
-import UnderConstruction from "@/components/UnderConstruction";
+import { Suspense } from "react";
+import { LoadingSpinner } from "@/components";
+import { ParentTuitionScreen } from "./_components/ParentTuitionScreen";
 
-// UC-16 — thay khung này bằng màn hình thật khi làm thẻ FE tương ứng.
 export default function PaymentsPage() {
-  return <UnderConstruction pageTitle="Học phí" />;
+  return (
+    <Suspense fallback={<LoadingSpinner label="Đang tải học phí…" />}>
+      <ParentTuitionScreen />
+    </Suspense>
+  );
 }
