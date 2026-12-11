@@ -119,12 +119,29 @@ export function useProposeReschedule() {
   });
 }
 
+// Dấu vết các đề nghị đổi lịch của buổi: có đề nghị mới hoặc đề nghị đổi trạng thái thì khác nhau
+function rescheduleRequestsKey(session: ClassSessionItem): string {
+  return session.rescheduleRequests.map((request) => `${request.id}:${request.status}`).join("|");
+}
+
+// Buổi trên server khác buổi đang hiện ở điểm ảnh hưởng nút thao tác: lượt đổi lịch, giờ học hoặc
+// đề nghị đổi lịch (ví dụ phụ huynh vừa gửi đề nghị Pending thì phải hiện Chấp nhận / Từ chối)
+function hasSessionChanged(shown: ClassSessionItem, latest: ClassSessionItem): boolean {
+  return (
+    latest.myRescheduleCount !== shown.myRescheduleCount ||
+    latest.scheduledStartAtUtc !== shown.scheduledStartAtUtc ||
+    latest.scheduledEndAtUtc !== shown.scheduledEndAtUtc ||
+    rescheduleRequestsKey(latest) !== rescheduleRequestsKey(shown)
+  );
+}
+
 // Cỡ trang lớn nhất backend nhận (PageSize ≤ 100)
 const LOOKUP_PAGE_SIZE = 100;
 
 // Đọc lại buổi Scheduled mới nhất từ server ngay trước khi gửi đề nghị đổi lịch. myRescheduleCount
 // trong danh sách đang hiện có thể đã cũ (tab khác vừa gửi đề nghị), mà gửi lần hai thì backend hủy
-// buổi (D22). Trả null khi buổi không còn Scheduled; khi dữ liệu đã đổi thì làm mới danh sách
+// buổi (D22). Trả null khi buổi không còn Scheduled; khi buổi đã đổi (kể cả có đề nghị mới của phụ
+// huynh) thì làm mới danh sách
 export function useFetchLatestScheduledSession(roadmapId: string) {
   const invalidate = useInvalidateSessions();
   return async (session: ClassSessionItem): Promise<ClassSessionItem | null> => {
@@ -138,7 +155,7 @@ export function useFetchLatestScheduledSession(roadmapId: string) {
       const { items, totalCount } = data;
       const latest = items.find((item) => item.id === session.id);
       if (latest) {
-        if (latest.myRescheduleCount !== session.myRescheduleCount) void invalidate();
+        if (hasSessionChanged(session, latest)) void invalidate();
         return latest;
       }
       if (items.length === 0 || page * LOOKUP_PAGE_SIZE >= totalCount) {
