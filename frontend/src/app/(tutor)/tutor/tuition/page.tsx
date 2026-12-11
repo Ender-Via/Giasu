@@ -1,6 +1,12 @@
-import UnderConstruction from "@/components/UnderConstruction";
+import { Suspense } from "react";
+import { LoadingSpinner } from "@/components";
+import { TutorTuitionScreen } from "./_components/TutorTuitionScreen";
 
-// UC-16 — thay khung này bằng màn hình thật khi làm thẻ FE tương ứng.
+// SCR-TUT-09 — Học phí (UC-16). useSearchParams cần Suspense để dựng tĩnh.
 export default function TuitionPage() {
-  return <UnderConstruction pageTitle="Học phí" />;
+  return (
+    <Suspense fallback={<LoadingSpinner label="Đang tải học phí…" />}>
+      <TutorTuitionScreen />
+    </Suspense>
+  );
 }

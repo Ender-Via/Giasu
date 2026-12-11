@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Badge, Button, EmptyState, ErrorAlert, LoadingSpinner, NoticeBanner, Pagination, Select } from "@/components";
+import {
+  Badge, Button, EmptyState, ErrorAlert, InvoiceAmount, invoiceMonth, LoadingSpinner, NoticeBanner, Pagination, Select,
+  TuitionDetailDialog,
+} from "@/components";
 import { toApiError } from "@/lib/axios";
 import { addDaysToDateString, formatVietnamDateTime, formatVietnamShortDate, VIETNAM_TIME_ZONE } from "@/lib/datetime";
 import { formatMoney } from "@/lib/format";
@@ -16,7 +19,7 @@ import { isRoadmapId } from "../../roadmaps/_lib/roadmaps";
 import {
   INVOICE_PAGE_SIZE, useOutstandingTuition, useTuitionInvoices, useTuitionRoadmaps,
 } from "../_lib/tuition-api";
-import { InvoiceAmount, invoiceMonth, RecordPaymentDialog, TuitionDetailDialog } from "./TuitionDialogs";
+import { RecordPaymentDialog } from "./TuitionDialogs";
 
 const statuses = Object.keys(INVOICE_STATUS_LABELS) as InvoiceStatus[];
 type Dialog = { kind: "detail" | "payment"; invoice: TuitionInvoiceItem };
@@ -189,7 +192,12 @@ export function ParentTuitionScreen() {
         />
       )}
       {dialog?.kind === "detail" && (
-        <TuitionDetailDialog key={dialog.invoice.id} invoice={dialog.invoice} onClose={() => setDialog(null)} />
+        <TuitionDetailDialog
+          key={dialog.invoice.id}
+          invoice={dialog.invoice}
+          counterpartLabel="Gia sư"
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog?.kind === "payment" && (
         <RecordPaymentDialog
