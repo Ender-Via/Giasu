@@ -997,8 +997,8 @@ cáo: "Chưa có báo cáo tiến độ nào. Hệ thống sẽ tự tổng hợ
    - **Tạo báo cáo tiến độ (FR-22):** hộp thoại chọn `periodStart`, `periodEnd` (`startDate <=
      periodStart <= periodEnd <= hôm nay`) và `tutorComment` (≤ 1000 ký tự) → `POST
      .../progress-reports`. Không có nút xuất PDF (D17).
-6. **Đánh giá (FR-27 — S10-06):** khối [7] gọi `GET .../reviews` (query key `["reviews",
-   roadmapId]`) khi lộ trình `Active` hoặc `Ended`; `Draft`, `PendingParent` không gọi và không hiện
+6. **Đánh giá (FR-27 — S10-06):** khối [7] gọi `GET .../reviews` (query key `["learning-roadmaps",
+   roadmapId, "reviews"]`, cùng tiền tố với chi tiết lộ trình) khi lộ trình `Active` hoặc `Ended`; `Draft`, `PendingParent` không gọi và không hiện
    khối. Khối này dùng chung cho SCR-TUT-08 và SCR-PAR-07, chỉ khác tên bên kia ("phụ huynh" /
    "gia sư").
    - **Hiển thị một đánh giá:** số sao bằng 5 ký tự ★/☆ kèm `aria-label` "4 trên 5 sao"; ngày
@@ -1019,14 +1019,14 @@ cáo: "Chưa có báo cáo tiến độ nào. Hệ thống sẽ tự tổng hợ
      ngay cho phụ huynh và không sửa, xóa được sau khi gửi.". Câu client: "Vui lòng chọn số sao",
      "Nhận xét không quá 1000 ký tự". Gửi → `POST .../reviews` `{ stars, comment }` (chỉ hai trường;
      không gửi id người được đánh giá). 201 → đóng hộp thoại, dải "Đã gửi đánh giá.", làm mới
-     `["reviews", roadmapId]` và `["learning-roadmaps"]` (điểm uy tín bên kia đổi). 409 ("Bạn đã
+     `["learning-roadmaps"]` (gồm khối đánh giá và điểm uy tín bên kia ở [1]). 409 ("Bạn đã
      đánh giá lộ trình này.", "Lộ trình chưa có buổi học hoàn thành nên chưa đánh giá được.") →
-     hiện message trong hộp thoại, làm mới `["reviews", roadmapId]`.
+     hiện message trong hộp thoại, làm mới `["learning-roadmaps"]`.
    - **Phản hồi:** `Modal` có `reply` bắt buộc 1–1000 ký tự sau khi bỏ khoảng trắng hai đầu, có bộ
      đếm; hiện lại đánh giá đang phản hồi phía trên ô nhập; gợi ý "Mỗi đánh giá chỉ phản hồi được
      một lần và không sửa được sau khi gửi.". Câu client: "Phản hồi từ 1 đến 1000 ký tự". Gửi →
      `POST /api/reviews/{receivedReview.id}/reply` `{ reply }`. 200 → đóng hộp thoại, dải "Đã gửi
-     phản hồi.", làm mới `["reviews", roadmapId]`. 409 "Đánh giá này đã được phản hồi." → hiện
+     phản hồi.", làm mới `["learning-roadmaps"]`. 409 "Đánh giá này đã được phản hồi." → hiện
      message, làm mới.
    - Nút gửi khóa trong lúc gửi; đóng hộp thoại khi đang gõ dở thì không hỏi lại (nội dung ngắn).
 7. **Điểm uy tín bên kia (FR-28 — S10-06):** ở [1] hiện "Uy tín phụ huynh: <score>/100 · ★
