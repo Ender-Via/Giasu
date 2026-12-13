@@ -1,6 +1,7 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
+import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from httpx import AsyncClient
@@ -80,3 +81,28 @@ async def test_me_returns_404_when_supabase_user_has_no_business_profile(
 
     assert response.status_code == 404
     assert response.json()["message"] == "Không tìm thấy hồ sơ tài khoản."
+
+
+@pytest.mark.parametrize(("claim", "offset", "expected"), [
+    ("iat", 3, 200),
+    ("iat", 60, 401),
+    ("nbf", 3, 200),
+    ("nbf", 60, 401),
+])
+async def test_me_checks_small_clock_skew(
+    client: AsyncClient, add_user, private_key, verifier, claim, offset, expected
+) -> None:
+    auth_user_id = uuid4()
+    add_user(auth_user_id=auth_user_id)
+    now = datetime.now(timezone.utc)
+    claims = {
+        "sub": str(auth_user_id),
+        "iss": verifier.settings.supabase_issuer,
+        "aud": verifier.settings.supabase_jwt_audience,
+        "iat": now,
+        "exp": now + timedelta(minutes=5),
+        claim: now + timedelta(seconds=offset),
+    }
+    token = jwt.encode(claims, private_key, algorithm="RS256")
+    response = await client.get("/api/auth/me", headers=bearer(token))
+    assert response.status_code == expected

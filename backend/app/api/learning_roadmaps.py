@@ -19,6 +19,7 @@ from app.schemas.learning_roadmaps import (
     PlanCompletion,
     PlanItem,
     RoadmapDetail,
+    RoadmapEndResult,
     RoadmapFeedback,
     RoadmapPage,
     RoadmapQuery,
@@ -105,3 +106,12 @@ def set_plan_item_completion(
     id: UUID, itemId: UUID, body: PlanCompletion, user: TutorUser, service: Service
 ) -> ApiResponse[PlanItem]:
     return ApiResponse[PlanItem].ok(service.set_completion(user.userId, id, itemId, body.isDone))
+
+
+@router.post("/{id}/end")
+def end_roadmap(
+    id: UUID, user: Participant, service: Service
+) -> ApiResponse[RoadmapEndResult]:
+    return ApiResponse[RoadmapEndResult].ok(
+        service.end(user.userId, id, is_tutor=user.role == ROLE_TUTOR)
+    )

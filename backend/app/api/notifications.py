@@ -42,7 +42,7 @@ def list_notifications(
     current_user: AnyUser,
     service: Service,
     unreadOnly: bool = False,
-    page: Annotated[int, Query(ge=1)] = 1,
+    page: Annotated[int, Query(ge=1, le=2_147_483_647)] = 1,
     pageSize: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> ApiResponse[NotificationPageResponse]:
     result = service.list_mine(

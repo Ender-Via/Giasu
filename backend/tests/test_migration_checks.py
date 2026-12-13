@@ -739,3 +739,144 @@ def test_danh_gia_va_co_uy_tin_check(db: Db) -> None:  # FR-27..29, BR-19, D29, 
         violated_constraint(connection, insert_flag, fraud_flag | {"id": uuid4()})
         == "ux_reputation_flags_report_id"
     )
+
+
+def test_ra_soat_check_va_index_toan_db(db: Db) -> None:  # FR-15, S09-02
+    connection, tutor_id, admin_id = db
+    parent_id, roadmap_id = _seed_active_roadmap_for_checks(
+        connection, tutor_id, start_date=date(2026, 12, 1)
+    )
+    app_id = connection.scalar(
+        text("SELECT application_id FROM learning_roadmaps WHERE id = :id"),
+        {"id": roadmap_id},
+    )
+    request_id = connection.scalar(
+        text("SELECT request_id FROM tutor_applications WHERE id = :id"),
+        {"id": app_id},
+    )
+    profile_id = connection.scalar(
+        text("SELECT profile_id FROM tutor_applications WHERE id = :id"),
+        {"id": app_id},
+    )
+
+    assert (
+        violated_constraint(
+            connection,
+            text("UPDATE learning_roadmaps SET ended_at = now() WHERE id = :id"),
+            {"id": roadmap_id},
+        )
+        == "ck_learning_roadmaps_ended_at"
+    )
+
+    insert_app = text(
+        "INSERT INTO tutor_applications (id, request_id, tutor_id, profile_id, introduction, "
+        "trial_note, status, created_at, updated_at) VALUES (:id, :request_id, :tutor_id, "
+        ":profile_id, :introduction, :trial_note, 'NotHired', now(), now())"
+    )
+    app_base = {
+        "id": uuid4(),
+        "request_id": request_id,
+        "tutor_id": tutor_id,
+        "profile_id": profile_id,
+        "introduction": "Em xin ứng tuyển dạy kèm học sinh.",
+        "trial_note": None,
+    }
+    for changes, constraint in [
+        ({"introduction": "   "}, "ck_tutor_applications_introduction"),
+        ({"introduction": "G" * 1001}, "ck_tutor_applications_introduction"),
+        ({"trial_note": "   "}, "ck_tutor_applications_trial_note"),
+        ({"trial_note": "N" * 501}, "ck_tutor_applications_trial_note"),
+    ]:
+        assert violated_constraint(connection, insert_app, app_base | changes) == constraint
+
+    insert_report = text(
+        "INSERT INTO violation_reports (id, reporter_id, reported_user_id, application_id, "
+        "category, description, status, evidence_request, resolution, handled_by, "
+        "created_at, updated_at) VALUES (:id, :reporter_id, :reported_user_id, "
+        ":application_id, 'Other', 'Mô tả hợp lệ đủ hai mươi ký tự.', 'Resolved', "
+        ":evidence_request, :resolution, :admin_id, now(), now())"
+    )
+    report_base = {
+        "id": uuid4(),
+        "reporter_id": parent_id,
+        "reported_user_id": tutor_id,
+        "application_id": app_id,
+        "evidence_request": None,
+        "resolution": "Đã nhắc nhở.",
+        "admin_id": admin_id,
+    }
+    for changes, constraint in [
+        ({"evidence_request": "   "}, "ck_violation_reports_evidence_request"),
+        ({"evidence_request": "E" * 501}, "ck_violation_reports_evidence_request"),
+        ({"resolution": "   "}, "ck_violation_reports_resolution"),
+        ({"resolution": "R" * 501}, "ck_violation_reports_resolution"),
+    ]:
+        assert violated_constraint(connection, insert_report, report_base | changes) == constraint
+
+    insert_audit = text(
+        "INSERT INTO audit_logs (id, actor_id, entity, entity_id, action, from_status, "
+        "to_status, created_at) VALUES (:id, :actor_id, :entity, :entity_id, :action, "
+        ":from_status, :to_status, now())"
+    )
+    audit_base = {
+        "id": uuid4(),
+        "actor_id": admin_id,
+        "entity": "LearningRoadmap",
+        "entity_id": roadmap_id,
+        "action": "End",
+        "from_status": "Active",
+        "to_status": "Ended",
+    }
+    for changes, constraint in [
+        ({"entity": "   "}, "ck_audit_logs_entity"),
+        ({"entity": "X" * 101}, "ck_audit_logs_entity"),
+        ({"action": "   "}, "ck_audit_logs_action"),
+        ({"from_status": "   "}, "ck_audit_logs_from_status"),
+        ({"to_status": "   "}, "ck_audit_logs_to_status"),
+    ]:
+        assert violated_constraint(connection, insert_audit, audit_base | changes) == constraint
+
+    expected_indexes = {
+        "ix_tutor_requests_parent_student",
+        "ix_tutor_requests_reviewed_by",
+        "ix_tutor_applications_profile_id",
+        "ix_learning_roadmaps_student_id",
+        "ix_learning_roadmaps_subject_id",
+        "ix_class_sessions_roadmap_status_start",
+        "ix_class_sessions_pending_auto_confirm",
+        "ix_reschedule_requests_requested_by",
+        "ix_audit_logs_actor_id",
+        "ix_violation_reports_application_id",
+        "ix_violation_reports_handled_by",
+        "ix_reputation_flags_handled_by",
+    }
+    existing_indexes = set(
+        connection.scalars(text("SELECT indexname FROM pg_indexes WHERE schemaname = 'public'"))
+    )
+    assert expected_indexes <= existing_indexes
+
+    unindexed_fks = list(
+        connection.execute(
+            text(
+                """
+                SELECT c.conrelid::regclass::text AS table_name, c.conname
+                FROM pg_constraint c
+                JOIN pg_namespace n ON n.oid = c.connamespace
+                WHERE c.contype = 'f'
+                  AND n.nspname = 'public'
+                  AND NOT EXISTS (
+                    SELECT 1
+                    FROM pg_index i
+                    WHERE i.indrelid = c.conrelid
+                      AND i.indisvalid
+                      AND (
+                        SELECT array_agg(u.k ORDER BY u.ord)::int2[]
+                        FROM unnest(i.indkey) WITH ORDINALITY AS u(k, ord)
+                        WHERE u.ord <= cardinality(c.conkey)
+                      ) = c.conkey::int2[]
+                  )
+                """
+            )
+        )
+    )
+    assert unindexed_fks == []

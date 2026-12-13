@@ -46,7 +46,7 @@ def list_tutor_profiles_for_admin(
     current_user: AdminUser,
     service: Service,
     status: str | None = None,
-    page: Annotated[int, Query(ge=1)] = 1,
+    page: Annotated[int, Query(ge=1, le=2_147_483_647)] = 1,
     pageSize: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> ApiResponse[AdminTutorProfilePageResponse]:
     del current_user
@@ -87,7 +87,7 @@ def list_tutor_requests_for_admin(
     current_user: AdminUser,
     service: Service,
     status: str | None = None,
-    page: Annotated[int, Query(ge=1)] = 1,
+    page: Annotated[int, Query(ge=1, le=2_147_483_647)] = 1,
     pageSize: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> ApiResponse[AdminTutorRequestPageResponse]:
     del current_user

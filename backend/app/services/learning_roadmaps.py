@@ -15,6 +15,7 @@ from app.schemas.learning_roadmaps import (
     RoadmapContact,
     RoadmapCounterpart,
     RoadmapDetail,
+    RoadmapEndResult,
     RoadmapListItem,
     RoadmapPage,
     RoadmapQuery,
@@ -36,6 +37,7 @@ NOT_FOUND = "Không tìm thấy lộ trình."
 DRAFT_REQUIRED = "Chỉ sửa được lộ trình ở trạng thái Nháp."
 PENDING_REQUIRED = "Lộ trình không ở trạng thái chờ phụ huynh duyệt."
 ACTIVE_REQUIRED = "Chỉ đánh dấu được kế hoạch của lộ trình đang học."
+ACTIVE_END_REQUIRED = "Chỉ kết thúc được lộ trình đang học."
 
 
 def _plan_item(item: RoadmapPlanItem) -> PlanItem:
@@ -102,6 +104,7 @@ def _detail(
         updatedAtUtc=as_utc(roadmap.updated_at),
         submittedAtUtc=as_utc_or_none(roadmap.submitted_at),
         approvedAtUtc=as_utc_or_none(roadmap.approved_at),
+        endedAtUtc=as_utc_or_none(roadmap.ended_at),
     )
 
 
@@ -237,6 +240,35 @@ class RoadmapService:
             conflict_message=PENDING_REQUIRED,
             parent_feedback=feedback,
         )
+
+    def end(self, actor_id: UUID, roadmap_id: UUID, *, is_tutor: bool) -> RoadmapEndResult:
+        roadmap = self._lock(actor_id, roadmap_id, is_tutor=is_tutor)
+        if roadmap.status != "Active":
+            raise ConflictError(ACTIVE_END_REQUIRED)
+        now = utc_now()
+        cancelled_session_ids = self.sessions.cancel_scheduled_sessions(roadmap.id, now)
+        for session_id in cancelled_session_ids:
+            self.audit.record_transition(
+                actor_id=actor_id,
+                entity="ClassSession",
+                entity_id=session_id,
+                action="CancelAfterRoadmapEnd",
+                from_status="Scheduled",
+                to_status="Cancelled",
+                created_at=now,
+            )
+        actor_label = "Gia sư" if is_tutor else "Phụ huynh"
+        result = self._change_status(
+            roadmap,
+            "Ended",
+            "End",
+            actor_id=actor_id,
+            now=now,
+            message=f"{actor_label} đã kết thúc lộ trình học.",
+            conflict_message=ACTIVE_END_REQUIRED,
+            ended_at=now,
+        )
+        return RoadmapEndResult(id=result.id, status=result.status, endedAtUtc=now)
 
     def set_completion(
         self, tutor_id: UUID, roadmap_id: UUID, item_id: UUID, is_done: bool

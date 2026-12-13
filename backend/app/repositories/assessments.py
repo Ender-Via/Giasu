@@ -12,10 +12,23 @@ class AssessmentRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
 
-    def get_roadmap_for_tutor(self, roadmap_id: UUID, tutor_id: UUID) -> LearningRoadmap | None:
+    def get_roadmap_for_tutor(
+        self, roadmap_id: UUID, tutor_id: UUID, *, for_update: bool = False
+    ) -> LearningRoadmap | None:
+        statement = select(LearningRoadmap).where(
+            LearningRoadmap.id == roadmap_id,
+            LearningRoadmap.tutor_id == tutor_id,
+        )
+        if for_update:
+            statement = statement.with_for_update().execution_options(populate_existing=True)
+        return self.db.scalar(statement)
+
+    def get_assessment_roadmap_id(self, assessment_id: UUID, tutor_id: UUID) -> UUID | None:
         return self.db.scalar(
-            select(LearningRoadmap).where(
-                LearningRoadmap.id == roadmap_id,
+            select(Assessment.roadmap_id)
+            .join(LearningRoadmap, Assessment.roadmap_id == LearningRoadmap.id)
+            .where(
+                Assessment.id == assessment_id,
                 LearningRoadmap.tutor_id == tutor_id,
             )
         )

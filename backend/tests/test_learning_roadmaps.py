@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.email_sender import LoggingEmailSender
-from app.db.models import AuditLog, LearningRoadmap, Notification
+from app.db.models import AuditLog, ClassSession, LearningRoadmap, Notification
 from app.repositories.audit_logs import AuditLogRepository
 from app.repositories.class_sessions import ClassSessionRepository
 from app.repositories.learning_roadmaps import RoadmapRepository
@@ -367,3 +367,332 @@ async def test_d34_khong_duyet_khi_chua_gui_hoac_da_dong_y(client, relation, act
         assert detail.status_code == 200
         assert detail.json()["data"]["status"] == state
         assert detail.json()["data"]["parentFeedback"] is None
+
+
+async def test_ac_roadmap_09_ket_thuc_lo_trinh(
+    client, db_session, make_account, relation, monkeypatch
+):
+    parent, tutor, add_application = relation
+    monkeypatch.setattr(
+        "app.services.assessments.utc_now",
+        lambda: datetime(2026, 12, 9, 10, tzinfo=timezone.utc),
+    )
+    admin = make_account(1)
+    other_tutor = make_account(2)
+    other_parent = make_account(3)
+
+    roadmap = await create_roadmap(client, tutor, add_application())
+    roadmap_id = UUID(roadmap["id"])
+    url = f"{ROADMAPS}/{roadmap_id}"
+
+    # Draft và PendingParent không được phép kết thúc.
+    draft_end = await client.post(f"{url}/end", headers=tutor.headers)
+    assert draft_end.status_code == 409
+    assert draft_end.json()["message"] == "Chỉ kết thúc được lộ trình đang học."
+
+    assert (await client.post(f"{url}/submit", headers=tutor.headers)).status_code == 200
+    pending_end = await client.post(f"{url}/end", headers=parent.headers)
+    assert pending_end.status_code == 409
+    assert pending_end.json()["message"] == "Chỉ kết thúc được lộ trình đang học."
+
+    assert (await client.post(f"{url}/approve", headers=parent.headers)).status_code == 200
+    detail_before = (await client.get(url, headers=tutor.headers)).json()["data"]
+    assert detail_before["endedAtUtc"] is None
+    plan_item_id = detail_before["planItems"][0]["id"]
+
+    # Seed thêm buổi PendingConfirm và Disputed để kiểm tra chúng không bị hủy nhầm.
+    extra_sessions = [
+        ClassSession(
+            roadmap_id=roadmap_id,
+            scheduled_start_at=datetime(2026, 12, 1, 12, 0, tzinfo=timezone.utc),
+            scheduled_end_at=datetime(2026, 12, 1, 13, 30, tzinfo=timezone.utc),
+            status="PendingConfirm",
+            taught_content="Ôn tập chương hàm số.",
+            understanding_level=4,
+            recorded_at=NOW,
+            created_at=NOW,
+            updated_at=NOW,
+        ),
+        ClassSession(
+            roadmap_id=roadmap_id,
+            scheduled_start_at=datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc),
+            scheduled_end_at=datetime(2026, 12, 2, 13, 30, tzinfo=timezone.utc),
+            status="PendingConfirm",
+            taught_content="Luyện tập hình không gian.",
+            understanding_level=3,
+            recorded_at=NOW,
+            created_at=NOW,
+            updated_at=NOW,
+        ),
+        ClassSession(
+            roadmap_id=roadmap_id,
+            scheduled_start_at=datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc),
+            scheduled_end_at=datetime(2026, 12, 3, 13, 30, tzinfo=timezone.utc),
+            status="Disputed",
+            taught_content="Kiểm tra giữa chương.",
+            understanding_level=2,
+            recorded_at=NOW,
+            dispute_reason="Chưa đủ thời lượng buổi học.",
+            created_at=NOW,
+            updated_at=NOW,
+        ),
+    ]
+    db_session.add_all(extra_sessions)
+    db_session.commit()
+    confirm_target_id, dispute_target_id, disputed_id = [s.id for s in extra_sessions]
+
+    created_assessment = await client.post(
+        f"{url}/assessments",
+        headers=tutor.headers,
+        json={
+            "title": "Kiểm tra giữa kỳ",
+            "testDate": "2026-12-08",
+            "score": 8.0,
+            "targetScore": 9.0,
+        },
+    )
+    assert created_assessment.status_code == 201, created_assessment.text
+    assessment_id = created_assessment.json()["data"]["id"]
+
+    # Phân quyền trước khi kết thúc.
+    assert (await client.post(f"{url}/end")).status_code == 401
+    assert (await client.post(f"{url}/end", headers=admin.headers)).status_code == 403
+    for outsider in (other_tutor, other_parent):
+        not_found = await client.post(f"{url}/end", headers=outsider.headers)
+        assert not_found.status_code == 404
+        assert not_found.json()["message"] == "Không tìm thấy lộ trình."
+    missing_res = await client.post(f"{ROADMAPS}/{uuid4()}/end", headers=parent.headers)
+    assert missing_res.status_code == 404
+
+    scheduled_ids = list(
+        db_session.scalars(
+            select(ClassSession.id).where(
+                ClassSession.roadmap_id == roadmap_id, ClassSession.status == "Scheduled"
+            )
+        )
+    )
+    assert scheduled_ids
+
+    # Phụ huynh kết thúc lộ trình.
+    ended = await client.post(f"{url}/end", headers=parent.headers)
+    assert ended.status_code == 200, ended.text
+    assert ended.json()["data"] == {
+        "id": str(roadmap_id),
+        "status": "Ended",
+        "endedAtUtc": "2026-12-04T17:00:00Z",
+    }
+    detail_after = await client.get(url, headers=tutor.headers)
+    assert detail_after.status_code == 200
+    assert detail_after.json()["data"]["status"] == "Ended"
+    assert detail_after.json()["data"]["endedAtUtc"] == "2026-12-04T17:00:00Z"
+
+    # Toàn bộ Scheduled chuyển Cancelled; PendingConfirm và Disputed giữ nguyên.
+    db_session.expire_all()
+    for session_id in scheduled_ids:
+        row = db_session.get(ClassSession, session_id)
+        assert row is not None and row.status == "Cancelled"
+    assert db_session.get(ClassSession, confirm_target_id).status == "PendingConfirm"
+    assert db_session.get(ClassSession, dispute_target_id).status == "PendingConfirm"
+    assert db_session.get(ClassSession, disputed_id).status == "Disputed"
+
+    # Audit log cho lộ trình và các buổi bị tự động hủy + thông báo cho gia sư.
+    end_logs = list(
+        db_session.scalars(
+            select(AuditLog).where(
+                AuditLog.entity == "LearningRoadmap",
+                AuditLog.entity_id == roadmap_id,
+                AuditLog.action == "End",
+            )
+        )
+    )
+    assert len(end_logs) == 1
+    assert (end_logs[0].from_status, end_logs[0].to_status) == ("Active", "Ended")
+
+    cancelled_logs = list(
+        db_session.scalars(
+            select(AuditLog).where(
+                AuditLog.entity == "ClassSession",
+                AuditLog.action == "CancelAfterRoadmapEnd",
+                AuditLog.entity_id.in_(scheduled_ids),
+            )
+        )
+    )
+    assert len(cancelled_logs) == len(scheduled_ids)
+    assert all(
+        (log.from_status, log.to_status) == ("Scheduled", "Cancelled")
+        for log in cancelled_logs
+    )
+
+    tutor_notifs = list(
+        db_session.scalars(
+            select(Notification).where(
+                Notification.recipient_id == tutor.user_id,
+                Notification.link == f"/tutor/roadmaps/{roadmap_id}",
+            )
+        )
+    )
+    assert any("kết thúc" in item.message.lower() for item in tutor_notifs)
+
+    # Phụ huynh vẫn xác nhận hoặc khiếu nại được buổi PendingConfirm sau khi Ended.
+    confirm_after = await client.post(
+        f"/api/class-sessions/{confirm_target_id}/confirm", headers=parent.headers
+    )
+    assert confirm_after.status_code == 200
+    assert confirm_after.json()["data"]["status"] == "Completed"
+
+    dispute_after = await client.post(
+        f"/api/class-sessions/{dispute_target_id}/dispute",
+        headers=parent.headers,
+        json={"reason": "Cần đối soát lại buổi học."},
+    )
+    assert dispute_after.status_code == 200
+    assert dispute_after.json()["data"]["status"] == "Disputed"
+
+    # Lộ trình Ended không cho phép ghi thêm hoặc kết thúc lần 2.
+    assert (await client.post(f"{url}/end", headers=tutor.headers)).status_code == 409
+    assert (await client.put(url, headers=tutor.headers, json=content())).status_code == 409
+    assert (
+        await client.put(
+            f"{url}/plan-items/{plan_item_id}/completion",
+            headers=tutor.headers,
+            json={"isDone": True},
+        )
+    ).status_code == 409
+    assert (
+        await client.post(f"{url}/sessions/generate", headers=tutor.headers)
+    ).status_code == 409
+    assert (
+        await client.post(
+            f"{url}/sessions/schedule",
+            headers=tutor.headers,
+            json={
+                "scheduledStartAtUtc": "2026-12-10T12:00:00Z",
+                "scheduledEndAtUtc": "2026-12-10T13:30:00Z",
+            },
+        )
+    ).status_code == 409
+    assert (
+        await client.post(
+            f"{url}/sessions",
+            headers=tutor.headers,
+            json={
+                "scheduledStartAtUtc": "2026-12-01T10:00:00Z",
+                "scheduledEndAtUtc": "2026-12-01T11:30:00Z",
+                "taughtContent": "Nội dung ghi bổ sung.",
+                "understandingLevel": 4,
+            },
+        )
+    ).status_code == 409
+    assert (
+        await client.post(
+            f"{url}/assessments",
+            headers=tutor.headers,
+            json={"title": "Kiểm tra sau kết thúc", "testDate": "2026-12-08", "score": 9.0},
+        )
+    ).status_code == 409
+    assert (
+        await client.put(
+            f"/api/assessments/{assessment_id}",
+            headers=tutor.headers,
+            json={"title": "Sửa điểm sau kết thúc", "testDate": "2026-12-08", "score": 9.0},
+        )
+    ).status_code == 409
+    assert (
+        await client.post(
+            f"{url}/progress-reports",
+            headers=tutor.headers,
+            json={"periodStart": "2026-12-01", "periodEnd": "2026-12-07"},
+        )
+    ).status_code == 409
+
+    # Gia sư cũng có thể kết thúc một lộ trình Active khác và phụ huynh nhận thông báo.
+    second = await create_roadmap(client, tutor, add_application())
+    second_id = UUID(second["id"])
+    assert (
+        await client.post(f"{ROADMAPS}/{second_id}/submit", headers=tutor.headers)
+    ).status_code == 200
+    assert (
+        await client.post(f"{ROADMAPS}/{second_id}/approve", headers=parent.headers)
+    ).status_code == 200
+    tutor_ended = await client.post(f"{ROADMAPS}/{second_id}/end", headers=tutor.headers)
+    assert tutor_ended.status_code == 200
+    assert tutor_ended.json()["data"]["status"] == "Ended"
+    parent_notifs = list(
+        db_session.scalars(
+            select(Notification).where(
+                Notification.recipient_id == parent.user_id,
+                Notification.link == f"/parent/roadmaps/{second_id}",
+            )
+        )
+    )
+    assert any("kết thúc" in item.message.lower() for item in parent_notifs)
+
+
+async def test_ac_roadmap_09_ket_thuc_dong_thoi_chi_mot_lenh_thanh_cong(
+    client, db_session, relation
+):
+    bind = db_session.get_bind()
+    if bind.dialect.name != "postgresql":
+        pytest.skip("Cần PostgreSQL để kiểm tra kết thúc lộ trình đồng thời.")
+
+    parent, tutor, add_application = relation
+    roadmap = await create_roadmap(client, tutor, add_application())
+    roadmap_id = UUID(roadmap["id"])
+    url = f"{ROADMAPS}/{roadmap_id}"
+    assert (await client.post(f"{url}/submit", headers=tutor.headers)).status_code == 200
+    assert (await client.post(f"{url}/approve", headers=parent.headers)).status_code == 200
+
+    barrier = Barrier(2, timeout=10)
+
+    def run_end(actor_id: UUID, *, is_tutor: bool) -> str:
+        with Session(bind, autoflush=False, expire_on_commit=False) as session:
+            service = RoadmapService(
+                RoadmapRepository(session),
+                TutorApplicationRepository(session),
+                AuditLogService(AuditLogRepository(session)),
+                NotificationService(NotificationRepository(session), LoggingEmailSender()),
+                ClassSessionRepository(session),
+            )
+            barrier.wait()
+            try:
+                return service.end(actor_id, roadmap_id, is_tutor=is_tutor).status
+            except ConflictError as error:
+                assert str(error) == "Chỉ kết thúc được lộ trình đang học."
+                return "Conflict"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = [
+            pool.submit(run_end, parent.user_id, is_tutor=False),
+            pool.submit(run_end, tutor.user_id, is_tutor=True),
+        ]
+        assert sorted(future.result(timeout=15) for future in outcomes) == ["Conflict", "Ended"]
+
+    end_logs = list(
+        db_session.scalars(
+            select(AuditLog).where(
+                AuditLog.entity == "LearningRoadmap",
+                AuditLog.entity_id == roadmap_id,
+                AuditLog.action == "End",
+            )
+        )
+    )
+    assert len(end_logs) == 1
+
+
+@pytest.mark.parametrize(
+    ("role_id", "path"),
+    [
+        (1, "/api/tutor-profiles"),
+        (1, "/api/tutor-requests"),
+        (1, "/api/student-verifications"),
+        (1, "/api/violation-reports"),
+        (3, "/api/conversations/mine"),
+        (3, "/api/notifications"),
+        (3, "/api/tutor-requests/mine"),
+        (3, "/api/violation-reports/mine"),
+    ],
+)
+async def test_gioi_han_so_trang_khong_vuot_int32(client, make_account, role_id, path):
+    account = make_account(role_id)
+    response = await client.get(path, headers=account.headers, params={"page": 2_147_483_648})
+    assert response.status_code == 400

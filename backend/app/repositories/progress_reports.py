@@ -1,41 +1,14 @@
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
-from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Date, and_, exists, func, or_, select, update
+from sqlalchemy import and_, exists, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import Session
-from sqlalchemy.sql.elements import ColumnElement
 
 from app.core.clock import VIETNAM_TIMEZONE
 from app.db.models import Assessment, ClassSession, LearningRoadmap, ProgressReport, RoadmapPlanItem
-
-
-class _AddDays(ColumnElement[date]):
-    """Biểu thức cộng số ngày vào cột Date tương thích cả PostgreSQL và SQLite."""
-
-    type = Date()
-    inherit_cache = True
-
-    def __init__(self, base_date: ColumnElement[date], days: ColumnElement[int]) -> None:
-        self.base_date = base_date
-        self.days = days
-
-
-@compiles(_AddDays, "postgresql")
-def _compile_add_days_postgresql(element: _AddDays, compiler: Any, **kw: Any) -> str:
-    base_sql = compiler.process(element.base_date, **kw)
-    days_sql = compiler.process(element.days, **kw)
-    return f"({base_sql} + ({days_sql}))"
-
-
-@compiles(_AddDays, "sqlite")
-def _compile_add_days_sqlite(element: _AddDays, compiler: Any, **kw: Any) -> str:
-    base_sql = compiler.process(element.base_date, **kw)
-    days_sql = compiler.process(element.days, **kw)
-    return f"date({base_sql}, '+' || ({days_sql}) || ' days')"
+from app.repositories.sql_expressions import AddDays
 
 
 class ProgressReportRepository:
@@ -174,7 +147,7 @@ class ProgressReportRepository:
                     RoadmapPlanItem.roadmap_id == LearningRoadmap.id,
                     RoadmapPlanItem.is_done.is_(False),
                     RoadmapPlanItem.behind_alerted_at.is_(None),
-                    _AddDays(
+                    AddDays(
                         LearningRoadmap.start_date,
                         RoadmapPlanItem.week_number * 7 + 14,
                     )

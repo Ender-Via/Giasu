@@ -98,7 +98,7 @@ def list_violation_reports_for_admin(
     service: Service,
     status: str | None = None,
     category: str | None = None,
-    page: Annotated[int, Query(ge=1)] = 1,
+    page: Annotated[int, Query(ge=1, le=2_147_483_647)] = 1,
     pageSize: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> ApiResponse[AdminViolationReportPageResponse]:
     del current_user
@@ -116,7 +116,7 @@ def list_violation_reports_for_admin(
 def list_my_violation_reports(
     current_user: ParticipantUser,
     service: Service,
-    page: Annotated[int, Query(ge=1)] = 1,
+    page: Annotated[int, Query(ge=1, le=2_147_483_647)] = 1,
     pageSize: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> ApiResponse[ViolationReportPageResponse]:
     result = service.list_mine(current_user.userId, page=page, page_size=pageSize)

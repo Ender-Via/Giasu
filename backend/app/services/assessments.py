@@ -1,8 +1,8 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID, uuid4
 
-from app.core.clock import as_utc, utc_now
+from app.core.clock import VIETNAM_TIMEZONE, as_utc, utc_now
 from app.db.models import Assessment, LearningRoadmap
 from app.repositories.assessments import AssessmentRepository
 from app.schemas.assessments import (
@@ -16,7 +16,6 @@ from app.services.errors import ConflictError, InvalidInputError, NotFoundError
 ROADMAP_NOT_FOUND = "Không tìm thấy lộ trình."
 ASSESSMENT_NOT_FOUND = "Không tìm thấy bài kiểm tra."
 ACTIVE_ROADMAP_REQUIRED = "Chỉ nhập điểm kiểm tra cho lộ trình đang học."
-VIETNAM_TIMEZONE = timezone(timedelta(hours=7))
 
 
 def _to_float(value: Decimal) -> float:
@@ -57,7 +56,7 @@ class AssessmentService:
     def create_assessment(
         self, tutor_id: UUID, roadmap_id: UUID, body: AssessmentWriteRequest
     ) -> AssessmentItemResponse:
-        roadmap = self.repo.get_roadmap_for_tutor(roadmap_id, tutor_id)
+        roadmap = self.repo.get_roadmap_for_tutor(roadmap_id, tutor_id, for_update=True)
         if roadmap is None:
             raise NotFoundError(ROADMAP_NOT_FOUND)
         if roadmap.status != "Active":
@@ -82,6 +81,15 @@ class AssessmentService:
     def update_assessment(
         self, tutor_id: UUID, assessment_id: UUID, body: AssessmentWriteRequest
     ) -> AssessmentItemResponse:
+        roadmap_id = self.repo.get_assessment_roadmap_id(assessment_id, tutor_id)
+        if roadmap_id is None:
+            raise NotFoundError(ASSESSMENT_NOT_FOUND)
+        # Khóa lộ trình trước bài kiểm tra để đồng bộ thứ tự khóa với endpoint kết thúc lộ trình.
+        roadmap = self.repo.get_roadmap_for_tutor(roadmap_id, tutor_id, for_update=True)
+        if roadmap is None:
+            raise NotFoundError(ASSESSMENT_NOT_FOUND)
+        if roadmap.status != "Active":
+            raise ConflictError(ACTIVE_ROADMAP_REQUIRED)
         found = self.repo.get_assessment_for_tutor(assessment_id, tutor_id, for_update=True)
         if found is None:
             raise NotFoundError(ASSESSMENT_NOT_FOUND)

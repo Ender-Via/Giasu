@@ -135,28 +135,29 @@ bảng này.
 | SCR-TUT-05 | Chi tiết tin | `/tutor/jobs/[id]` | FR-07, FR-08, FR-09, FR-34 | S05 | SV2 | **đã viết** | UI-19 |
 | SCR-TUT-06 | Ứng tuyển của tôi | `/tutor/applications` | FR-09, FR-10, FR-12 | S05 | SV2 | **đã viết** | UI-04 |
 | SCR-TUT-07 | Lộ trình và buổi học | `/tutor/roadmaps` | FR-15–FR-18 | S07 | SV2 | **đã viết** | UI-08 |
-| SCR-TUT-08 | Chi tiết lộ trình | `/tutor/roadmaps/[id]` | FR-15–FR-23 | S07–S09 | SV2 | **đã viết** | UI-08, UI-09, UI-10 |
+| SCR-TUT-08 | Chi tiết lộ trình | `/tutor/roadmaps/[id]` | FR-15–FR-23, FR-27, FR-28 | S07–S10 | SV2 | **đã viết** | UI-08, UI-09, UI-10 |
 | SCR-TUT-09 | Học phí | `/tutor/tuition` | FR-24–FR-26 | S10 | SV2 | **đã viết** | UI-11 |
 | SCR-PAR-01 | Học sinh của tôi | `/parent/students` | FR-05 | S04 | SV4 | **đã viết** | UI-05 |
 | SCR-PAR-02 | Tin tìm gia sư | `/parent/jobs` | FR-05, FR-35 | S04 (vùng gia hạn: S05) | SV4 | **đã viết** | UI-05 |
 | SCR-PAR-03 | Đăng / sửa tin | `/parent/jobs/new`, `/parent/jobs/[id]/edit` | FR-05 | S04 | SV4 | **đã viết** | UI-05 |
 | SCR-PAR-04 | Ứng viên của tin | `/parent/jobs/[id]` | FR-11, FR-13 | S06 | SV4 | **đã viết** | UI-06 |
-| SCR-PAR-05 | Hồ sơ ứng viên | `/parent/candidates/[applicationId]` | FR-11–FR-13, FR-28 | S06 | SV4 | **đã viết** (điểm uy tín FR-28: S10-06) | UI-20 |
+| SCR-PAR-05 | Hồ sơ ứng viên | `/parent/candidates/[applicationId]` | FR-11–FR-13, FR-28 | S06, S10 | SV4 | **đã viết** | UI-20 |
 | SCR-PAR-06 | Lộ trình và buổi học | `/parent/roadmaps` | FR-15–FR-19 | S07 | SV4 | **đã viết** | UI-08 |
-| SCR-PAR-07 | Chi tiết lộ trình | `/parent/roadmaps/[id]` | FR-15–FR-23 | S07–S10 | SV4 | **đã viết** | UI-09, UI-10 |
+| SCR-PAR-07 | Chi tiết lộ trình | `/parent/roadmaps/[id]` | FR-15–FR-23, FR-27, FR-28 | S07–S10 | SV4 | **đã viết** | UI-09, UI-10 |
 | SCR-PAR-08 | Học phí | `/parent/payments` | FR-24–FR-26 | S09 | SV4 | **đã viết** | UI-11 |
 | SCR-ADM-01 | Tổng quan | `/admin/dashboard` | FR-33 | S11 | SV4 | **đã viết** | UI-18 |
 | SCR-ADM-02 | Duyệt hồ sơ gia sư | `/admin/tutor-profiles` | FR-04 | S04 | SV4 | **đã viết** | UI-15 |
 | SCR-ADM-03 | Xác thực sinh viên | `/admin/student-verifications` | FR-02 | S03 | SV4 | **đã viết** | UI-15 |
 | SCR-ADM-04 | Duyệt tin | `/admin/jobs` | FR-06 | S04 | SV4 | **đã viết** | UI-16 |
-| SCR-ADM-05 | Báo cáo vi phạm | `/admin/violations` | FR-29–FR-31 | S07, S11 | SV4 | **đã viết** (cờ cảnh báo FR-29: S11-07) | UI-17 |
+| SCR-ADM-05 | Báo cáo vi phạm | `/admin/violations` | FR-28–FR-31 | S07, S11 | SV4 | **đã viết** | UI-17 |
 | SCR-COM-01 | Thông báo | `/<vai-trò>/notifications` | FR-32 | S03 | SV2 | **đã viết** | UI-14 |
 | SCR-COM-02 | Cài đặt email | `/<vai-trò>/notifications/settings` | FR-32 | S03 | SV2 | **đã viết** | UI-14 |
 | SCR-COM-03 | Tin nhắn | `/tutor/chat`, `/parent/chat` | FR-14 | S06 | SV2 | **đã viết** | UI-07 |
 | SCR-COM-04 | Báo cáo vi phạm | `/<vai-trò>/reports`, `/<vai-trò>/reports/new` (Gia sư, Phụ huynh) | FR-30 | S06 | SV2 | **đã viết** | UI-13 |
 
 Cột "Đặc tả": "chưa viết (Sxx)" = sprint của thẻ `[Docs]` sẽ viết mục đó. Đánh giá (FR-27) nằm
-trong SCR-TUT-08 và SCR-PAR-07.
+trong SCR-TUT-08 và SCR-PAR-07 (khối [7], S10-06); cờ cảnh báo uy tín (FR-29) nằm trong SCR-ADM-05
+(nhóm `?view=flags`, S11-07).
 
 ---
 
@@ -871,11 +872,13 @@ SCR-TUT-06. Đã có phiếu `Hired` nhưng chưa tạo lộ trình: "Chưa có 
 ### SCR-TUT-08 — Chi tiết lộ trình
 
 - **Mục đích:** Gia sư chỉnh sửa và gửi duyệt lộ trình nháp, đánh dấu hoàn thành kế hoạch tuần,
-  lên lịch/ghi nhận/đổi lịch buổi học, nhập điểm kiểm tra và tạo báo cáo tiến độ.
+  lên lịch/ghi nhận/đổi lịch buổi học, nhập điểm kiểm tra, tạo báo cáo tiến độ, đánh giá phụ huynh
+  và phản hồi đánh giá phụ huynh viết cho mình.
 - **Route:** `/tutor/roadmaps/[id]` (nhận `?tab=plan|sessions|progress`, mặc định `plan`) ·
   **Vai trò:** Gia sư
-- **Yêu cầu:** FR-15–FR-23 · UC-06, UC-07, UC-08 · AC-ROADMAP-03 … AC-ROADMAP-09,
-  AC-SESSION-01 … AC-SESSION-03, AC-SESSION-06 … AC-SESSION-08, AC-PROGRESS-01 … AC-PROGRESS-05
+- **Yêu cầu:** FR-15–FR-23, FR-27, FR-28 · UC-06, UC-07, UC-08, UC-09 · AC-ROADMAP-03 …
+  AC-ROADMAP-09, AC-SESSION-01 … AC-SESSION-03, AC-SESSION-06 … AC-SESSION-08, AC-PROGRESS-01 …
+  AC-PROGRESS-05, AC-REVIEW-01 … AC-REVIEW-05
 - **API:**
   - `S07-04` (đã có): `GET /api/learning-roadmaps/{id}`, `PUT /api/learning-roadmaps/{id}`,
     `POST /api/learning-roadmaps/{id}/submit`,
@@ -891,6 +894,9 @@ SCR-TUT-06. Đã có phiếu `Hired` nhưng chưa tạo lộ trình: "Chưa có 
     `POST /api/learning-roadmaps/{id}/assessments`, `PUT /api/assessments/{id}`,
     `GET /api/learning-roadmaps/{id}/progress-reports`,
     `POST /api/learning-roadmaps/{id}/progress-reports`
+  - `S10-06` (đã có trên `develop`, BE S09-01): `GET /api/learning-roadmaps/{id}/reviews`,
+    `POST /api/learning-roadmaps/{id}/reviews`, `POST /api/reviews/{id}/reply`; khối
+    `relation.counterpart.reputation` của `GET /api/learning-roadmaps/{id}`
 
 **Bố cục**
 
@@ -898,8 +904,17 @@ SCR-TUT-06. Đã có phiếu `Hired` nhưng chưa tạo lộ trình: "Chưa có 
 ← Lộ trình và buổi học
 [1] Toán · Học sinh Nguyễn Minh An (Lớp 11)                            ● Đang học
     Phụ huynh: Trần Thị B · 📞 0987 654 321 · Tại nhà: 12 Lê Lợi, P. Bến Thành, TP. HCM
+    Uy tín phụ huynh: 86,5/100 · ★ 4,5 (2 đánh giá)
     200.000 ₫/buổi · Bắt đầu 08/12/2026                [ ( Gửi duyệt ) | ( Kết thúc lộ trình ) ]
 [2] ⚠ Góp ý của phụ huynh: Xin đổi lịch sang thứ Bảy. (chỉ hiện khi Draft có parentFeedback)
+
+[7] Đánh giá (chỉ khi Active hoặc Ended)
+    ┌ Bạn đánh giá phụ huynh ──────────────┐ ┌ Phụ huynh đánh giá bạn ───────────────┐
+    │ ★★★★☆ · 10/12/2026                    │ │ ★★★★★ · Trần Thị B · 09/12/2026       │
+    │ Phụ huynh hợp tác tốt...              │ │ Dạy dễ hiểu, đúng giờ.                │
+    │ ↳ Phản hồi của phụ huynh: Cảm ơn thầy │ │ ↳ ( Phản hồi )                        │
+    └───────────────────────────────────────┘ └───────────────────────────────────────┘
+    (chưa đánh giá và canReview: "Bạn chưa đánh giá phụ huynh."  ( Viết đánh giá ))
 
 [3] ( Lộ trình & Kế hoạch )  ( Buổi học & Đổi lịch )  ( Điểm số & Tiến độ )
 
@@ -922,18 +937,21 @@ SCR-TUT-06. Đã có phiếu `Hired` nhưng chưa tạo lộ trình: "Chưa có 
 
 | # | Thành phần | Dữ liệu | API |
 | :-- | :-- | :-- | :-- |
-| 1 | Đầu trang, liên hệ | Tên môn, học sinh + lớp, nhãn trạng thái lộ trình; `relation` (tên, SĐT phụ huynh, địa chỉ dạy, hình thức, số buổi/tuần, yêu cầu gốc); `feePerSession`, `startDate`, `endDate`, `endedAtUtc`; nút hành động theo trạng thái | `GET /api/learning-roadmaps/{id}` |
+| 1 | Đầu trang, liên hệ | Tên môn, học sinh + lớp, nhãn trạng thái lộ trình; `relation` (tên, SĐT phụ huynh, địa chỉ dạy, hình thức, số buổi/tuần, yêu cầu gốc); điểm uy tín phụ huynh `relation.counterpart.reputation` (hành vi 7); `feePerSession`, `startDate`, `endDate`, `endedAtUtc`; nút hành động theo trạng thái | `GET /api/learning-roadmaps/{id}` |
 | 2 | Dải góp ý | Chỉ hiện khi `parentFeedback` khác rỗng (`Draft` bị trả về sửa) | như trên |
 | 3 | Thanh tab | Ba tab (`plan`, `sessions`, `progress`), ghi vào query `?tab=` | — |
 | 4 | Tab Lộ trình & Kế hoạch | Nội dung FR-16; danh sách `planItems` theo `weekNumber` tăng dần. Khi `Active`, mỗi mục có checkbox `isDone` | `PUT /api/learning-roadmaps/{id}`, `PUT .../plan-items/{itemId}/completion` |
 | 5 | Tab Buổi học & Đổi lịch | Lọc theo 5 trạng thái buổi; danh sách buổi sắp mới nhất trước; hộp thoại ghi nhận buổi, lên lịch buổi, đề nghị đổi lịch | `GET/POST .../sessions`, `POST .../record`, `POST .../cancel`, `POST .../reschedule-requests`, `accept`/`reject` |
 | 6 | Tab Điểm số & Tiến độ | Dải `scheduleStatus` (FR-23); biểu đồ cột bằng HTML/Tailwind thuần (so `score` và `targetScore`, không cài thư viện ngoài — D03); bảng bài kiểm tra (`formatScore`); danh sách báo cáo tiến độ (`formatPercent`, `formatScore`) | `GET/POST .../assessments`, `PUT /api/assessments/{id}`, `GET/POST .../progress-reports` |
+| 7 | Khối Đánh giá | Nằm giữa [2] và thanh tab [3], không phụ thuộc tab đang mở (thông báo đánh giá mới dẫn về trang không kèm `?tab=`). Chỉ hiện khi lộ trình `Active` hoặc `Ended`. Hai ô: `myReview` ("Bạn đánh giá phụ huynh") và `receivedReview` ("Phụ huynh đánh giá bạn"); `canReview` bật nút "Viết đánh giá"; `receivedReview.reply === null` bật nút "Phản hồi" | `GET/POST .../reviews`, `POST /api/reviews/{id}/reply` |
 
 **Trạng thái** — 404: `EmptyState` "Không tìm thấy lộ trình." kèm nút về SCR-TUT-07. Chưa `Active`:
 ở tab [5] hiện dải "Lộ trình cần được phụ huynh đồng ý trước khi lên lịch hoặc ghi nhận buổi
 học."; ở tab [6] khóa các nút nhập điểm và tạo báo cáo. Rỗng tab [5]: "Chưa có buổi học nào.".
 Rỗng bài kiểm tra: "Chưa có bài kiểm tra nào. Nhập điểm để theo dõi biểu đồ tiến bộ.". Rỗng báo
-cáo: "Chưa có báo cáo tiến độ nào. Hệ thống sẽ tự tổng hợp vào Chủ nhật hằng tuần.".
+cáo: "Chưa có báo cáo tiến độ nào. Hệ thống sẽ tự tổng hợp vào Chủ nhật hằng tuần.". Khối [7]:
+đang tải → `LoadingSpinner` nhỏ trong khối; lỗi tải → `ErrorAlert` "Không tải được đánh giá." kèm
+"Thử lại", phần còn lại của trang vẫn dùng được.
 
 **Hành vi**
 
@@ -979,10 +997,47 @@ cáo: "Chưa có báo cáo tiến độ nào. Hệ thống sẽ tự tổng hợ
    - **Tạo báo cáo tiến độ (FR-22):** hộp thoại chọn `periodStart`, `periodEnd` (`startDate <=
      periodStart <= periodEnd <= hôm nay`) và `tutorComment` (≤ 1000 ký tự) → `POST
      .../progress-reports`. Không có nút xuất PDF (D17).
-6. *(Khối Đánh giá FR-27 và điểm uy tín bên kia FR-28 viết chi tiết cùng thẻ FE S10-06, theo
-   FR-27, FR-28 và AC-REVIEW-01 … AC-REVIEW-05; API chờ S09-01.)*
+6. **Đánh giá (FR-27 — S10-06):** khối [7] gọi `GET .../reviews` (query key `["learning-roadmaps",
+   roadmapId, "reviews"]`, cùng tiền tố với chi tiết lộ trình) khi lộ trình `Active` hoặc `Ended`; `Draft`, `PendingParent` không gọi và không hiện
+   khối. Khối này dùng chung cho SCR-TUT-08 và SCR-PAR-07, chỉ khác tên bên kia ("phụ huynh" /
+   "gia sư").
+   - **Hiển thị một đánh giá:** số sao bằng 5 ký tự ★/☆ kèm `aria-label` "4 trên 5 sao"; ngày
+     `createdAtUtc` (dd/MM/yyyy, giờ VN); `comment` (`whitespace-pre-wrap`, `break-words`; `null` →
+     "Không có nhận xét."); ô "Phụ huynh đánh giá bạn" có thêm `reviewerName`. Có `reply` → dòng
+     "Phản hồi của …: <reply>" kèm ngày `repliedAtUtc`.
+   - **Ô "Bạn đánh giá phụ huynh":** có `myReview` → hiện đánh giá; không có mà `canReview = true`
+     → câu "Bạn chưa đánh giá phụ huynh." và nút "Viết đánh giá"; không có mà `canReview = false`
+     → câu "Bạn có thể đánh giá sau khi lộ trình có ít nhất một buổi học hoàn thành.".
+   - **Ô "Phụ huynh đánh giá bạn":** không có `receivedReview` → "Phụ huynh chưa đánh giá bạn.". Có
+     mà `reply === null` → nút "Phản hồi". Dưới đánh giá nhận được có liên kết nhỏ "Nội dung
+     không phù hợp? Báo cáo vi phạm" sang SCR-COM-04 `?applicationId=<applicationId của lộ trình>`
+     (MVP không kiểm duyệt đánh giá, nội dung xúc phạm đi qua FR-30).
+   - **Viết đánh giá:** `Modal` gồm ô chọn sao bắt buộc (nhóm 5 nút ★ có `role="radiogroup"`, mỗi
+     nút `role="radio"` + `aria-checked`, ban đầu chưa chọn, dưới hiện nhãn 1 "Rất không hài lòng",
+     2 "Không hài lòng", 3 "Bình thường", 4 "Hài lòng", 5 "Rất hài lòng") và `comment` (không bắt
+     buộc, ≤ 1000 ký tự sau khi bỏ khoảng trắng hai đầu, có bộ đếm). Gợi ý cố định "Đánh giá hiện
+     ngay cho phụ huynh và không sửa, xóa được sau khi gửi.". Câu client: "Vui lòng chọn số sao",
+     "Nhận xét không quá 1000 ký tự". Gửi → `POST .../reviews` `{ stars, comment }` (chỉ hai trường;
+     không gửi id người được đánh giá). 201 → đóng hộp thoại, dải "Đã gửi đánh giá.", làm mới
+     `["learning-roadmaps"]` (gồm khối đánh giá và điểm uy tín bên kia ở [1]). 409 ("Bạn đã
+     đánh giá lộ trình này.", "Lộ trình chưa có buổi học hoàn thành nên chưa đánh giá được.") →
+     hiện message trong hộp thoại, làm mới `["learning-roadmaps"]`.
+   - **Phản hồi:** `Modal` có `reply` bắt buộc 1–1000 ký tự sau khi bỏ khoảng trắng hai đầu, có bộ
+     đếm; hiện lại đánh giá đang phản hồi phía trên ô nhập; gợi ý "Mỗi đánh giá chỉ phản hồi được
+     một lần và không sửa được sau khi gửi.". Câu client: "Phản hồi từ 1 đến 1000 ký tự". Gửi →
+     `POST /api/reviews/{receivedReview.id}/reply` `{ reply }`. 200 → đóng hộp thoại, dải "Đã gửi
+     phản hồi.", làm mới `["learning-roadmaps"]`. 409 "Đánh giá này đã được phản hồi." → hiện
+     message, làm mới.
+   - Nút gửi khóa trong lúc gửi; đóng hộp thoại khi đang gõ dở thì không hỏi lại (nội dung ngắn).
+7. **Điểm uy tín bên kia (FR-28 — S10-06):** ở [1] hiện "Uy tín phụ huynh: <score>/100 · ★
+   <averageStars> (<reviewCount> đánh giá)" từ `relation.counterpart.reputation`. `score` dùng
+   `formatScore` (tối đa 2 chữ số thập phân, dấu phẩy); `score === null` → "Uy tín phụ huynh: Chưa
+   có"; `reviewCount === 0` → bỏ phần sao, ghi "chưa có đánh giá". Có chú thích (`title` hoặc dòng
+   phụ khi bấm biểu tượng ⓘ) "Điểm 0–100 tính từ đánh giá, tỷ lệ buổi học hoàn thành và số lần bị
+   xử lý vi phạm.". Chỉ đọc, không có thao tác.
 
-**Quy tắc liên quan** — BR-11 – BR-16; §2.5, §2.6 business-rules; D15, D17, D22, D27, D34, D35.
+**Quy tắc liên quan** — BR-11 – BR-16, BR-19, BR-22; §2.5, §2.6 business-rules; D15, D17, D22,
+D27, D29, D30, D34, D35.
 
 ---
 
@@ -1331,9 +1386,12 @@ hoặc của người khác (404): `EmptyState` "Không tìm thấy tin." kèm n
 - **Mục đích:** Phụ huynh đọc hồ sơ và lời giới thiệu của một ứng viên, rồi từ chối, mời dạy thử,
   nhận hoặc không nhận.
 - **Route:** `/parent/candidates/[applicationId]` · **Vai trò:** Phụ huynh
-- **Yêu cầu:** FR-11, FR-12, FR-13, FR-14, FR-30 · UC-15 · AC-APPLY-11 … AC-APPLY-17
+- **Yêu cầu:** FR-11, FR-12, FR-13, FR-14, FR-28, FR-30 · UC-15 · AC-APPLY-11 … AC-APPLY-17,
+  AC-REVIEW-05
 - **API:** `GET /api/tutor-applications/{id}`, `POST .../{id}/reject`, `POST .../{id}/invite-trial`,
-  `POST .../{id}/hire`, `POST .../{id}/not-hire`, `POST /api/conversations` (chờ S05-03, S05-01)
+  `POST .../{id}/hire`, `POST .../{id}/not-hire`, `POST /api/conversations` (chờ S05-03, S05-01).
+  Khối `reputation` của `GET /api/tutor-applications/{id}` (vai trò Phụ huynh) đã có trên
+  `develop` từ BE S09-01, giao diện ở S10-06.
 
 **Bố cục**
 
@@ -1341,6 +1399,7 @@ hoặc của người khác (404): `EmptyState` "Không tìm thấy tin." kèm n
 ← Ứng viên của tin Toán · THPT
 [1] Nguyễn Văn A   ✓ Đã xác thực sinh viên                       ● Đã xem
     Ứng tuyển 23/11/2026 09:00 · 📞 0912 345 678 (chỉ khi đã nhận dạy)
+    Uy tín: 92/100 · ★ 4,8 (5 đánh giá) ⓘ
 [2] Lời giới thiệu cho tin này
     Em là sinh viên năm 3 ĐH Sư phạm, đã dạy Toán lớp 11 hai năm...
 [3] Hồ sơ: Toán THPT & luyện thi đại học
@@ -1356,9 +1415,9 @@ hoặc của người khác (404): `EmptyState` "Không tìm thấy tin." kèm n
 
 | # | Thành phần | Dữ liệu | API |
 | :-- | :-- | :-- | :-- |
-| 1 | Ứng viên | `tutor.fullName`, nhãn xác thực (D36), nhãn trạng thái phiếu, `createdAtUtc`; `tutor.phone` chỉ khi `Hired` | `GET /api/tutor-applications/{id}` |
+| 1 | Ứng viên | `tutor.fullName`, nhãn xác thực (D36), nhãn trạng thái phiếu, `createdAtUtc`; `tutor.phone` chỉ khi `Hired`; điểm uy tín từ khối `reputation` (FR-28, S10-06 — hành vi 8) | `GET /api/tutor-applications/{id}` |
 | 2 | Lời giới thiệu | `introduction`, văn bản thuần giữ xuống dòng | như trên |
-| 3 | Hồ sơ | Khối `profile`: tiêu đề, môn, cấp học, hình thức, tỉnh + phường, học phí, `evidenceCount`, `description`. Không có tệp minh chứng (FR-11). Điểm uy tín (FR-28, khối `reputation`) thêm ở S10-06 | như trên |
+| 3 | Hồ sơ | Khối `profile`: tiêu đề, môn, cấp học, hình thức, tỉnh + phường, học phí, `evidenceCount`, `description`. Không có tệp minh chứng (FR-11) | như trên |
 | 4 | Dạy thử | Khi `TrialInvited`: `trialScheduledAtUtc`, `trialNote`. Khi `Rejected`/`NotHired` có `decisionReason`: "Bạn đã ghi: …" | như trên |
 | 5 | Thao tác | Theo bảng ở hành vi 1 | xem hành vi |
 
@@ -1392,8 +1451,13 @@ hoặc của người khác (404): `EmptyState` "Không tìm thấy tin." kèm n
 6. Mọi thao tác thành công → dải thành công, làm mới phiếu, `["tutor-applications"]`,
    `["tutor-requests"]`. 409 (gia sư vừa rút, tin vừa đổi trạng thái) → hiện message, làm mới.
 7. **Nhắn tin:** như SCR-TUT-06 hành vi 3.
+8. **Điểm uy tín gia sư (FR-28 — S10-06):** dòng "Uy tín: <score>/100 · ★ <averageStars>
+   (<reviewCount> đánh giá)" ở [1], cùng cách định dạng và chú thích ⓘ như SCR-TUT-08 hành vi 7
+   (`score === null` → "Uy tín: Chưa có"; `reviewCount === 0` → "chưa có đánh giá"). Hiện ở mọi
+   trạng thái phiếu, chỉ đọc. Phụ huynh không xem được nội dung từng đánh giá của gia sư ở đây
+   (FR-28 chỉ trả số tổng hợp).
 
-**Quy tắc liên quan** — BR-07, BR-11, BR-22; §2.3, §2.4 business-rules; D26, D36.
+**Quy tắc liên quan** — BR-07, BR-11, BR-22; §2.3, §2.4 business-rules; D26, D30, D36.
 
 ---
 
@@ -1453,11 +1517,13 @@ không có lộ trình: "Không có lộ trình nào ở trạng thái này.".
 ### SCR-PAR-07 — Chi tiết lộ trình
 
 - **Mục đích:** Phụ huynh xem và duyệt hoặc yêu cầu sửa lộ trình do gia sư gửi; xác nhận hoặc
-  khiếu nại buổi học; đề nghị/phản hồi đổi lịch; theo dõi điểm số và báo cáo tiến độ.
+  khiếu nại buổi học; đề nghị/phản hồi đổi lịch; theo dõi điểm số và báo cáo tiến độ; đánh giá
+  gia sư và phản hồi đánh giá gia sư viết cho mình.
 - **Route:** `/parent/roadmaps/[id]` (nhận `?tab=plan|sessions|progress`, mặc định `plan`) ·
   **Vai trò:** Phụ huynh
-- **Yêu cầu:** FR-15–FR-23 · UC-06, UC-07, UC-08 · AC-ROADMAP-03 … AC-ROADMAP-05,
-  AC-ROADMAP-09, AC-SESSION-04, AC-SESSION-06 … AC-SESSION-08, AC-PROGRESS-03
+- **Yêu cầu:** FR-15–FR-23, FR-27, FR-28 · UC-06, UC-07, UC-08, UC-09 · AC-ROADMAP-03 …
+  AC-ROADMAP-05, AC-ROADMAP-09, AC-SESSION-04, AC-SESSION-06 … AC-SESSION-08, AC-PROGRESS-03,
+  AC-REVIEW-01 … AC-REVIEW-05
 - **API:**
   - `S07-05` (đã có): `GET /api/learning-roadmaps/{id}`, `POST /api/learning-roadmaps/{id}/approve`,
     `POST /api/learning-roadmaps/{id}/request-changes`
@@ -1468,6 +1534,9 @@ không có lộ trình: "Không có lộ trình nào ở trạng thái này.".
     `POST /api/reschedule-requests/{id}/reject`
   - `S10-07` (chờ S07-01, S08-01): `GET /api/learning-roadmaps/{id}/assessments`,
     `GET /api/learning-roadmaps/{id}/progress-reports`
+  - `S10-06` (đã có trên `develop`, BE S09-01): `GET /api/learning-roadmaps/{id}/reviews`,
+    `POST /api/learning-roadmaps/{id}/reviews`, `POST /api/reviews/{id}/reply`; khối
+    `relation.counterpart.reputation` của `GET /api/learning-roadmaps/{id}`
 
 **Bố cục**
 
@@ -1475,8 +1544,12 @@ không có lộ trình: "Không có lộ trình nào ở trạng thái này.".
 ← Lộ trình và buổi học
 [1] Toán · Học sinh Nguyễn Minh An (Lớp 11)                 ● Chờ phụ huynh duyệt
     Gia sư: Nguyễn Văn A · 📞 0912 345 678 · 200.000 ₫/buổi · Bắt đầu 08/12/2026
+    Uy tín gia sư: 92/100 · ★ 4,8 (5 đánh giá)
 [2] ⚠ Lộ trình đang chờ bạn duyệt.  [ ( Yêu cầu sửa )  ( Đồng ý lộ trình ) ]
     (khi Active có nút ( Kết thúc lộ trình ))
+
+[7] Đánh giá (chỉ khi Active hoặc Ended) — như SCR-TUT-08 [7]
+    ( Bạn đánh giá gia sư )  ( Gia sư đánh giá bạn )
 
 [3] ( Lộ trình & Kế hoạch )  ( Buổi học & Xác nhận )  ( Điểm số & Tiến độ )
 
@@ -1500,17 +1573,18 @@ không có lộ trình: "Không có lộ trình nào ở trạng thái này.".
 
 | # | Thành phần | Dữ liệu | API |
 | :-- | :-- | :-- | :-- |
-| 1 | Đầu trang | Tên môn, học sinh + lớp, nhãn trạng thái lộ trình; `relation.counterpart.fullName`, `phone`, hình thức, khu vực; `feePerSession`, `startDate`, `endDate`, `endedAtUtc` | `GET /api/learning-roadmaps/{id}` |
+| 1 | Đầu trang | Tên môn, học sinh + lớp, nhãn trạng thái lộ trình; `relation.counterpart.fullName`, `phone`, hình thức, khu vực; điểm uy tín gia sư `relation.counterpart.reputation` (hành vi 7); `feePerSession`, `startDate`, `endDate`, `endedAtUtc` | `GET /api/learning-roadmaps/{id}` |
 | 2 | Dải duyệt / kết thúc | Khi `PendingParent`: nút "Yêu cầu sửa" và "Đồng ý lộ trình". Khi `Active`: nút "Kết thúc lộ trình" (chờ S09-02) | `POST .../approve`, `request-changes`, `end` |
 | 3 | Thanh tab | Ba tab (`plan`, `sessions`, `progress`), ghi vào query `?tab=` | — |
 | 4 | Tab Lộ trình & Kế hoạch | Chỉ đọc toàn bộ nội dung FR-16 và danh sách `planItems` FR-17 | — |
 | 5 | Tab Buổi học & Xác nhận | Danh sách buổi mới nhất trước; nút thao tác phụ huynh theo trạng thái buổi và `canConfirm`, `canDispute`, `rescheduleRequests` | `GET .../sessions`, `POST .../confirm`, `dispute`, `reschedule-requests`, `accept`/`reject` |
 | 6 | Tab Điểm số & Tiến độ | Chỉ đọc `scheduleStatus`, biểu đồ + danh sách `assessments`, danh sách `progressReports` | `GET .../assessments`, `GET .../progress-reports` |
+| 7 | Khối Đánh giá | Như SCR-TUT-08 [7]: giữa [2] và thanh tab, chỉ khi `Active` hoặc `Ended`. Hai ô "Bạn đánh giá gia sư" (`myReview`) và "Gia sư đánh giá bạn" (`receivedReview`) | `GET/POST .../reviews`, `POST /api/reviews/{id}/reply` |
 
 **Trạng thái** — 404: `EmptyState` "Không tìm thấy lộ trình." kèm nút về SCR-PAR-06. Lộ trình còn
 `Draft`: dải "Gia sư đang soạn lộ trình, bạn sẽ nhận thông báo khi gia sư gửi duyệt."; tab [5],
 [6] rỗng. Chưa có buổi học: "Chưa có buổi học nào được ghi nhận.". Chưa có điểm / báo cáo: "Gia
-sư chưa nhập bài kiểm tra nào." / "Chưa có báo cáo tiến độ nào.".
+sư chưa nhập bài kiểm tra nào." / "Chưa có báo cáo tiến độ nào.". Khối [7]: như SCR-TUT-08.
 
 **Hành vi**
 
@@ -1537,11 +1611,14 @@ sư chưa nhập bài kiểm tra nào." / "Chưa có báo cáo tiến độ nào
    nhận / Từ chối cho đề nghị `Pending` do gia sư gửi).
 5. **Điểm số & Tiến độ (S10-07):** chỉ đọc; sử dụng cùng biểu đồ cột thuần HTML/Tailwind và hàm
    `formatScore`, `formatPercent`.
-6. *(Khối Đánh giá FR-27 và điểm uy tín bên kia FR-28 viết chi tiết cùng thẻ FE S10-06, theo
-   FR-27, FR-28 và AC-REVIEW-01 … AC-REVIEW-05; API chờ S09-01.)*
+6. **Đánh giá (FR-27 — S10-06):** như SCR-TUT-08 hành vi 6, đổi "phụ huynh" thành "gia sư" trong
+   mọi câu (tiêu đề ô, câu trống, gợi ý "Đánh giá hiện ngay cho gia sư …"). Liên kết "Báo cáo vi
+   phạm" dưới đánh giá nhận được sang SCR-COM-04 phía phụ huynh
+   `/parent/reports/new?applicationId=<applicationId của lộ trình>`.
+7. **Điểm uy tín gia sư (FR-28 — S10-06):** như SCR-TUT-08 hành vi 7, nhãn "Uy tín gia sư".
 
-**Quy tắc liên quan** — BR-11, BR-15, BR-16; §2.5, §2.6 business-rules; D15, D17, D22, D27, D34,
-D35.
+**Quy tắc liên quan** — BR-11, BR-15, BR-16, BR-19, BR-22; §2.5, §2.6 business-rules; D15, D17,
+D22, D27, D29, D30, D34, D35.
 
 ---
 
@@ -1888,21 +1965,25 @@ xác thực." / "Chưa có yêu cầu nào bị từ chối."
 ### SCR-ADM-05 — Báo cáo vi phạm
 
 - **Mục đích:** Quản trị viên tra cứu báo cáo vi phạm kèm minh chứng, lịch sử vi phạm và tin nhắn
-  hội thoại liên quan để yêu cầu bổ sung, bác bỏ hoặc kết luận và áp chế tài theo bậc D23 (và xem
-  cờ cảnh báo uy tín FR-29 khi bổ sung ở S11-07).
-- **Route:** `/admin/violations` · **Vai trò:** Admin
-- **Yêu cầu:** FR-30, FR-31 (FR-29 bổ sung ở S11-07) · UC-10 · AC-VIOLATION-06 … AC-VIOLATION-10
+  hội thoại liên quan để yêu cầu bổ sung, bác bỏ hoặc kết luận và áp chế tài theo bậc D23; xem và
+  đánh dấu đã xử lý các cờ cảnh báo uy tín của gia sư (FR-29, S11-07).
+- **Route:** `/admin/violations` (nhận `?view=reports|flags`, mặc định `reports`) · **Vai trò:** Admin
+- **Yêu cầu:** FR-28, FR-29, FR-30, FR-31 · UC-09, UC-10 · AC-VIOLATION-06 … AC-VIOLATION-10,
+  AC-REVIEW-07, AC-REVIEW-08
 - **API:** `GET /api/violation-reports?status=&category=&page=&pageSize=`,
   `GET /api/violation-reports/{id}`,
   `GET /api/violation-reports/{id}/messages?before=&beforeId=&limit=`,
   `POST /api/violation-reports/{id}/request-evidence`, `POST /api/violation-reports/{id}/dismiss`,
-  `POST /api/violation-reports/{id}/resolve` (đã có trên `develop`, S06-01)
+  `POST /api/violation-reports/{id}/resolve` (đã có trên `develop`, S06-01). Cờ cảnh báo (S11-07,
+  đã có trên `develop` từ BE S09-01): `GET /api/reputation-flags?status=Open|Handled&page=&pageSize=`,
+  `GET /api/reputation-flags/{id}/reviews?page=&pageSize=`, `POST /api/reputation-flags/{id}/handle`;
+  khối `reportedUser.reputation` của `GET /api/violation-reports/{id}`
 
 **Bố cục**
 
 ```text
 Báo cáo vi phạm
-[1] ( Báo cáo vi phạm )  ( Cờ cảnh báo uy tín — S11-07 )
+[1] ( Báo cáo vi phạm )  ( Cờ cảnh báo uy tín 2 )
 
 [2] Bậc chế tài D23: Lần 1 Ghi nhận · Lần 2 Cảnh cáo · Từ lần 3 Khóa tính năng 30–90 ngày ·
     Nghiêm trọng: Khóa vĩnh viễn
@@ -1919,6 +2000,7 @@ Báo cáo vi phạm
     ● Đã gửi · Không đến buổi học · Gửi 05/12/2026 09:00
     Người báo cáo: Trần Thị B (Phụ huynh) · b@example.com · 0987654321
     Bị báo cáo:    Nguyễn Văn A (Gia sư)  · a@example.com · 0912345678
+                   Uy tín 78,4/100 · ★ 3,9 (8 đánh giá)
     Phiếu ứng tuyển: Toán · Tìm gia sư Toán 11 · Trạng thái: Mời dạy thử
     Mô tả: ...
     Minh chứng (2): [ảnh] anh-chup.jpg  |  bien-ban.pdf ( Mở tệp PDF )
@@ -1927,23 +2009,51 @@ Báo cáo vi phạm
     [6b] Tin nhắn hội thoại của phiếu: ( Xem tin cũ hơn ) ...
     [6c] Xử lý (chỉ hiện khi status = Submitted):
          ( Yêu cầu bổ sung )  ( Bác bỏ )  ( Kết luận vi phạm & chế tài )
+
+— Nhóm "Cờ cảnh báo uy tín" (?view=flags, S11-07) —
+[7] Cờ không tự khóa tài khoản. Muốn áp chế tài, hãy kết luận qua báo cáo vi phạm.
+[8] ( Chưa xử lý 2 ) ( Đã xử lý )                                              ( Làm mới )
+[9] ┌──────────────┬──────────────────┬──────────────────────────┬──────────────┬───────────┬─────────┐
+    │ Gia sư       │ Loại             │ Lý do                    │ Uy tín       │ Tạo lúc   │         │
+    ├──────────────┼──────────────────┼──────────────────────────┼──────────────┼───────────┼─────────┤
+    │ Nguyễn Văn A │ Nhiều đánh giá   │ 3/8 đánh giá 1 sao       │ 61,2 · 3/8   │ 10/12 ... │ ( Xem ) │
+    │              │ 1 sao            │ (37,5%)                  │ 1 sao        │           │         │
+    └──────────────┴──────────────────┴──────────────────────────┴──────────────┴───────────┴─────────┘
+[10] < 1 2 >
+
+[11] Hộp thoại "Cờ cảnh báo uy tín" (Modal size="lg")
+     Nhiều đánh giá 1 sao · Tạo 10/12/2026 08:00
+     Gia sư: Nguyễn Văn A · Uy tín 61,2/100 · 8 đánh giá, 3 đánh giá 1 sao
+     Lý do: 3/8 đánh giá 1 sao (37,5%)
+     ( Xem báo cáo vi phạm ) (chỉ khi FraudReport)
+     [11a] Đánh giá gia sư đã nhận (mới nhất trước): ★☆☆☆☆ Trần Thị B · 09/12/2026 ...  < 1 2 >
+     [11b] Chưa xử lý: Ghi chú xử lý [            ] 0/500  ( Đánh dấu đã xử lý )
+           Đã xử lý: Đã xử lý bởi Admin X lúc 11/12/2026 09:00 — <ghi chú>
 ```
 
 **Vùng**
 
 | # | Thành phần | Dữ liệu | API |
 | :-- | :-- | :-- | :-- |
-| 1 | Nhóm chính | "Báo cáo vi phạm" (S07-06) và "Cờ cảnh báo uy tín" (ẩn hoặc hiện giữ chỗ chờ S11-07 sau Docs S07-08 và BE S09-01) | — |
+| 1 | Nhóm chính | Hai nút nhóm có `aria-pressed`: "Báo cáo vi phạm" (S07-06, `?view=reports`) và "Cờ cảnh báo uy tín" (S11-07, `?view=flags`) kèm số cờ chưa xử lý (`totalCount` của `status=Open`, ẩn khi 0). `view` khác hai giá trị trên → coi như `reports`. Vùng [2]–[6] thuộc nhóm báo cáo, [7]–[11] thuộc nhóm cờ | `GET /api/reputation-flags?status=Open&page=1&pageSize=1` (đếm) |
 | 2 | Thẻ nhắc bậc D23 | Ba/bốn mức chế tài cố định theo D23, BR-21 | — |
 | 3 | Tab trạng thái & lọc | 4 tab bắt buộc (API không có `All`): `Submitted` (mặc định, kèm `totalCount`), `NeedMoreEvidence`, `Resolved`, `Dismissed`; `aria-pressed`. Ô lọc `category`: "Tất cả" + 5 loại BR-20 | — |
 | 4 | Bảng / thẻ | `Submitted` cũ nhất trước; tab khác mới cập nhật trước. Hiện: loại (`category`), `reporterName`, `reportedUserName`, `createdAtUtc` (tab đã xử lý thêm `resolvedAtUtc`), nhãn `status`, nút "Xem" | `GET /api/violation-reports` |
 | 5 | Phân trang | Server, 20/trang | — |
-| 6 | Hộp thoại chi tiết | `reporter`, `reportedUser` (họ tên, vai trò, email, SĐT), `application`, `description` (`whitespace-pre-wrap`), `evidences[].url` (ảnh hiện thẳng, PDF mở tab mới), `evidenceRequest`, `supplementNote`, `resolution`, `handledByName`, `history` (`resolvedCountLast6Months`, `otherReports`, `sanctions`), `suggestedSanction`, danh sách tin nhắn hội thoại kèm nút "Xem tin cũ hơn" (`hasMore`) | `GET /api/violation-reports/{id}`, `GET /api/violation-reports/{id}/messages` |
+| 6 | Hộp thoại chi tiết | `reporter`, `reportedUser` (họ tên, vai trò, email, SĐT, `reputation` — S11-07), `application`, `description` (`whitespace-pre-wrap`), `evidences[].url` (ảnh hiện thẳng, PDF mở tab mới), `evidenceRequest`, `supplementNote`, `resolution`, `handledByName`, `history` (`resolvedCountLast6Months`, `otherReports`, `sanctions`), `suggestedSanction`, danh sách tin nhắn hội thoại kèm nút "Xem tin cũ hơn" (`hasMore`) | `GET /api/violation-reports/{id}`, `GET /api/violation-reports/{id}/messages` |
+| 7 | Dải giải thích cờ | Tông `info`, câu cố định "Cờ cảnh báo không tự khóa tài khoản. Muốn áp chế tài, hãy kết luận qua báo cáo vi phạm." (D31, FR-29) | — |
+| 8 | Tab cờ | `Open` "Chưa xử lý" (mặc định, kèm `totalCount`) và `Handled` "Đã xử lý"; `aria-pressed`; nút "Làm mới". Đây là bộ lọc của API, không phải trạng thái nghiệp vụ ở §2 business-rules nên không dùng `Badge` trạng thái | — |
+| 9 | Bảng / thẻ cờ | Thứ tự do server: `Open` cũ nhất trước, `Handled` mới xử lý trước. Cột: `tutor.fullName`; loại `kind` (`LowRating` "Nhiều đánh giá 1 sao", `FraudReport` "Bị báo cáo lừa đảo"); `reason`; uy tín `tutor.reputationScore` (`formatScore`, `null` → "Chưa có") kèm "`oneStarCount`/`reviewCount` 1 sao"; `createdAtUtc`; tab `Handled` thêm `handledAtUtc`, `handledByName`; nút "Xem". Bảng từ `xl`, thẻ dưới `xl` | `GET /api/reputation-flags?status=&page=&pageSize=` |
+| 10 | Phân trang cờ | Server, 20/trang | — |
+| 11 | Hộp thoại cờ | Thông tin cờ như một dòng của [9] (lấy từ danh sách, không có API chi tiết riêng); [11a] đánh giá gia sư đã nhận, mới nhất trước, 10/trang, mỗi đánh giá như SCR-TUT-08 hành vi 6 (sao, `reviewerName`, ngày, `comment`, `reply`); [11b] ô ghi chú và nút xử lý khi `handledAtUtc === null`, ngược lại hiện `handledByName`, `handledAtUtc`, `handlingNote` chỉ đọc | `GET /api/reputation-flags/{id}/reviews`, `POST /api/reputation-flags/{id}/handle` |
 
 **Trạng thái** — rỗng theo tab: "Chưa có báo cáo vi phạm nào đang chờ xử lý." / "Chưa có báo cáo
 nào đang chờ bổ sung." / "Chưa có báo cáo nào đã xử lý." / "Chưa có báo cáo nào bị bác bỏ.". Chi
 tiết lỗi tải → `ErrorAlert` trong hộp thoại, nút "Thử lại". Hội thoại của phiếu chưa tồn tại hoặc
-chưa có tin nhắn → "Chưa có tin nhắn nào trong hội thoại của phiếu ứng tuyển này.".
+chưa có tin nhắn → "Chưa có tin nhắn nào trong hội thoại của phiếu ứng tuyển này.". Nhóm cờ (S11-07):
+rỗng `Open` → "Không có cờ cảnh báo nào đang chờ xem xét."; rỗng `Handled` → "Chưa có cờ cảnh
+báo nào đã xử lý."; gia sư chưa có đánh giá ở [11a] → "Gia sư chưa nhận đánh giá nào."; lỗi tải
+danh sách hoặc đánh giá → `ErrorAlert` kèm "Thử lại".
 
 **Hành vi**
 
@@ -1971,16 +2081,27 @@ chưa có tin nhắn → "Chưa có tin nhắn nào trong hội thoại của ph
 6. Thành công cả ba thao tác → đóng hộp thoại, dải thành công, làm mới `["violation-reports"]` và
    `["notifications"]`. 409 (Admin khác vừa xử lý) → hiện message, đóng hộp thoại, làm mới.
 7. Ảnh minh chứng tải lỗi → gọi lại `GET /api/violation-reports/{id}` để lấy URL ký mới (§4.5).
+8. **Đổi nhóm (S11-07):** bấm nút nhóm ở [1] → `router.replace` đổi `?view=` (giữ `scroll:
+   false`), về trang 1 tab mặc định của nhóm đó. Thông báo cờ mới (FR-29, link
+   `/admin/violations?view=flags`) mở thẳng nhóm cờ, tab `Open`.
+9. **Uy tín người bị báo cáo (FR-28 — S11-07):** trong [6], dưới dòng "Bị báo cáo" hiện "Uy tín
+   <score>/100 · ★ <averageStars> (<reviewCount> đánh giá)" từ `reportedUser.reputation`, cùng
+   định dạng SCR-TUT-08 hành vi 7.
+10. **Xem cờ (S11-07):** bấm "Xem" ở [9] → mở [11] và gọi `GET /api/reputation-flags/{id}/reviews`
+    (query key `["reputation-flags", id, "reviews", page]`, 10/trang). Cờ `FraudReport` có nút "Xem
+    báo cáo vi phạm" → đóng [11], mở hộp thoại [6] với `reportId` ngay trên trang (không đổi
+    `view`).
+11. **Đánh dấu đã xử lý (`handledAtUtc === null`):** ô `note` bắt buộc 1–500 ký tự sau khi bỏ
+    khoảng trắng hai đầu, có bộ đếm (câu client: "Ghi chú xử lý từ 1 đến 500 ký tự"), gợi ý "Ghi
+    lại đã xem xét gì và kết luận. Cờ không khóa tài khoản." → `ConfirmDialog` (variant `primary`)
+    "Đánh dấu đã xử lý cờ cảnh báo của Nguyễn Văn A? Không hoàn tác được." → `POST
+    /api/reputation-flags/{id}/handle` `{ note }`. 200 → đóng hộp thoại, dải "Đã đánh dấu xử lý cờ
+    cảnh báo.", làm mới `["reputation-flags"]` (cả số đếm ở [1]). 409 "Cờ cảnh báo này đã được xử
+    lý." (Admin khác vừa xử lý) → hiện message, đóng hộp thoại, làm mới. Không có nút khóa hay áp
+    chế tài trong hộp thoại cờ (FR-29: chế tài chỉ qua báo cáo vi phạm).
 
 **Quy tắc liên quan** — BR-10, BR-21, BR-22, BR-SCOPE-04, BR-SCOPE-06; §2.8 business-rules; D16,
-D23.
-
----
-
-### Phần Admin còn viết sau
-
-Phần cờ cảnh báo uy tín FR-29 của SCR-ADM-05 viết chi tiết cùng thẻ FE S11-07, theo FR-29 và
-AC-REVIEW-07, AC-REVIEW-08.
+D23, D30, D31.
 
 ---
 

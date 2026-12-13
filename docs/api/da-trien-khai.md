@@ -39,6 +39,7 @@ cách kiểm: **pytest** chạy cả SQLite và PostgreSQL 16 đã migrate trong
 | SESSION | `GET/POST /api/learning-roadmaps/{id}/sessions` · `POST .../sessions/generate` · `POST .../sessions/schedule` · `POST /api/class-sessions/{id}/record` · `.../confirm` · `.../dispute` · `.../cancel` · `.../reschedule-requests` · `POST /api/reschedule-requests/{id}/accept` · `.../reject` | AC-SESSION; khóa dòng khi đổi lịch, sinh lịch 4 tuần khi phụ huynh đồng ý lộ trình | S07-03 · #29 |
 | PROGRESS | `GET/POST /api/learning-roadmaps/{id}/assessments` · `PUT /api/assessments/{id}` · `GET/POST /api/learning-roadmaps/{id}/progress-reports`; báo cáo tuần và cảnh báo lệch tiến độ chạy bằng worker | AC-PROGRESS; lọc ngưỡng trễ ở SQL | S07-01 #28, S08-01 #30 |
 | TUITION | `GET /api/tuition-invoices/mine` · `GET .../{id}` · `POST .../{id}/payments` · `POST .../{id}/confirm-payment`; kỳ học phí tháng và nhắc quá hạn chạy bằng worker | AC-TUITION | S08-03 · #36 |
+| REVIEW | `GET/POST /api/learning-roadmaps/{id}/reviews` · `POST /api/reviews/{id}/reply` · `GET /api/reputation/me` · Admin: `GET /api/reputation-flags` · `GET .../{id}/reviews` · `POST .../{id}/handle`; khối `reputation` trong chi tiết lộ trình, phiếu ứng tuyển (Phụ huynh) và báo cáo vi phạm (Admin); tính lại điểm đêm bằng worker `reputation-score-recalculation` | AC-REVIEW (`test_reviews.py`) | S09-01 · #38 |
 
 ## 3. Màn hình frontend
 
@@ -70,7 +71,6 @@ từng PR.
 Backend:
 
 - `POST /api/learning-roadmaps/{id}/end` — kết thúc lộ trình (S09-02).
-- Đánh giá và điểm uy tín (FR-27, FR-28), cờ cảnh báo uy tín (FR-29).
 - `GET /api/admin/dashboard` — thống kê quản trị FR-33 (S10-01).
 - Gửi email thật: `get_email_sender()` vẫn trả `LoggingEmailSender`.
 

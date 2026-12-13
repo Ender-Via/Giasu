@@ -536,6 +536,67 @@
           }
         }
       ]
+    },
+    {
+      "name": "AC-ROADMAP-09 — Kết thúc lộ trình học",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/end",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Lộ trình đã kết thúc\", () => {",
+              "  const data = pm.response.json().data;",
+              "  pm.expect(data.status).to.eql(\"Ended\");",
+              "  pm.expect(data.endedAtUtc).to.be.a(\"string\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "AC-ROADMAP-09 — Kết thúc lại lộ trình đã Ended (409)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/learning-roadmaps/{{roadmapId}}/end",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{parentToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
     }
   ]
 }
