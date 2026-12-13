@@ -198,12 +198,13 @@ export function TutorTuitionScreen() {
           <p className="min-w-0 flex-1 font-semibold">
             Có {pendingCount} thanh toán chờ bạn xác nhận đã nhận tiền.
           </p>
-          {status !== "Paid" ? (
+          {/* Số chờ xác nhận đếm trên mọi lộ trình nên Xem ngay bỏ bộ lọc lộ trình và về trang 1 */}
+          {status !== "Paid" || roadmapId || page > 1 ? (
             <Button
               variant="outline"
               size="sm"
               className="min-h-11 sm:min-h-0"
-              onClick={() => navigate("Paid", roadmapId)}
+              onClick={() => navigate("Paid", "")}
             >
               Xem ngay
             </Button>
