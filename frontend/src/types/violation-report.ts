@@ -1,3 +1,4 @@
+import type { ReputationSummary } from "./reputation-flag";
 // Kiểu phản chiếu DTO báo cáo vi phạm của backend và bảng nhãn tiếng Việt (FR-30, BR-20;
 // business-rules.md §2.8, design-system.md §3.2).
 import type { BadgeTone } from "@/components";
@@ -124,7 +125,7 @@ export interface AdminReportDetail {
   status: ViolationReportStatus;
   description: string;
   reporter: Party;
-  reportedUser: Party;
+  reportedUser: Party & { reputation: ReputationSummary };
   application: {
     id: string;
     status: TutorApplicationStatus;
