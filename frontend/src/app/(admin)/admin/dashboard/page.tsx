@@ -1,6 +1,11 @@
-import UnderConstruction from "@/components/UnderConstruction";
+import { Suspense } from "react";
+import { LoadingSpinner } from "@/components";
+import { AdminDashboardScreen } from "./_components/AdminDashboardScreen";
 
-// UC-19 — thay khung này bằng màn hình thật khi làm thẻ FE tương ứng.
 export default function DashboardPage() {
-  return <UnderConstruction pageTitle="Tổng quan" />;
+  return (
+    <Suspense fallback={<LoadingSpinner label="Đang tải số liệu..." />}>
+      <AdminDashboardScreen />
+    </Suspense>
+  );
 }
