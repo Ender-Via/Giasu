@@ -13,3 +13,4 @@ export * from "./OverflowMenu";
 export { default as DashboardLayout } from "./DashboardLayout";
 export { default as RoleGuard } from "./RoleGuard";
 export { default as UnderConstruction } from "./UnderConstruction";
+export * from "./TuitionDetailDialog";

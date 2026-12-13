@@ -129,6 +129,11 @@ export function useSetPlanItemCompletion(roadmapId: string) {
           : old
       );
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: LEARNING_ROADMAPS_QUERY_KEY }),
+    // Đánh dấu tuần làm đổi trạng thái lệch tiến độ (FR-23) ở tab Điểm số & Tiến độ
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: LEARNING_ROADMAPS_QUERY_KEY }),
+        queryClient.invalidateQueries({ queryKey: ["progress-reports", roadmapId] }),
+      ]),
   });
 }
