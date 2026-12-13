@@ -12,6 +12,7 @@ import {
   Icons,
   LoadingSpinner,
   NoticeBanner,
+  RoadmapReviews,
 } from "@/components";
 import { toApiError } from "@/lib/axios";
 import { getTodayVietnamDateString } from "@/lib/datetime";
@@ -178,6 +179,16 @@ function RoadmapDetailBody({ roadmap, tab }: { roadmap: RoadmapDetail; tab: Deta
           </p>
         </div>
       ) : null}
+
+      {/* [7] Đánh giá hai chiều (S10-06), chỉ hiện khi Active hoặc Ended */}
+      <RoadmapReviews
+        roadmapId={roadmap.id}
+        applicationId={roadmap.applicationId}
+        status={roadmap.status}
+        counterpartLabel="phụ huynh"
+        reportPath="/tutor/reports/new"
+        onSuccess={showSuccess}
+      />
 
       {notice ? <NoticeBanner message={notice.message} role={notice.role} onClose={clear} /> : null}
 
