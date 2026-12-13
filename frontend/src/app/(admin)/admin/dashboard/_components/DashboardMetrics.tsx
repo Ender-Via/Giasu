@@ -13,7 +13,7 @@ const QUEUE_ITEMS: ReadonlyArray<{
   { key: "pendingRequests", label: "Tin chờ duyệt", href: "/admin/jobs" },
   { key: "pendingVerifications", label: "Xác thực sinh viên", href: "/admin/student-verifications" },
   { key: "openViolationReports", label: "Báo cáo vi phạm", href: "/admin/violations" },
-  { key: "openReputationFlags", label: "Cờ cảnh báo" },
+  { key: "openReputationFlags", label: "Cờ cảnh báo", href: "/admin/violations?view=flags" },
 ];
 
 const FUNNEL_STAGES: ReadonlyArray<{
