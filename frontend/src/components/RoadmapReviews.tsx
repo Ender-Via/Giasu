@@ -193,6 +193,7 @@ function CreateReviewDialog({
       closeOnEscape={!pending}
       closeOnBackdropClick={!pending}
       showCloseButton={!pending}
+      className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
     >
       <form noValidate className="space-y-4" onSubmit={handleSubmit(submit)}>
         <ApiErrorAlert error={mutation.error} />
@@ -264,6 +265,7 @@ function ReplyReviewDialog({
       closeOnEscape={!pending}
       closeOnBackdropClick={!pending}
       showCloseButton={!pending}
+      className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
     >
       <form
         noValidate
