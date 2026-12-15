@@ -3,6 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { apiClient, toApiError } from "@/lib/axios";
 import { NOTIFICATIONS_QUERY_KEY } from "@/lib/notifications-api";
 import type { ApiResponse } from "@/types/auth";
+import type { ReputationSummary } from "@/types/review";
 import type { EducationLevel, TeachingMode } from "@/types/catalog";
 import type { TutorVerificationStatus } from "@/types/student-verification";
 import type { ApplicationDetail, ApplicationResult, TutorApplicationStatus } from "@/types/tutor-application";
@@ -40,6 +41,7 @@ export interface CandidateItem extends ApplicationResult {
 export interface CandidateDetail extends ApplicationDetail {
   tutor: CandidateTutor & { phone?: string };
   profile: CandidateProfile & { description: string | null };
+  reputation: ReputationSummary;
 }
 
 interface CandidatePage {

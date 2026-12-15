@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Badge } from "@/components";
+import { Badge, ReputationLine } from "@/components";
 import { formatVietnamShortDate } from "@/lib/datetime";
 import { formatMoney } from "@/lib/format";
 import { EDUCATION_LEVEL_LABELS, TEACHING_MODE_LABELS } from "@/types/catalog";
@@ -43,6 +43,7 @@ export function RoadmapHeader({ roadmap, action }: { roadmap: RoadmapDetail; act
         {EDUCATION_LEVEL_LABELS[relation.educationLevel]} · {relation.sessionsPerWeek} buổi/tuần theo
         tin tuyển
       </p>
+      <ReputationLine label="Uy tín phụ huynh" reputation={relation.counterpart.reputation} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-on-surface">

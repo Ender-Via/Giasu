@@ -6,7 +6,7 @@ import { useForm, useWatch } from "react-hook-form";
 
 import {
   ApiErrorAlert, Button, ConfirmDialog, EmptyState, ErrorAlert, Input,
-  LoadingSpinner, Modal, NoticeBanner, Textarea,
+  LoadingSpinner, Modal, NoticeBanner, ReputationLine, Textarea,
 } from "@/components";
 import { useNotice } from "@/lib/use-notice";
 import { toApiError } from "@/lib/axios";
@@ -237,6 +237,8 @@ export function ParentCandidateScreen({ applicationId }: { applicationId: string
           <CandidateStatus status={candidate.status} />
         </div>
         <p className="text-sm text-on-surface-variant">Ứng tuyển {formatVietnamDateTime(candidate.createdAtUtc)}</p>
+        {/* Điểm uy tín gia sư (FR-28, S10-06), mọi trạng thái phiếu */}
+        <ReputationLine label="Uy tín" reputation={candidate.reputation} />
         {phone && (
           <p className="text-sm text-on-surface">
             Điện thoại: <a href={"tel:" + phone} className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">{phone}</a>
