@@ -546,6 +546,7 @@ async def test_d29_nhan_xet_va_phan_hoi_dung_gioi_han(  # AC-REVIEW-03, AC-REVIE
 def test_d30_diem_uy_tin_gioi_han_tru_diem_o_nam_vi_pham(  # FR-28, D30
     resolved_violations: int, expected_score: Decimal
 ) -> None:
+    # AC-REVIEW-05/06 kiểm tra ở tầng service rằng chỉ vi phạm đã xử lý được tính.
     score = compute_reputation_score(
         average_stars=Decimal("4.00"),
         review_count=1,
