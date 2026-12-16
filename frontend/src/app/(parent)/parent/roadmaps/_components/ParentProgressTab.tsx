@@ -1,20 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { EmptyState, ErrorAlert, LoadingSpinner, Pagination } from "@/components";
 import {
+  AssessmentCards,
   AssessmentTable,
+  EmptyState,
+  ErrorAlert,
+  LoadingSpinner,
+  Pagination,
   ReportCard,
   ScheduleStatusBand,
   ScoreChart,
   SummaryRow,
-} from "@/components/progress/ProgressReadout";
+} from "@/components";
 import { toApiError } from "@/lib/axios";
-import { formatVietnamShortDate } from "@/lib/datetime";
-import { formatScore } from "@/lib/format";
 import { useAssessments, useProgressReports } from "@/lib/progress-api";
 import type { RoadmapDetail } from "@/types/learning-roadmap";
-import type { AssessmentItem, ProgressReportPage } from "@/types/progress";
+import type { ProgressReportPage } from "@/types/progress";
 
 interface ReportPageSelection {
   number: number;
@@ -27,8 +29,8 @@ export function ParentProgressTab({ roadmap }: { roadmap: RoadmapDetail }) {
   const assessments = useAssessments(roadmap.id);
   const reports = useProgressReports(roadmap.id, reportPage.number);
   const reportError = reports.isError ? toApiError(reports.error) : null;
-  const rejected = reportError?.status === 404 || reportError?.status === 403;
-  const visibleReports = rejected ? undefined : reports.data ?? reportPage.previous;
+  const reportAccessDenied = reportError?.status === 403 || reportError?.status === 404;
+  const visibleReports = reportAccessDenied ? undefined : reports.data ?? reportPage.previous;
   const totalPages = visibleReports
     ? Math.max(1, Math.ceil(visibleReports.totalCount / visibleReports.pageSize))
     : 1;
@@ -38,10 +40,9 @@ export function ParentProgressTab({ roadmap }: { roadmap: RoadmapDetail }) {
   }
 
   const assessmentError = assessments.isError ? toApiError(assessments.error) : null;
-  const visibleAssessments =
-    assessmentError?.status === 404 || assessmentError?.status === 403
-      ? undefined
-      : assessments.data;
+  const assessmentAccessDenied = assessmentError?.status === 403 || assessmentError?.status === 404;
+  const visibleAssessments = assessmentAccessDenied ? undefined : assessments.data;
+  const newestFirst = [...(visibleAssessments?.items ?? [])].reverse();
 
   return (
     <div className="min-w-0 space-y-6">
@@ -54,9 +55,13 @@ export function ParentProgressTab({ roadmap }: { roadmap: RoadmapDetail }) {
         {assessments.isPending && <LoadingSpinner label="Đang tải điểm kiểm tra..." />}
         {assessmentError && (
           <ErrorAlert
-            title={visibleAssessments ? "Không thể làm mới điểm kiểm tra" : "Không tải được điểm kiểm tra"}
+            title={
+              visibleAssessments
+                ? "Không thể làm mới điểm kiểm tra"
+                : "Không tải được điểm kiểm tra"
+            }
             message={assessmentError.message}
-            onRetry={() => void assessments.refetch()}
+            onRetry={assessmentAccessDenied ? undefined : () => void assessments.refetch()}
           />
         )}
         {visibleAssessments && (
@@ -66,9 +71,9 @@ export function ParentProgressTab({ roadmap }: { roadmap: RoadmapDetail }) {
             <>
               <SummaryRow summary={visibleAssessments.summary} />
               <ScoreChart items={visibleAssessments.items} />
-              <AssessmentCards items={visibleAssessments.items} />
+              <AssessmentCards items={newestFirst} />
               <div className="hidden xl:block">
-                <AssessmentTable items={visibleAssessments.items} />
+                <AssessmentTable items={newestFirst} />
               </div>
             </>
           )
@@ -82,9 +87,13 @@ export function ParentProgressTab({ roadmap }: { roadmap: RoadmapDetail }) {
         )}
         {reportError && (
           <ErrorAlert
-            title={visibleReports ? "Không thể làm mới báo cáo tiến độ" : "Không tải được báo cáo tiến độ"}
+            title={
+              visibleReports
+                ? "Không thể làm mới báo cáo tiến độ"
+                : "Không tải được báo cáo tiến độ"
+            }
             message={reportError.message}
-            onRetry={() => void reports.refetch()}
+            onRetry={reportAccessDenied ? undefined : () => void reports.refetch()}
           />
         )}
         {visibleReports && (
@@ -111,33 +120,5 @@ export function ParentProgressTab({ roadmap }: { roadmap: RoadmapDetail }) {
         )}
       </section>
     </div>
-  );
-}
-
-function AssessmentCards({ items }: { items: AssessmentItem[] }) {
-  return (
-    <ul className="space-y-3 xl:hidden" aria-label="Danh sách bài kiểm tra">
-      {items.map((item) => (
-        <li key={item.id} className="space-y-2 rounded-2xl border border-slate-200 p-4">
-          <div>
-            <p className="break-words font-semibold">{item.title}</p>
-            <time className="text-sm text-on-surface-variant" dateTime={item.testDate}>
-              {formatVietnamShortDate(item.testDate)}
-            </time>
-          </div>
-          <dl className="grid grid-cols-2 gap-2 text-sm">
-            <div>
-              <dt className="text-on-surface-variant">Điểm</dt>
-              <dd className="font-semibold">{formatScore(item.score)}</dd>
-            </div>
-            <div>
-              <dt className="text-on-surface-variant">Mục tiêu</dt>
-              <dd className="font-semibold">{formatScore(item.targetScore)}</dd>
-            </div>
-          </dl>
-          {item.note && <p className="whitespace-pre-wrap break-words text-sm">{item.note}</p>}
-        </li>
-      ))}
-    </ul>
   );
 }
