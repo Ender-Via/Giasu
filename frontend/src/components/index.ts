@@ -3,6 +3,7 @@ export * from "./Badge";
 export * from "./Form";
 export * from "./Table";
 export * from "./Pagination";
+export * from "./ProgressReadout";
 export * from "./Modal";
 export * from "./ConfirmDialog";
 export * from "./StateFeedback";
