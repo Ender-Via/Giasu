@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import {
-  ApiErrorAlert, Button, ConfirmDialog, EmptyState, ErrorAlert, LoadingSpinner, Modal, Pagination, Textarea,
+  ApiErrorAlert, Button, ConfirmDialog, EmptyState, ErrorAlert, LoadingSpinner, Modal, Pagination, ReputationLine, Textarea,
 } from "@/components";
 import { toApiError } from "@/lib/axios";
 import { formatVietnamDateFromUtc, formatVietnamDateTime } from "@/lib/datetime";
-import { formatScore } from "@/lib/format";
-import { REPUTATION_FLAG_KIND_LABELS, type FlagReview, type ReputationFlagItem } from "@/types/reputation-flag";
+import { REPUTATION_FLAG_KIND_LABELS, type ReputationFlagItem } from "@/types/reputation-flag";
+import { MAX_STARS, type ReviewResponse } from "@/types/review";
 import { FLAG_REVIEW_PAGE_SIZE, useFlagReviews, useHandleReputationFlag } from "../_lib/reputation-flags-api";
 
 const NOTE_LIMIT = 500;
@@ -62,13 +62,9 @@ export function ReputationFlagModal({ item, onClose, onResult, onOpenReport }: R
               <strong>{REPUTATION_FLAG_KIND_LABELS[item.kind]}</strong>
               {" · Tạo lúc "}{formatVietnamDateTime(item.createdAtUtc)}
             </p>
-            <p>
-              Gia sư: <strong>{item.tutor.fullName}</strong>
-              {" · Uy tín "}{item.tutor.reputationScore === null
-                ? "Chưa có"
-                : formatScore(item.tutor.reputationScore) + "/100"}
-              {" · "}{item.tutor.reviewCount} đánh giá, {item.tutor.oneStarCount} đánh giá 1 sao
-            </p>
+            <p>Gia sư: <strong>{item.tutor.fullName}</strong></p>
+            <ReputationLine label="Uy tín" reputation={{ score: item.tutor.reputationScore }} />
+            <p>{item.tutor.reviewCount} đánh giá, {item.tutor.oneStarCount} đánh giá 1 sao</p>
             <p className="whitespace-pre-wrap break-words">Lý do: {item.reason}</p>
             {reportId && (
               <Button
@@ -123,7 +119,7 @@ export function ReputationFlagModal({ item, onClose, onResult, onOpenReport }: R
         <ConfirmDialog
           isOpen
           title="Đánh dấu đã xử lý"
-          message={"Đánh dấu đã xử lý cờ cảnh báo của " + item.tutor.fullName + "? Không hoàn tác được."}
+          message={`Đánh dấu đã xử lý cờ cảnh báo của ${item.tutor.fullName}? Không hoàn tác được.`}
           confirmText="Xác nhận"
           variant="primary"
           isLoading={action.isPending}
@@ -178,12 +174,12 @@ function FlagReviews({
   );
 }
 
-function ReviewItem({ review }: { review: FlagReview }) {
+function ReviewItem({ review }: { review: ReviewResponse }) {
   return (
     <li className="space-y-1 rounded-xl border border-slate-200 p-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-amber-800" role="img" aria-label={review.stars + " trên 5 sao"}>
-          {"★".repeat(review.stars)}{"☆".repeat(5 - review.stars)}
+        <span className="text-amber-800" role="img" aria-label={`${review.stars} trên ${MAX_STARS} sao`}>
+          {"★".repeat(review.stars)}{"☆".repeat(MAX_STARS - review.stars)}
         </span>
         <strong className="break-words">{review.reviewerName}</strong>
         <time dateTime={review.createdAtUtc}>{formatVietnamDateFromUtc(review.createdAtUtc)}</time>
@@ -192,7 +188,7 @@ function ReviewItem({ review }: { review: FlagReview }) {
       {review.reply && (
         <p className="whitespace-pre-wrap break-words border-l-2 border-slate-200 pl-3">
           <strong>Phản hồi của gia sư:</strong> {review.reply}
-          {review.repliedAtUtc && " · " + formatVietnamDateFromUtc(review.repliedAtUtc)}
+          {review.repliedAtUtc && ` · ${formatVietnamDateFromUtc(review.repliedAtUtc)}`}
         </p>
       )}
     </li>
