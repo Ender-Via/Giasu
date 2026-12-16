@@ -72,7 +72,7 @@ function ViolationsContent() {
   function selectView(nextView: "reports" | "flags") {
     const params = new URLSearchParams(search.toString());
     params.set("view", nextView);
-    router.replace(pathname + "?" + params.toString(), { scroll: false });
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }
 
   return (
@@ -95,7 +95,7 @@ function ViolationsContent() {
           aria-pressed={view === "flags"}
           onClick={() => selectView("flags")}
         >
-          Cờ cảnh báo uy tín {openCount ? "(" + openCount + ")" : ""}
+          Cờ cảnh báo uy tín {openCount ? `(${openCount})` : ""}
         </Button>
       </div>
       {view === "flags" ? (
