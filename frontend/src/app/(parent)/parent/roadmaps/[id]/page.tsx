@@ -13,6 +13,8 @@ import {
   LoadingSpinner,
   Modal,
   NoticeBanner,
+  ReputationLine,
+  RoadmapReviews,
   Textarea,
 } from "@/components";
 import { toApiError } from "@/lib/axios";
@@ -130,6 +132,15 @@ export default function RoadmapDetailPage() {
               setDialog("approve");
             }}
           />
+          {/* [7] Đánh giá hai chiều (S10-06), chỉ hiện khi Active hoặc Ended */}
+          <RoadmapReviews
+            roadmapId={data.id}
+            applicationId={data.applicationId}
+            status={data.status}
+            counterpartLabel="gia sư"
+            reportPath="/parent/reports/new"
+            onSuccess={(message) => setNotice({ role: "status", message })}
+          />
           <div
             className="flex flex-wrap gap-2"
             role="group"
@@ -208,6 +219,11 @@ function RoadmapHeader({ data }: { data: RoadmapDetail }) {
         · {formatMoney(data.feePerSession)}/buổi · Bắt đầu{" "}
         {date(data.startDate)}
       </p>
+      <ReputationLine
+        className="mt-1"
+        label="Uy tín gia sư"
+        reputation={data.relation.counterpart.reputation}
+      />
     </header>
   );
 }

@@ -10,6 +10,8 @@ export * from "./Icons";
 export * from "./ApiErrorAlert";
 export * from "./NoticeBanner";
 export * from "./OverflowMenu";
+export * from "./ReputationLine";
+export * from "./RoadmapReviews";
 export { default as DashboardLayout } from "./DashboardLayout";
 export { default as RoleGuard } from "./RoleGuard";
 export { default as UnderConstruction } from "./UnderConstruction";
