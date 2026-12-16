@@ -12,12 +12,12 @@ import {
   Input,
   LoadingSpinner,
   Modal,
+  ReputationLine,
   Select,
   Textarea,
 } from "@/components";
 import { toApiError } from "@/lib/axios";
 import { formatVietnamDateTime } from "@/lib/datetime";
-import { formatScore } from "@/lib/format";
 import {
   SANCTION_TYPE_LABELS as sanctions,
   type SanctionType,
@@ -157,19 +157,7 @@ export function ReportDetailModal({
                 {party.email} · {party.phone || "—"}
               </p>
             ))}
-            {item.reportedUser.reputation && (
-              <p className="text-sm text-on-surface-variant">
-                <strong>Uy tín:</strong>{" "}
-                {item.reportedUser.reputation.score === null
-                  ? "Chưa có"
-                  : formatScore(item.reportedUser.reputation.score) + "/100"}
-                {" · "}
-                {item.reportedUser.reputation.reviewCount === 0
-                  ? "chưa có đánh giá"
-                  : "★ " + formatScore(item.reportedUser.reputation.averageStars)
-                    + " (" + item.reportedUser.reputation.reviewCount + " đánh giá)"}
-              </p>
-            )}
+            <ReputationLine label="Uy tín" reputation={item.reportedUser.reputation} />
             <p>
               <strong>Phiếu ứng tuyển:</strong> {item.application.subjectName} ·{" "}
               {item.application.requestTitle || "—"} · {TUTOR_APPLICATION_STATUS_LABELS[item.application.status] ?? "Không xác định"}
