@@ -1,14 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Button, EmptyState, ErrorAlert, LoadingSpinner, Pagination } from "@/components";
 import {
   AssessmentTable,
+  Button,
+  EmptyState,
+  ErrorAlert,
+  LoadingSpinner,
+  Pagination,
   ReportCard,
   ScheduleStatusBand,
   ScoreChart,
   SummaryRow,
-} from "@/components/progress/ProgressReadout";
+} from "@/components";
 import { toApiError } from "@/lib/axios";
 import type { RoadmapDetail } from "@/types/learning-roadmap";
 import type { AssessmentItem } from "@/types/progress";
