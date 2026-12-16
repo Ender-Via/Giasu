@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { unwrap } from "@/lib/api-response";
 import { apiClient } from "@/lib/axios";
 import type { ApiResponse } from "@/types/auth";
+import type { ReviewResponse } from "@/types/review";
 import type {
-  FlagReview,
   ReputationFlagItem,
   ReputationFlagPage,
   ReputationFlagStatus,
@@ -29,8 +29,8 @@ export function useReputationFlags(status: ReputationFlagStatus, page: number, p
 export function useFlagReviews(id: string, page: number) {
   return useQuery({
     queryKey: [FLAGS, id, "reviews", page],
-    queryFn: ({ signal }) => unwrap(apiClient.get<ApiResponse<ReputationFlagPage<FlagReview>>>(
-      FLAG_API + "/" + id + "/reviews",
+    queryFn: ({ signal }) => unwrap(apiClient.get<ApiResponse<ReputationFlagPage<ReviewResponse>>>(
+      `${FLAG_API}/${id}/reviews`,
       { params: { page, pageSize: FLAG_REVIEW_PAGE_SIZE }, signal },
     )),
     placeholderData: (previous, query) => query?.queryKey[1] === id ? previous : undefined,
@@ -42,7 +42,7 @@ export function useHandleReputationFlag(id: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (note: string) => unwrap(apiClient.post<ApiResponse<ReputationFlagItem>>(
-      FLAG_API + "/" + id + "/handle",
+      `${FLAG_API}/${id}/handle`,
       { note },
     )),
     onSettled: async () => {
