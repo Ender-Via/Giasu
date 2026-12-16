@@ -60,7 +60,7 @@ export function ReputationFlagsScreen({
 
   return (
     <section className="space-y-4" aria-label="Danh sách cờ cảnh báo uy tín">
-      <p role="note" className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+      <p role="note" className="rounded-2xl border border-slate-200 bg-surface-container-low p-4 text-sm text-secondary">
         Cờ cảnh báo không tự khóa tài khoản. Muốn áp chế tài, hãy kết luận qua báo cáo vi phạm.
       </p>
       {notice && <NoticeBanner {...notice} onClose={() => setNotice(null)} />}
@@ -77,7 +77,7 @@ export function ReputationFlagsScreen({
               setPage(1);
             }}
           >
-            {label}{value === "Open" && openCount !== undefined ? " (" + openCount + ")" : ""}
+            {label}{value === "Open" && openCount !== undefined ? ` (${openCount})` : ""}
           </Button>
         ))}
         <Button
@@ -211,7 +211,7 @@ function FlagOpenButton({ item, onOpen }: { item: ReputationFlagItem; onOpen: Fl
       type="button"
       variant="outline"
       className="min-h-11"
-      aria-label={"Xem cờ của " + item.tutor.fullName}
+      aria-label={`Xem cờ của ${item.tutor.fullName}`}
       onClick={() => onOpen(item)}
     >
       Xem
@@ -222,7 +222,7 @@ function FlagOpenButton({ item, onOpen }: { item: ReputationFlagItem; onOpen: Fl
 function FlagReputation({ tutor }: { tutor: ReputationFlagItem["tutor"] }) {
   return (
     <p>
-      Uy tín {tutor.reputationScore === null ? "Chưa có" : formatScore(tutor.reputationScore) + "/100"}
+      Uy tín {tutor.reputationScore === null ? "Chưa có" : `${formatScore(tutor.reputationScore)}/100`}
       {" · "}{tutor.oneStarCount}/{tutor.reviewCount} 1 sao
     </p>
   );
