@@ -1,7 +1,7 @@
-import type { ReputationSummary } from "./reputation-flag";
 // Kiểu phản chiếu DTO báo cáo vi phạm của backend và bảng nhãn tiếng Việt (FR-30, BR-20;
 // business-rules.md §2.8, design-system.md §3.2).
 import type { BadgeTone } from "@/components";
+import type { ReputationSummary } from "@/types/review";
 import type { ApplicationDetail, TutorApplicationStatus } from "./tutor-application";
 
 export type ViolationCategory = "Fraud" | "NoShow" | "Harassment" | "Payment" | "Other";
