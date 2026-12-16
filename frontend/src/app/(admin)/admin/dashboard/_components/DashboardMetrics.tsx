@@ -7,7 +7,7 @@ import { SANCTION_TYPE_LABELS } from "@/types/violation-report";
 const QUEUE_ITEMS: ReadonlyArray<{
   key: keyof AdminDashboard["queue"];
   label: string;
-  href?: string;
+  href: string;
 }> = [
   { key: "pendingProfiles", label: "Hồ sơ chờ duyệt", href: "/admin/tutor-profiles" },
   { key: "pendingRequests", label: "Tin chờ duyệt", href: "/admin/jobs" },
@@ -52,15 +52,13 @@ export function DashboardMetrics({ data }: { data: AdminDashboard }) {
               >
                 {formatCount(queue[key])}
               </p>
-              {href && (
-                <Link
-                  href={href}
-                  className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
-                  aria-label={`Xem ${label.toLocaleLowerCase("vi-VN")}`}
-                >
-                  Xem <span aria-hidden="true" className="ml-1">→</span>
-                </Link>
-              )}
+              <Link
+                href={href}
+                className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline"
+                aria-label={`Xem ${label.toLocaleLowerCase("vi-VN")}`}
+              >
+                Xem <span aria-hidden="true" className="ml-1">→</span>
+              </Link>
             </li>
           ))}
         </ul>
@@ -107,8 +105,8 @@ export function DashboardMetrics({ data }: { data: AdminDashboard }) {
         <MetricPanel id="dashboard-roadmaps" title="Lộ trình học">
           <Metrics rows={[
             ["Đang học (hiện tại)", roadmaps.activeNow],
-            ["Đúng tiến độ", roadmaps.onTrack],
-            ["Lệch tiến độ", roadmaps.behind],
+            ["Đúng tiến độ (hiện tại)", roadmaps.onTrack],
+            ["Lệch tiến độ (hiện tại)", roadmaps.behind],
             ["Bắt đầu trong khoảng", roadmaps.startedInRange],
             ["Kết thúc trong khoảng", roadmaps.endedInRange],
           ]} />
