@@ -37,7 +37,7 @@ from app.schemas.reviews import CreateReviewRequest
 from app.services.audit_logs import AuditLogService
 from app.services.errors import ConflictError
 from app.services.notifications import NotificationService
-from app.services.reputation import REPUTATION_JOB_NAME, ReputationService
+from app.services.reputation import REPUTATION_JOB_NAME, ReputationService, compute_reputation_score
 from app.services.reputation_flags import ReputationFlagService
 from app.services.reviews import ReviewService
 from app.worker.jobs import (
@@ -400,6 +400,7 @@ async def test_ac_review_03_du_lieu_sai_va_pham_vi(  # AC-REVIEW-03, BR-SCOPE-02
 
     for invalid_payload in (
         {"stars": 0},
+        {"stars": 6},
         {"stars": 4.5},
         {"stars": 5, "comment": "A" * 1001},
     ):
@@ -494,6 +495,66 @@ async def test_ac_review_04_phan_hoi_dung_mot_lan(  # AC-REVIEW-04, FR-27, CC-05
     del_res = await client.delete(f"{REVIEWS}/{review_id}", headers=parent.headers)
     assert put_res.status_code in (404, 405)
     assert del_res.status_code in (404, 405)
+
+
+async def test_d29_nhan_xet_va_phan_hoi_dung_gioi_han(  # AC-REVIEW-03, AC-REVIEW-04, D29
+    client, db_session, tutor, profile_factory, requests_factory
+) -> None:
+    roadmap, parent, _ = _seed_roadmap(
+        db_session,
+        tutor=tutor,
+        profile_factory=profile_factory,
+        requests_factory=requests_factory,
+        completed_sessions=1,
+    )
+    comment = "ắ" * 1000
+    review = await client.post(
+        f"{ROADMAPS}/{roadmap.id}/reviews",
+        headers=parent.headers,
+        json={"stars": 1, "comment": f" {comment} "},
+    )
+    assert review.status_code == 201, review.text
+    review_data = review.json()["data"]
+    assert review_data["stars"] == 1
+    assert review_data["comment"] == comment
+    review_id = UUID(review_data["id"])
+
+    reply_url = f"{REVIEWS}/{review_id}/reply"
+    oversized = await client.post(reply_url, headers=tutor.headers, json={"reply": "ế" * 1001})
+    assert oversized.status_code == 400, oversized.text
+    assert oversized.json()["errors"] == ["Phản hồi (reply) phải từ 1 đến 1000 ký tự."]
+    db_session.expire_all()
+    stored = db_session.get(Review, review_id)
+    assert stored is not None
+    assert stored.reply is None
+    assert stored.replied_at is None
+
+    reply = "ế" * 1000
+    saved = await client.post(reply_url, headers=tutor.headers, json={"reply": f" {reply} "})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["data"]["reply"] == reply
+    db_session.refresh(stored)
+    assert stored.comment == comment
+    assert stored.reply == reply
+    assert stored.replied_at is not None
+
+
+@pytest.mark.parametrize(
+    ("resolved_violations", "expected_score"),
+    [(4, Decimal("74.00")), (5, Decimal("70.00")), (6, Decimal("70.00"))],
+)
+def test_d30_diem_uy_tin_gioi_han_tru_diem_o_nam_vi_pham(  # FR-28, D30
+    resolved_violations: int, expected_score: Decimal
+) -> None:
+    # AC-REVIEW-05/06 kiểm tra ở tầng service rằng chỉ vi phạm đã xử lý được tính.
+    score = compute_reputation_score(
+        average_stars=Decimal("4.00"),
+        review_count=1,
+        completed_sessions=1,
+        cancelled_sessions=0,
+        resolved_violations=resolved_violations,
+    )
+    assert score == expected_score
 
 
 async def test_ac_review_05_cong_thuc_diem_uy_tin(  # AC-REVIEW-05, FR-28, D30
@@ -726,8 +787,8 @@ async def test_ac_review_06_tinh_lai_khi_vi_pham_va_tac_vu_dem(  # AC-REVIEW-06,
 async def test_ac_review_07_gan_co_tu_dong(  # AC-REVIEW-07, FR-29, FR-30, D31
     client, db_session, tutor, admin, profile_factory, requests_factory, make_account
 ) -> None:
-    # G có 4 đánh giá (2 cái 1 sao), chưa có cờ.
-    for idx, stars in enumerate((1, 1, 5, 4), start=1):
+    # D31: 2/4 đánh giá là 1 sao vẫn chưa đủ số lượt đánh giá để gắn cờ.
+    for idx, stars in enumerate((1, 1, 5), start=1):
         r, p, _ = _seed_roadmap(
             db_session,
             tutor=tutor,
@@ -746,6 +807,13 @@ async def test_ac_review_07_gan_co_tu_dong(  # AC-REVIEW-07, FR-29, FR-30, D31
                 created_at=NOW - timedelta(days=idx),
             )
         )
+    r4, p4, _ = _seed_roadmap(
+        db_session,
+        tutor=tutor,
+        profile_factory=profile_factory,
+        requests_factory=requests_factory,
+        completed_sessions=1,
+    )
     r5, p5, app5 = _seed_roadmap(
         db_session,
         tutor=tutor,
@@ -813,6 +881,15 @@ async def test_ac_review_07_gan_co_tu_dong(  # AC-REVIEW-07, FR-29, FR-30, D31
         completed_sessions=1,
     )
     db_session.commit()
+
+    fourth_review = await client.post(
+        f"{ROADMAPS}/{r4.id}/reviews", headers=p4.headers, json={"stars": 4}
+    )
+    assert fourth_review.status_code == 201, fourth_review.text
+    assert (
+        db_session.scalar(select(ReputationFlag).where(ReputationFlag.tutor_id == tutor.user_id))
+        is None
+    )
 
     # (a) G nhận đánh giá thứ 5 là 5 sao (2/5 = 40% > 30%) -> tạo cờ LowRating + báo Admin.
     assert (
