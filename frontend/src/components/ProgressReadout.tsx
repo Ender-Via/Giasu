@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Badge, Button, Icons } from "@/components";
 import { formatVietnamDateTime, formatVietnamShortDate } from "@/lib/datetime";
 import { formatPercent, formatScore } from "@/lib/format";
 import type {
@@ -8,6 +7,9 @@ import type {
   ProgressReportItem,
   ScheduleStatus,
 } from "@/types/progress";
+import { Badge } from "./Badge";
+import { Button } from "./Button";
+import { Icons } from "./Icons";
 
 export function ScheduleStatusBand({
   status,
@@ -116,6 +118,35 @@ export function ScoreChart({ items }: { items: AssessmentItem[] }) {
         </ol>
       </div>
     </figure>
+  );
+}
+
+
+export function AssessmentCards({ items }: { items: AssessmentItem[] }) {
+  return (
+    <ul className="space-y-3 xl:hidden" aria-label="Danh sách bài kiểm tra">
+      {items.map((item) => (
+        <li key={item.id} className="space-y-2 rounded-2xl border border-slate-200 p-4">
+          <div>
+            <p className="break-words font-semibold">{item.title}</p>
+            <time className="text-sm text-on-surface-variant" dateTime={item.testDate}>
+              {formatVietnamShortDate(item.testDate)}
+            </time>
+          </div>
+          <dl className="grid grid-cols-2 gap-2 text-sm">
+            <div>
+              <dt className="text-on-surface-variant">Điểm</dt>
+              <dd className="font-semibold">{formatScore(item.score)}</dd>
+            </div>
+            <div>
+              <dt className="text-on-surface-variant">Mục tiêu</dt>
+              <dd className="font-semibold">{formatScore(item.targetScore)}</dd>
+            </div>
+          </dl>
+          {item.note && <p className="whitespace-pre-wrap break-words text-sm">{item.note}</p>}
+        </li>
+      ))}
+    </ul>
   );
 }
 
