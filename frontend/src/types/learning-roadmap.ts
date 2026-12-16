@@ -2,6 +2,7 @@
 // business-rules.md §2.5, ui-screens.md §4.4). Dùng chung cho Gia sư và Phụ huynh.
 import type { BadgeTone } from "@/components";
 import type { EducationLevel, TeachingMode } from "./catalog";
+import type { ReputationSummary } from "./review";
 
 export type RoadmapStatus = "Draft" | "PendingParent" | "Active" | "Ended";
 
@@ -105,7 +106,7 @@ export interface RoadmapRelation {
   requirements: string;
   studentName: string;
   studentGradeLevel: number;
-  counterpart: { fullName: string; phone: string };
+  counterpart: { fullName: string; phone: string; reputation: ReputationSummary };
 }
 
 // GET /api/learning-roadmaps/{id}
