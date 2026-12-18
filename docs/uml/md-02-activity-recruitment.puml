@@ -1,0 +1,66 @@
+@startuml md-02-activity-recruitment
+' MD-02 — Quy trình tuyển chọn gia sư và dạy thử (UC-14, UC-03, UC-04, UC-05, UC-15)
+' Trạng thái theo business-rules.md §2.3 (tin) và §2.4 (phiếu).
+
+|Phụ huynh|
+start
+:Tạo hồ sơ học sinh (D24);
+:Đăng tin tìm gia sư;
+|Hệ thống|
+:Lưu tin trạng thái **PendingReview**;
+|Admin|
+if (Tin hợp lệ?) then (có)
+  :Duyệt tin;
+  |Hệ thống|
+  :Tin chuyển **Recruiting**, hiện trong tìm kiếm;
+else (không)
+  |Admin|
+  :Từ chối kèm lý do;
+  |Phụ huynh|
+  :Sửa tin và gửi lại;
+  stop
+endif
+
+|Gia sư|
+:Tìm và lọc tin, xem điểm phù hợp (D25);
+:Gửi phiếu ứng tuyển;
+|Hệ thống|
+if (Hồ sơ đã duyệt, dưới 5 phiếu đang chờ\nvà chưa có phiếu mở cho tin này?) then (đạt)
+  :Lưu phiếu **Pending**, báo phụ huynh;
+else (không đạt)
+  :Báo lỗi cho gia sư;
+  stop
+endif
+
+|Phụ huynh|
+:Mở chi tiết phiếu;
+|Hệ thống|
+:Phiếu chuyển **Viewed**, cho phép mở chat;
+|Phụ huynh|
+:Trao đổi với gia sư qua chat (FR-14);
+if (Có mời dạy thử?) then (mời)
+  :Chọn lịch và mời dạy thử;
+  |Hệ thống|
+  :Phiếu chuyển **TrialInvited**, báo gia sư;
+  |Gia sư|
+  :Dạy thử;
+  |Phụ huynh|
+  if (Nhận gia sư?) then (nhận)
+    |Hệ thống|
+    :Trong một giao dịch: phiếu **Hired**, tin **Hired**;
+    :Phiếu mở khác: Pending/Viewed → **Rejected**,\nTrialInvited → **NotHired** (FR-13);
+    :Báo các gia sư liên quan;
+    |Gia sư|
+    :Tạo lộ trình học (UC-06);
+    stop
+  else (không nhận)
+    |Hệ thống|
+    :Phiếu chuyển **NotHired**, tin vẫn **Recruiting**;
+    stop
+  endif
+else (từ chối)
+  |Hệ thống|
+  :Phiếu chuyển **Rejected**, báo gia sư;
+  stop
+endif
+@enduml

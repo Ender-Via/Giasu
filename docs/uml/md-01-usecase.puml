@@ -1,0 +1,92 @@
+@startuml md-01-usecase
+' MD-01 — Sơ đồ ca sử dụng toàn hệ thống (UC-01..UC-19, FR-01..FR-36)
+' Actor tách theo vai trò (business/user-roles.md). Mọi ca, trừ đăng ký, cần đăng nhập (UC-01).
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Gia sư" as Tutor
+actor "Phụ huynh" as Parent
+actor "Admin" as Admin
+actor "Hệ thống\n(tác vụ định kỳ)" as Worker <<system>>
+
+rectangle "Nền tảng tìm việc gia sư" {
+  usecase "UC-01 Đăng nhập và phân quyền" as UC01
+  usecase "UC-02 Quản lý Hồ sơ gia sư" as UC02
+  usecase "UC-03 Tìm kiếm và gợi ý\nTin tìm gia sư" as UC03
+  usecase "UC-04 Ứng tuyển và rút phiếu" as UC04
+  usecase "UC-05 Chat và thương lượng" as UC05
+  usecase "UC-06 Thiết lập Lộ trình học" as UC06
+  usecase "UC-07 Ghi nhận và xác nhận\nBuổi học" as UC07
+  usecase "UC-08 Theo dõi tiến bộ và\nBáo cáo tiến độ" as UC08
+  usecase "UC-09 Đánh giá và tính\nĐiểm uy tín" as UC09
+  usecase "UC-10 Báo cáo vi phạm và\nxử lý tài khoản" as UC10
+  usecase "UC-11 Quản lý thông báo" as UC11
+  usecase "UC-12 Lưu Tin tìm gia sư" as UC12
+  usecase "UC-13 Thiết lập trạng thái\nnhận dạy" as UC13
+  usecase "UC-14 Đăng và kiểm duyệt\nTin tìm gia sư" as UC14
+  usecase "UC-15 Tuyển chọn và nhận Gia sư" as UC15
+  usecase "UC-16 Tính và thanh toán học phí" as UC16
+  usecase "UC-17 Gia hạn hoặc điều chỉnh tin" as UC17
+  usecase "UC-18 Xác thực sinh viên" as UC18
+  usecase "UC-19 Xem thống kê quản trị" as UC19
+}
+
+Tutor --> UC01
+Tutor --> UC02
+Tutor --> UC03
+Tutor --> UC04
+Tutor --> UC05
+Tutor --> UC06
+Tutor --> UC07
+Tutor --> UC08
+Tutor --> UC09
+Tutor --> UC10
+Tutor --> UC11
+Tutor --> UC12
+Tutor --> UC13
+Tutor --> UC16
+Tutor --> UC18
+
+UC01 <-- Parent
+UC05 <-- Parent
+UC06 <-- Parent
+UC07 <-- Parent
+UC08 <-- Parent
+UC09 <-- Parent
+UC10 <-- Parent
+UC11 <-- Parent
+UC14 <-- Parent
+UC15 <-- Parent
+UC16 <-- Parent
+UC17 <-- Parent
+
+UC01 <-- Admin
+UC02 <-- Admin
+UC10 <-- Admin
+UC11 <-- Admin
+UC14 <-- Admin
+UC18 <-- Admin
+UC19 <-- Admin
+
+UC07 <-- Worker
+UC08 <-- Worker
+UC09 <-- Worker
+UC16 <-- Worker
+UC17 <-- Worker
+
+UC03 <.. UC12 : <<extend>>
+UC04 ..> UC03 : <<include>>
+UC15 ..> UC05 : <<include>>
+UC06 ..> UC15 : <<include>>
+UC07 ..> UC06 : <<include>>
+
+note bottom of UC04
+  Chỉ ứng tuyển khi hồ sơ đã duyệt,
+  tối đa 5 phiếu đang chờ (D21, BR-08).
+end note
+note bottom of UC18
+  Gia sư gửi minh chứng, Admin duyệt.
+  Không bắt buộc để ứng tuyển (D36).
+end note
+@enduml
