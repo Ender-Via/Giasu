@@ -13,12 +13,13 @@ export function ReputationLine({
   className = "",
 }: {
   label: string;
-  reputation: ReputationSummary;
+  reputation: ReputationSummary | Pick<ReputationSummary, "score">;
   className?: string;
 }) {
   const [showHelp, setShowHelp] = useState(false);
   const helpId = useId();
-  const { score, averageStars, reviewCount } = reputation;
+  const { score } = reputation;
+  const reviewStats = "averageStars" in reputation ? reputation : null;
 
   return (
     <div className={`text-sm text-on-surface-variant ${className}`}>
@@ -28,16 +29,16 @@ export function ReputationLine({
           <span className="font-semibold text-on-surface">
             {score === null ? "Chưa có" : `${formatScore(score)}/100`}
           </span>
-          {reviewCount > 0 && averageStars !== null ? (
+          {reviewStats && (reviewStats.reviewCount > 0 && reviewStats.averageStars !== null ? (
             <>
               {" · "}
               <span aria-hidden="true" className="text-amber-600">★</span>{" "}
               <span className="sr-only">trung bình </span>
-              {formatScore(averageStars)} ({reviewCount} đánh giá)
+              {formatScore(reviewStats.averageStars)} ({reviewStats.reviewCount} đánh giá)
             </>
           ) : (
             " · chưa có đánh giá"
-          )}
+          ))}
         </span>
         <button
           type="button"

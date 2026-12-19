@@ -1,5 +1,8 @@
 "use client";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ReputationFlagsScreen } from "./_components/ReputationFlagsScreen";
+import { useReputationFlags } from "./_lib/reputation-flags-api";
 import {
   Badge,
   Button,
@@ -51,6 +54,61 @@ function Label({ item }: { item: AdminReportItem }) {
   );
 }
 export default function ViolationsPage() {
+  return (
+    <Suspense fallback={<LoadingSpinner />}>
+      <ViolationsContent />
+    </Suspense>
+  );
+}
+
+function ViolationsContent() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const view = search.get("view") === "flags" ? "flags" : "reports";
+  const flagCount = useReputationFlags("Open", 1, 1);
+  const openCount = flagCount.data?.totalCount;
+
+  function selectView(nextView: "reports" | "flags") {
+    const params = new URLSearchParams(search.toString());
+    params.set("view", nextView);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }
+
+  return (
+    <div className="space-y-5 py-8">
+      <h1 className="text-2xl font-bold">Báo cáo vi phạm</h1>
+      <div role="group" aria-label="Nhóm quản trị vi phạm" className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          className="min-h-11"
+          variant={view === "reports" ? "primary" : "outline"}
+          aria-pressed={view === "reports"}
+          onClick={() => selectView("reports")}
+        >
+          Báo cáo vi phạm
+        </Button>
+        <Button
+          type="button"
+          className="min-h-11"
+          variant={view === "flags" ? "primary" : "outline"}
+          aria-pressed={view === "flags"}
+          onClick={() => selectView("flags")}
+        >
+          Cờ cảnh báo uy tín {openCount ? `(${openCount})` : ""}
+        </Button>
+      </div>
+      {view === "flags" ? (
+        <ReputationFlagsScreen
+          openCount={openCount}
+          refreshCount={() => void flagCount.refetch()}
+        />
+      ) : <ViolationReports />}
+    </div>
+  );
+}
+
+function ViolationReports() {
   const [status, setStatus] = useState<ViolationReportStatus>("Submitted");
   const [category, setCategory] = useState<ViolationCategory | "">("");
   const [page, setPage] = useState(1);
@@ -59,8 +117,7 @@ export default function ViolationsPage() {
   const query = useAdminReports(status, category, page);
   const data = query.data;
   return (
-    <div className="space-y-5 py-8">
-      <h1 className="text-2xl font-bold">Báo cáo vi phạm</h1>
+    <div className="space-y-5">
       <p className="rounded-xl bg-amber-100 p-4 text-amber-800">
         Bậc chế tài D23: Lần 1 ghi nhận · Lần 2 cảnh cáo · Từ lần 3 khóa tính
         năng 30–90 ngày · Vi phạm nghiêm trọng có thể khóa vĩnh viễn.

@@ -12,6 +12,7 @@ import {
   Input,
   LoadingSpinner,
   Modal,
+  ReputationLine,
   Select,
   Textarea,
 } from "@/components";
@@ -156,6 +157,7 @@ export function ReportDetailModal({
                 {party.email} · {party.phone || "—"}
               </p>
             ))}
+            <ReputationLine label="Uy tín" reputation={item.reportedUser.reputation} />
             <p>
               <strong>Phiếu ứng tuyển:</strong> {item.application.subjectName} ·{" "}
               {item.application.requestTitle || "—"} · {TUTOR_APPLICATION_STATUS_LABELS[item.application.status] ?? "Không xác định"}
