@@ -41,8 +41,8 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:5015}
-        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
-        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:?Thiếu NEXT_PUBLIC_SUPABASE_URL (hãy truyền --env-file frontend/.env.local)}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:?Thiếu NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (hãy truyền --env-file frontend/.env.local)}
     container_name: giasu-frontend
     ports:
       - "3000:3000"

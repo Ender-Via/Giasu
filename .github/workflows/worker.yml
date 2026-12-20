@@ -21,18 +21,24 @@ jobs:
       run:
         working-directory: backend
     steps:
+      - uses: actions/checkout@v4
+
       - name: Kiểm tra biến môi trường bí mật
+        working-directory: .
         shell: bash
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: |
           if [ -z "$DATABASE_URL" ] || [ -z "$SUPABASE_URL" ]; then
             echo "::error::Thiếu GitHub Secrets DATABASE_URL hoặc SUPABASE_URL. Vui lòng cấu hình trong Settings -> Secrets and variables -> Actions."
             exit 1
           fi
+          if [ -z "$SUPABASE_SECRET_KEY" ]; then
+            echo "::warning::Chưa cấu hình GitHub Secret SUPABASE_SECRET_KEY; các job cần gọi Supabase Storage/Auth sẽ không dùng được."
+          fi
 
-      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
