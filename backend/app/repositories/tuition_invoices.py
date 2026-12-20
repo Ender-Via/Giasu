@@ -30,12 +30,18 @@ class TuitionInvoiceRepository:
         if query.roadmapId is not None:
             filters.append(TuitionInvoice.roadmap_id == query.roadmapId)
 
-        total = self.db.scalar(
-            select(func.count())
-            .select_from(TuitionInvoice)
-            .join(LearningRoadmap, TuitionInvoice.roadmap_id == LearningRoadmap.id)
-            .where(*filters)
+        total = int(
+            self.db.scalar(
+                select(func.count())
+                .select_from(TuitionInvoice)
+                .join(LearningRoadmap, TuitionInvoice.roadmap_id == LearningRoadmap.id)
+                .where(*filters)
+            )
+            or 0
         )
+        offset = (query.page - 1) * query.pageSize
+        if total == 0 or offset >= total:
+            return [], total
         statement = (
             select(TuitionInvoice)
             .join(LearningRoadmap, TuitionInvoice.roadmap_id == LearningRoadmap.id)
@@ -46,11 +52,11 @@ class TuitionInvoiceRepository:
                 TuitionInvoice.created_at.desc(),
                 TuitionInvoice.id.desc(),
             )
-            .offset((query.page - 1) * query.pageSize)
+            .offset(offset)
             .limit(query.pageSize)
             .execution_options(populate_existing=True)
         )
-        return list(self.db.scalars(statement)), total or 0
+        return list(self.db.scalars(statement)), total
 
     def get_for_participant(
         self, invoice_id: UUID, user_id: UUID, *, is_tutor: bool

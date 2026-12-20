@@ -134,7 +134,9 @@ class ProgressReportService:
             page=query.page,
             page_size=query.pageSize,
         )
-        plan_items = self.repository.list_plan_items(roadmap.id)
+        plan_items = (
+            self.repository.list_plan_items(roadmap.id) if roadmap.status == "Active" else ()
+        )
         today_vn = utc_now().astimezone(VIETNAM_TIMEZONE).date()
         schedule_status = compute_schedule_status(roadmap, plan_items, today_vn)
         return ProgressReportPageResponse(
@@ -208,6 +210,19 @@ class ProgressReportService:
             if not roadmaps:
                 break
 
+            roadmap_ids = [roadmap.id for roadmap in roadmaps]
+            plan_items_by_roadmap = self.repository.list_plan_items_by_roadmaps(roadmap_ids)
+            session_counts = self.repository.count_completed_sessions_by_roadmaps(
+                roadmap_ids,
+                period_start=period_start,
+                period_end=period_end,
+            )
+            scores_by_roadmap = self.repository.list_assessment_scores_by_roadmaps(
+                roadmap_ids,
+                period_start=period_start,
+                period_end=period_end,
+            )
+
             payloads: list[NotificationPayload] = []
             batch_created = 0
             for roadmap in roadmaps:
@@ -219,6 +234,9 @@ class ProgressReportService:
                     is_auto=True,
                     now=now,
                     today_vn=today_vn,
+                    plan_items=plan_items_by_roadmap.get(roadmap.id, ()),
+                    sessions_completed=session_counts.get(roadmap.id, 0),
+                    scores=scores_by_roadmap.get(roadmap.id, ()),
                 )
                 if not self.repository.try_insert_auto_report(report):
                     continue
@@ -339,27 +357,40 @@ class ProgressReportService:
         is_auto: bool,
         now: datetime,
         today_vn: date,
+        plan_items: Sequence[RoadmapPlanItem] | None = None,
+        sessions_completed: int | None = None,
+        scores: Sequence[Decimal] | None = None,
     ) -> ProgressReport:
-        plan_items = self.repository.list_plan_items(roadmap.id)
-        sessions_completed = self.repository.count_completed_sessions(
-            roadmap.id,
-            period_start=period_start,
-            period_end=period_end,
+        resolved_plan_items = (
+            self.repository.list_plan_items(roadmap.id) if plan_items is None else plan_items
         )
-        scores = self.repository.list_assessment_scores(
-            roadmap.id,
-            period_start=period_start,
-            period_end=period_end,
+        resolved_sessions = (
+            self.repository.count_completed_sessions(
+                roadmap.id,
+                period_start=period_start,
+                period_end=period_end,
+            )
+            if sessions_completed is None
+            else sessions_completed
         )
-        schedule_status = compute_schedule_status(roadmap, plan_items, today_vn)
+        resolved_scores = (
+            self.repository.list_assessment_scores(
+                roadmap.id,
+                period_start=period_start,
+                period_end=period_end,
+            )
+            if scores is None
+            else scores
+        )
+        schedule_status = compute_schedule_status(roadmap, resolved_plan_items, today_vn)
         return ProgressReport(
             id=uuid4(),
             roadmap_id=roadmap.id,
             period_start=period_start,
             period_end=period_end,
-            sessions_completed=sessions_completed,
-            plan_completion_percent=_calculate_plan_completion(plan_items),
-            average_score=_calculate_average_score(scores),
+            sessions_completed=resolved_sessions,
+            plan_completion_percent=_calculate_plan_completion(resolved_plan_items),
+            average_score=_calculate_average_score(resolved_scores),
             is_behind_schedule=schedule_status.isBehindSchedule,
             tutor_comment=tutor_comment,
             is_auto=is_auto,

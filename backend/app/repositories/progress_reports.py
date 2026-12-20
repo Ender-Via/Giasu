@@ -1,3 +1,5 @@
+from collections import defaultdict
+from collections.abc import Sequence
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID
@@ -42,7 +44,7 @@ class ProgressReportRepository:
     def list_reports(
         self, roadmap_id: UUID, *, page: int, page_size: int
     ) -> tuple[list[ProgressReport], int]:
-        total = (
+        total = int(
             self.db.scalar(
                 select(func.count(ProgressReport.id)).where(
                     ProgressReport.roadmap_id == roadmap_id
@@ -50,6 +52,9 @@ class ProgressReportRepository:
             )
             or 0
         )
+        offset = (page - 1) * page_size
+        if total == 0 or offset >= total:
+            return [], total
         statement = (
             select(ProgressReport)
             .where(ProgressReport.roadmap_id == roadmap_id)
@@ -58,7 +63,7 @@ class ProgressReportRepository:
                 ProgressReport.generated_at.desc(),
                 ProgressReport.id.desc(),
             )
-            .offset((page - 1) * page_size)
+            .offset(offset)
             .limit(page_size)
         )
         return list(self.db.scalars(statement)), total
@@ -71,15 +76,25 @@ class ProgressReportRepository:
         )
         return list(self.db.scalars(statement))
 
+    def list_plan_items_by_roadmaps(
+        self, roadmap_ids: Sequence[UUID]
+    ) -> dict[UUID, list[RoadmapPlanItem]]:
+        if not roadmap_ids:
+            return {}
+        statement = (
+            select(RoadmapPlanItem)
+            .where(RoadmapPlanItem.roadmap_id.in_(roadmap_ids))
+            .order_by(RoadmapPlanItem.roadmap_id.asc(), RoadmapPlanItem.week_number.asc())
+        )
+        grouped: dict[UUID, list[RoadmapPlanItem]] = defaultdict(list)
+        for item in self.db.scalars(statement):
+            grouped[item.roadmap_id].append(item)
+        return dict(grouped)
+
     def count_completed_sessions(
         self, roadmap_id: UUID, *, period_start: date, period_end: date
     ) -> int:
-        start_utc = datetime.combine(period_start, time.min, tzinfo=VIETNAM_TIMEZONE).astimezone(
-            timezone.utc
-        )
-        end_exclusive_utc = datetime.combine(
-            period_end + timedelta(days=1), time.min, tzinfo=VIETNAM_TIMEZONE
-        ).astimezone(timezone.utc)
+        start_utc, end_exclusive_utc = self._period_utc_bounds(period_start, period_end)
         statement = select(func.count(ClassSession.id)).where(
             ClassSession.roadmap_id == roadmap_id,
             ClassSession.status == "Completed",
@@ -87,6 +102,24 @@ class ProgressReportRepository:
             ClassSession.scheduled_start_at < end_exclusive_utc,
         )
         return self.db.scalar(statement) or 0
+
+    def count_completed_sessions_by_roadmaps(
+        self, roadmap_ids: Sequence[UUID], *, period_start: date, period_end: date
+    ) -> dict[UUID, int]:
+        if not roadmap_ids:
+            return {}
+        start_utc, end_exclusive_utc = self._period_utc_bounds(period_start, period_end)
+        rows = self.db.execute(
+            select(ClassSession.roadmap_id, func.count(ClassSession.id))
+            .where(
+                ClassSession.roadmap_id.in_(roadmap_ids),
+                ClassSession.status == "Completed",
+                ClassSession.scheduled_start_at >= start_utc,
+                ClassSession.scheduled_start_at < end_exclusive_utc,
+            )
+            .group_by(ClassSession.roadmap_id)
+        ).all()
+        return {roadmap_id: int(count or 0) for roadmap_id, count in rows}
 
     def list_assessment_scores(
         self, roadmap_id: UUID, *, period_start: date, period_end: date
@@ -97,6 +130,33 @@ class ProgressReportRepository:
             Assessment.test_date <= period_end,
         )
         return list(self.db.scalars(statement))
+
+    def list_assessment_scores_by_roadmaps(
+        self, roadmap_ids: Sequence[UUID], *, period_start: date, period_end: date
+    ) -> dict[UUID, list[Decimal]]:
+        if not roadmap_ids:
+            return {}
+        rows = self.db.execute(
+            select(Assessment.roadmap_id, Assessment.score).where(
+                Assessment.roadmap_id.in_(roadmap_ids),
+                Assessment.test_date >= period_start,
+                Assessment.test_date <= period_end,
+            )
+        ).all()
+        grouped: dict[UUID, list[Decimal]] = defaultdict(list)
+        for roadmap_id, score in rows:
+            grouped[roadmap_id].append(score)
+        return dict(grouped)
+
+    @staticmethod
+    def _period_utc_bounds(period_start: date, period_end: date) -> tuple[datetime, datetime]:
+        start_utc = datetime.combine(period_start, time.min, tzinfo=VIETNAM_TIMEZONE).astimezone(
+            timezone.utc
+        )
+        end_exclusive_utc = datetime.combine(
+            period_end + timedelta(days=1), time.min, tzinfo=VIETNAM_TIMEZONE
+        ).astimezone(timezone.utc)
+        return start_utc, end_exclusive_utc
 
     def add_report(self, report: ProgressReport) -> None:
         self.db.add(report)

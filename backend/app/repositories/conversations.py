@@ -153,8 +153,9 @@ class ConversationRepository:
             )
             or 0
         )
-        if total == 0:
-            return [], 0
+        offset = (page - 1) * page_size
+        if total == 0 or offset >= total:
+            return [], total
 
         last_sent_subquery = (
             select(func.max(Message.sent_at))
@@ -187,7 +188,7 @@ class ConversationRepository:
                 func.coalesce(last_sent_subquery, Conversation.created_at).desc(),
                 Conversation.id.desc(),
             )
-            .offset((page - 1) * page_size)
+            .offset(offset)
             .limit(page_size)
         )
         rows = self.db.execute(statement).all()

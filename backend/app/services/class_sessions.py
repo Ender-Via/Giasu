@@ -137,7 +137,11 @@ class ClassSessionService:
     def list_for_roadmap(
         self, roadmap_id: UUID, user: CurrentUserResponse, query: ClassSessionQuery
     ) -> SessionPage:
-        roadmap = self._get_roadmap(roadmap_id, user)
+        roadmap = self.roadmaps.get_participant_header(
+            roadmap_id, user.userId, is_tutor=user.role == ROLE_TUTOR
+        )
+        if roadmap is None:
+            raise NotFoundError(ROADMAP_NOT_FOUND)
         rows, total = self.sessions.list_for_roadmap(roadmap_id, query)
         now = utc_now()
         return SessionPage(

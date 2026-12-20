@@ -76,16 +76,9 @@ class ParentCandidateService:
     def list_candidates(
         self, parent_id: UUID, request_id: UUID, query: ApplicationQuery
     ) -> CandidatePage:
-        if self.requests.get_request(request_id, parent_id=parent_id) is None:
+        if not self.candidates.owns_request(parent_id, request_id):
             raise NotFoundError(REQUEST_NOT_FOUND)
-        rows, total = self.candidates.list_for_request(request_id, query)
-        conversation_ids = (
-            self.conversations.get_ids_by_application_ids(
-                [application.id for application, _ in rows]
-            )
-            if self.conversations is not None
-            else {}
-        )
+        rows, total = self.candidates.list_for_request_with_conversations(request_id, query)
         return CandidatePage(
             items=[
                 CandidateItem(
@@ -96,9 +89,9 @@ class ParentCandidateService:
                     tutor=_tutor_summary(application),
                     profile=_profile_summary(application, count),
                     trialScheduledAtUtc=as_utc_or_none(application.trial_scheduled_at),
-                    conversationId=conversation_ids.get(application.id),
+                    conversationId=conversation_id,
                 )
-                for application, count in rows
+                for application, count, conversation_id in rows
             ],
             totalCount=total,
             page=query.page,

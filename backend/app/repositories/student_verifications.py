@@ -60,6 +60,9 @@ class StudentVerificationRepository:
             )
             or 0
         )
+        offset = (page - 1) * page_size
+        if total == 0 or offset >= total:
+            return [], total
         if status == VerificationStatus.PENDING:
             ordering = (StudentVerification.created_at.asc(), StudentVerification.id.asc())
         elif status in (VerificationStatus.VERIFIED, VerificationStatus.REJECTED):
@@ -75,7 +78,7 @@ class StudentVerificationRepository:
                 joinedload(StudentVerification.reviewer),
             )
             .order_by(*ordering)
-            .offset((page - 1) * page_size)
+            .offset(offset)
             .limit(page_size)
         )
         return list(self.db.scalars(statement)), total

@@ -134,30 +134,17 @@ class AdminDashboardRepository:
     ) -> RequestStats:
         request_row = self.db.execute(
             select(
-                func.coalesce(
-                    func.sum(
-                        case(
-                            (
-                                and_(
-                                    TutorRequest.created_at >= start_utc,
-                                    TutorRequest.created_at < end_exclusive_utc,
-                                ),
-                                1,
-                            ),
-                            else_=0,
-                        )
-                    ),
-                    0,
-                ).label("created"),
-                func.coalesce(
-                    func.sum(
-                        case(
-                            (TutorRequest.status == TutorRequestStatus.RECRUITING, 1),
-                            else_=0,
-                        )
-                    ),
-                    0,
-                ).label("recruiting_now"),
+                select(func.count(TutorRequest.id))
+                .where(
+                    TutorRequest.created_at >= start_utc,
+                    TutorRequest.created_at < end_exclusive_utc,
+                )
+                .scalar_subquery()
+                .label("created"),
+                select(func.count(TutorRequest.id))
+                .where(TutorRequest.status == TutorRequestStatus.RECRUITING)
+                .scalar_subquery()
+                .label("recruiting_now"),
             )
         ).one()
 
@@ -266,49 +253,28 @@ class AdminDashboardRepository:
         )
         row = self.db.execute(
             select(
-                func.coalesce(
-                    func.sum(case((LearningRoadmap.status == "Active", 1), else_=0)),
-                    0,
-                ).label("active_now"),
-                func.coalesce(
-                    func.sum(
-                        case(
-                            (and_(LearningRoadmap.status == "Active", has_overdue_plan), 1),
-                            else_=0,
-                        )
-                    ),
-                    0,
-                ).label("behind"),
-                func.coalesce(
-                    func.sum(
-                        case(
-                            (
-                                and_(
-                                    LearningRoadmap.approved_at >= start_utc,
-                                    LearningRoadmap.approved_at < end_exclusive_utc,
-                                ),
-                                1,
-                            ),
-                            else_=0,
-                        )
-                    ),
-                    0,
-                ).label("started_in_range"),
-                func.coalesce(
-                    func.sum(
-                        case(
-                            (
-                                and_(
-                                    LearningRoadmap.ended_at >= start_utc,
-                                    LearningRoadmap.ended_at < end_exclusive_utc,
-                                ),
-                                1,
-                            ),
-                            else_=0,
-                        )
-                    ),
-                    0,
-                ).label("ended_in_range"),
+                select(func.count(LearningRoadmap.id))
+                .where(LearningRoadmap.status == "Active")
+                .scalar_subquery()
+                .label("active_now"),
+                select(func.count(LearningRoadmap.id))
+                .where(LearningRoadmap.status == "Active", has_overdue_plan)
+                .scalar_subquery()
+                .label("behind"),
+                select(func.count(LearningRoadmap.id))
+                .where(
+                    LearningRoadmap.approved_at >= start_utc,
+                    LearningRoadmap.approved_at < end_exclusive_utc,
+                )
+                .scalar_subquery()
+                .label("started_in_range"),
+                select(func.count(LearningRoadmap.id))
+                .where(
+                    LearningRoadmap.ended_at >= start_utc,
+                    LearningRoadmap.ended_at < end_exclusive_utc,
+                )
+                .scalar_subquery()
+                .label("ended_in_range"),
             )
         ).one()
         return RoadmapStats(
@@ -369,53 +335,29 @@ class AdminDashboardRepository:
     ) -> ViolationStats:
         report_row = self.db.execute(
             select(
-                func.coalesce(
-                    func.sum(
-                        case(
-                            (
-                                and_(
-                                    ViolationReport.created_at >= start_utc,
-                                    ViolationReport.created_at < end_exclusive_utc,
-                                ),
-                                1,
-                            ),
-                            else_=0,
-                        )
-                    ),
-                    0,
-                ).label("reports_created"),
-                func.coalesce(
-                    func.sum(
-                        case(
-                            (
-                                and_(
-                                    ViolationReport.status == ViolationReportStatus.RESOLVED,
-                                    ViolationReport.resolved_at >= start_utc,
-                                    ViolationReport.resolved_at < end_exclusive_utc,
-                                ),
-                                1,
-                            ),
-                            else_=0,
-                        )
-                    ),
-                    0,
-                ).label("resolved"),
-                func.coalesce(
-                    func.sum(
-                        case(
-                            (
-                                and_(
-                                    ViolationReport.status == ViolationReportStatus.DISMISSED,
-                                    ViolationReport.resolved_at >= start_utc,
-                                    ViolationReport.resolved_at < end_exclusive_utc,
-                                ),
-                                1,
-                            ),
-                            else_=0,
-                        )
-                    ),
-                    0,
-                ).label("dismissed"),
+                select(func.count(ViolationReport.id))
+                .where(
+                    ViolationReport.created_at >= start_utc,
+                    ViolationReport.created_at < end_exclusive_utc,
+                )
+                .scalar_subquery()
+                .label("reports_created"),
+                select(func.count(ViolationReport.id))
+                .where(
+                    ViolationReport.status == ViolationReportStatus.RESOLVED,
+                    ViolationReport.resolved_at >= start_utc,
+                    ViolationReport.resolved_at < end_exclusive_utc,
+                )
+                .scalar_subquery()
+                .label("resolved"),
+                select(func.count(ViolationReport.id))
+                .where(
+                    ViolationReport.status == ViolationReportStatus.DISMISSED,
+                    ViolationReport.resolved_at >= start_utc,
+                    ViolationReport.resolved_at < end_exclusive_utc,
+                )
+                .scalar_subquery()
+                .label("dismissed"),
             )
         ).one()
 
