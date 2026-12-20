@@ -150,7 +150,8 @@ của vai trò đó.
 ## 4. Kịch bản người dùng (S12)
 
 Mỗi vai trò một kịch bản trọn vòng đời, chạy trên bản `develop` sau khi đóng băng; lỗi ghi vào tab
-"Lỗi" của file kế hoạch. Kịch bản viết ở thẻ S12 theo AC đã có.
+"Lỗi" của file kế hoạch. Các bước, kết quả mong đợi và thứ tự chạy giữa ba vai trò ở
+`testing/user-scenarios.md`; phần đo NFR-01 … NFR-03 (S12-03) ở §5 của file đó.
 
 ---
 
