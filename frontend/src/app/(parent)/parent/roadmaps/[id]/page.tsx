@@ -31,6 +31,7 @@ import {
   useDecision,
   useRoadmap,
 } from "../_lib/roadmaps";
+import { ParentProgressTab } from "../_components/ParentProgressTab";
 import { ParentSessionsTab } from "../_components/ParentSessionsTab";
 
 const date = (s: string | null) => (s ? formatVietnamShortDate(s) : "—");
@@ -173,12 +174,7 @@ export default function RoadmapDetailPage() {
               <EmptyState title="Chưa có buổi học nào được ghi nhận." />
             ) : <ParentSessionsTab key={data.id} roadmap={data} />
           )}
-          {tab === "progress" && (
-            <EmptyState
-              title="Điểm số & Tiến độ"
-              message="Chức năng này sẽ được bổ sung ở nhiệm vụ tiếp theo."
-            />
-          )}
+          {tab === "progress" && <ParentProgressTab key={data.id} roadmap={data} />}
           {tab === "plan" && <PlanSection data={data} />}
           <DecisionDialogs key={dialog ?? "none"}
             data={data}
