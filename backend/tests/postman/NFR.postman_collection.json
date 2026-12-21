@@ -24,6 +24,8 @@
     { "key": "parentToken", "value": "", "type": "string" },
     { "key": "parent2Token", "value": "", "type": "string" },
     { "key": "pendingProfileId", "value": "a87a51a1-790c-561f-b526-ef8e5667884b", "type": "string" },
+    { "key": "tutorApprovedProfileId", "value": "f50cc9b3-4697-5634-950d-2db2825c03e7", "type": "string" },
+    { "key": "parentPendingRequestId", "value": "2fd1f5ad-87f7-5ccc-b988-c05a39e9ef0f", "type": "string" },
     { "key": "hiredApplicationId", "value": "9a9d32b6-4077-54fa-8966-88407e9e03d5", "type": "string" },
     { "key": "activeRoadmapId", "value": "22e49690-110a-5e64-80b0-bc8d0f46eeba", "type": "string" },
     { "key": "completedSessionId", "value": "fb06439d-9944-5870-b2ca-23b564abb12f", "type": "string" },
@@ -392,7 +394,47 @@
           }
         },
         {
-          "name": "NFR-01 - Admin duyệt hồ sơ & dashboard (<= 3 giây)",
+          "name": "NFR-01 - Thông báo pageSize=101 trả 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Thời gian phản hồi <= 3000ms', () => pm.expect(pm.response.responseTime).to.be.below(3000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tutorToken}}" }],
+            "url": "{{baseUrl}}/api/notifications?page=1&pageSize=101"
+          }
+        },
+        {
+          "name": "NFR-01 - Admin danh sách hồ sơ pageSize=20 (<= 3 giây)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Thời gian phản hồi <= 3000ms', () => pm.expect(pm.response.responseTime).to.be.below(3000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/tutor-profiles?page=1&pageSize=20"
+          }
+        },
+        {
+          "name": "NFR-01 - Admin dashboard (<= 3 giây)",
           "event": [
             {
               "listen": "test",
@@ -431,6 +473,25 @@
           ],
           "request": {
             "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "NFR-02 - Token sai chữ ký trả 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tutorToken}}X" }],
             "url": "{{baseUrl}}/api/auth/me"
           }
         },
@@ -475,6 +536,25 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{tutorToken}}" }],
             "url": "{{baseUrl}}/api/admin/dashboard"
+          }
+        },
+        {
+          "name": "NFR-02 - Gia sư tự duyệt hồ sơ trả 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tutorToken}}" }],
+            "url": "{{baseUrl}}/api/tutor-profiles/{{pendingProfileId}}/approve"
           }
         },
         {
@@ -532,6 +612,44 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{parent2Token}}" }],
             "url": "{{baseUrl}}/api/tuition-invoices/{{unpaidInvoiceId}}"
+          }
+        },
+        {
+          "name": "NFR-02 - IDOR Phụ huynh 2 xem tin của Phụ huynh 1 trả 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{parent2Token}}" }],
+            "url": "{{baseUrl}}/api/tutor-requests/{{parentPendingRequestId}}"
+          }
+        },
+        {
+          "name": "NFR-02 - IDOR Gia sư 2 xem hồ sơ của Gia sư 1 trả 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tutor2Token}}" }],
+            "url": "{{baseUrl}}/api/tutor-profiles/{{tutorApprovedProfileId}}"
           }
         }
       ]

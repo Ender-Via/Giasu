@@ -567,8 +567,13 @@ async def test_nfr_02_route_auth_audit_role_guards_idor_and_lock(
             res = await client.get(resolved)
             assert res.status_code == 401, f"GET {resolved} cho qua khi thiếu token"
 
-    # 3) Token hết hạn -> 401; auth_user_id chưa liên kết -> 404; Admin tự đăng ký -> 400.
-    tutor_headers = _auth(make_token, users["tutor1"])
+    # 3) Token hết hạn/sai chữ ký -> 401; chưa liên kết -> 404; Admin tự đăng ký -> 400.
+    raw_token = make_token(users["tutor1"].auth_user_id)
+    tutor_headers = {"Authorization": f"Bearer {raw_token}"}
+    tampered = f"{raw_token[:-1]}{'A' if raw_token[-1] != 'A' else 'B'}"
+    assert (
+        await client.get("/api/auth/me", headers={"Authorization": f"Bearer {tampered}"})
+    ).status_code == 401
     expired = make_token(users["tutor1"].auth_user_id, expires_in=timedelta(minutes=-5))
     assert (
         await client.get("/api/auth/me", headers={"Authorization": f"Bearer {expired}"})
@@ -607,6 +612,12 @@ async def test_nfr_02_route_auth_audit_role_guards_idor_and_lock(
         ("GET", "/api/students/mine", tutor_headers, None),
         ("GET", "/api/tutor-requests/mine", tutor_headers, None),
         ("GET", "/api/tutor-requests/search", parent_headers, None),
+        (
+            "POST",
+            f"/api/tutor-profiles/{demo_uuid('profile:tutor1:pending')}/approve",
+            tutor_headers,
+            None,
+        ),
         (
             "POST",
             f"/api/learning-roadmaps/{demo_uuid('roadmap:pending_prog')}/approve",
@@ -661,7 +672,31 @@ async def test_nfr_02_route_auth_audit_role_guards_idor_and_lock(
         assert "password" not in body_text
         assert "traceback" not in body_text
 
-    # 6) Khóa tài khoản (is_active=False) có hiệu lực ngay ở request kế tiếp (401).
+    # 6) Server bỏ qua trường nhạy cảm gửi thừa (status, tutorId) khi tạo hồ sơ (KB-NFR-09).
+    mass_assign_resp = await client.post(
+        "/api/tutor-profiles",
+        headers=tutor_headers,
+        json={
+            "title": "Hồ sơ kiểm tra chống gán trường nội bộ",
+            "subjectIds": [1],
+            "educationLevel": "UpperSecondary",
+            "teachingMode": "Online",
+            "province": "TP. Hồ Chí Minh",
+            "teachingWards": [],
+            "expectedFeePerSession": 200_000,
+            "description": "Kiểm tra server bỏ qua status và tutorId gửi kèm.",
+            "status": "Approved",
+            "tutorId": str(users["tutor2"].id),
+        },
+    )
+    assert mass_assign_resp.status_code == 201
+    created_prof = mass_assign_resp.json()["data"]
+    assert created_prof["status"] == "Draft"
+    assert (
+        await client.get(f"/api/tutor-profiles/{created_prof['id']}", headers=tutor2_headers)
+    ).status_code == 404
+
+    # 7) Khóa tài khoản (is_active=False) có hiệu lực ngay ở request kế tiếp (401).
     users["tutor2"].is_active = False
     db_session.commit()
     locked_resp = await client.get("/api/auth/me", headers=tutor2_headers)
