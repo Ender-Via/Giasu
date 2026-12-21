@@ -122,7 +122,13 @@ export function ScoreChart({ items }: { items: AssessmentItem[] }) {
 }
 
 
-export function AssessmentCards({ items }: { items: AssessmentItem[] }) {
+export function AssessmentCards({
+  items,
+  onEdit,
+}: {
+  items: AssessmentItem[];
+  onEdit?: (item: AssessmentItem) => void;
+}) {
   return (
     <ul className="space-y-3 xl:hidden" aria-label="Danh sách bài kiểm tra">
       {items.map((item) => (
@@ -144,6 +150,11 @@ export function AssessmentCards({ items }: { items: AssessmentItem[] }) {
             </div>
           </dl>
           {item.note && <p className="whitespace-pre-wrap break-words text-sm">{item.note}</p>}
+          {onEdit ? (
+            <Button variant="outline" size="sm" onClick={() => onEdit(item)} className="min-h-11 w-full sm:w-auto">
+              Sửa
+            </Button>
+          ) : null}
         </li>
       ))}
     </ul>
