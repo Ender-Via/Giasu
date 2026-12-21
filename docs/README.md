@@ -24,6 +24,7 @@ Biểu mẫu OOAD (`.xlsx` trên Drive nhóm) là **bản xuất** từ bộ tà
 | `api/da-trien-khai.md` | Những gì **đã có** trên `develop` |
 | `database/database-design.md` | Bảng và cột (SV3 giữ phần ERD) |
 | `testing/testing-strategy.md` | pytest, Alembic, Postman, dữ liệu test, checklist kiểm một màn hình |
+| `testing/user-scenarios.md` | Kịch bản người dùng S12 theo vai trò và các bước đo NFR-01 … NFR-03 |
 | `onboarding/team-workflow.md` | Luật nhóm, sprint 3 ngày, nhánh, commit, PR, Definition of Done |
 
 ## Khi tài liệu mâu thuẫn
@@ -47,7 +48,7 @@ Tài liệu đứng trước đúng, tài liệu đứng sau phải sửa theo:
 | Ngày đầu tiên | `onboarding/team-workflow.md`, `README.md` ở gốc repo |
 | Thẻ backend | FR và AC của thẻ; BR được nhắc; `business/user-roles.md` §3; `api/api-conventions.md`; `database/database-design.md` khi đụng bảng |
 | Thẻ frontend | Mục SCR và §4 của `frontend/ui-screens.md`; AC ghi ở dòng "Yêu cầu"; `frontend/design-system.md`; `frontend/frontend-conventions.md` |
-| Thẻ test | AC của module; `testing/testing-strategy.md` |
+| Thẻ test | AC của module; `testing/testing-strategy.md`; thẻ S12 thêm `testing/user-scenarios.md` |
 | Review PR backend | `api/api-conventions.md` §9; AC của thẻ |
 | Review PR frontend | Mục SCR; `testing/testing-strategy.md` §3.3, §3.4 |
 | Gặp mã `Dxx` trong code | `DECISIONS.md` |
