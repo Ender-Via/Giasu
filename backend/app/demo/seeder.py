@@ -878,7 +878,7 @@ def seed_demo_data(
         teaching_mode=TeachingMode.BOTH,
         province="TP. Hồ Chí Minh",
         ward="Phường Bến Nghé",
-        address="45 Lê Lợi, Quận 1",
+        address="45 Lê Lợi, Phường Bến Nghé",
         sessions_per_week=2,
         min_fee=200_000,
         max_fee=260_000,
@@ -948,7 +948,7 @@ def seed_demo_data(
         teaching_mode=TeachingMode.BOTH,
         province="TP. Hồ Chí Minh",
         ward="Phường Bến Nghé",
-        address="45 Lê Lợi, Quận 1",
+        address="45 Lê Lợi, Phường Bến Nghé",
         sessions_per_week=2,
         min_fee=180_000,
         max_fee=240_000,
@@ -1229,17 +1229,6 @@ def seed_demo_data(
         created_at=now - timedelta(days=38),
         updated_at=now - timedelta(days=35),
     )
-    app_p1_t2_ended = TutorApplication(
-        id=demo_uuid("app:p1_ended_t2"),
-        request_id=r_hired_math.id if False else demo_uuid("request:p2:ended_t2"),
-        tutor_id=t2_id,
-        profile_id=p_t2_approved.id,
-        introduction="Em nhận dạy Tiếng Anh lớp 10 bám sát đề trường.",
-        status=TutorApplicationStatus.REJECTED,
-        decision_reason="Gia sư khác đã phù hợp lịch hơn.",
-        created_at=now - timedelta(days=64),
-        updated_at=now - timedelta(days=63),
-    )
     # 4 phiếu Hired cho 4 tin kết thúc của Tutor 2 để đủ 5 đánh giá cho LowRating flag
     t2_rev_apps = [
         TutorApplication(
@@ -1260,8 +1249,6 @@ def seed_demo_data(
             ("app:p5_ended_t2", "request:p5:ended_t2"),
         )
     ]
-    # Note: remove duplicate app_p1_t2_ended with same request_id; keep clean unique set of 13 apps
-    del app_p1_t2_ended
     applications_all = [
         app_hired_math,
         app_math_nothired,

@@ -1,11 +1,12 @@
 {
   "info": {
     "name": "NFR — Hiệu năng, phân quyền và chống ghi trùng (S12-03)",
-    "description": "Bộ kiểm thử Postman cho các yêu cầu phi chức năng NFR-01 (<= 3 giây, phân trang server), NFR-02 (401/403/404, chặn tự đăng ký Admin) và NFR-03 (chống ghi trùng / lặp trạng thái 409) trên bộ dữ liệu demo Gia Sư.",
+    "description": "Bộ kiểm thử Postman cho NFR-01 (<= 3 giây, phân trang server), NFR-02 (401/403/404, bỏ qua trường nội bộ) và NFR-03 (chống ghi trùng 409) theo docs/testing/user-scenarios.md §5. Lưu ý D08: chạy folder '0 - Đăng nhập và lưu token' MỘT lần duy nhất trước khi chạy Runner/Newman 50 vòng chỉ trên folder '1 - NFR-01 Hiệu năng (<= 3 giây) và phân trang server' (--folder \"1 - NFR-01 Hiệu năng (<= 3 giây) và phân trang server\" -n 50).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:5015", "type": "string" },
+    { "key": "forceRefreshTokens", "value": "false", "type": "string" },
     { "key": "supabaseUrl", "value": "", "type": "string" },
     { "key": "supabasePublishableKey", "value": "", "type": "string" },
     { "key": "adminEmail", "value": "admin@giasu.local", "type": "string" },
@@ -35,11 +36,23 @@
   "item": [
     {
       "name": "0 - Đăng nhập và lưu token",
-      "description": "Điền supabaseUrl, supabasePublishableKey và mật khẩu các tài khoản demo trong Environment trước khi chạy.",
+      "description": "Điền supabaseUrl, supabasePublishableKey và mật khẩu các tài khoản demo trong Environment. Do D08 giới hạn 5 lần đăng nhập/phút/IP trên Supabase Auth, chỉ chạy folder này MỘT LẦN trước khi chạy 50 vòng folder '1 - NFR-01...'; các request tự bỏ qua nếu token đã có (đặt forceRefreshTokens=true khi cần làm mới).",
       "item": [
         {
           "name": "Đăng nhập Admin",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const existing = pm.environment.get('adminToken') || pm.collectionVariables.get('adminToken');",
+                  "if (existing && pm.variables.get('forceRefreshTokens') !== 'true' && pm.execution && typeof pm.execution.skipRequest === 'function') {",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -74,6 +87,18 @@
           "name": "Đăng nhập Tutor 1",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const existing = pm.environment.get('tutorToken') || pm.collectionVariables.get('tutorToken');",
+                  "if (existing && pm.variables.get('forceRefreshTokens') !== 'true' && pm.execution && typeof pm.execution.skipRequest === 'function') {",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -106,6 +131,18 @@
         {
           "name": "Đăng nhập Tutor 2",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const existing = pm.environment.get('tutor2Token') || pm.collectionVariables.get('tutor2Token');",
+                  "if (existing && pm.variables.get('forceRefreshTokens') !== 'true' && pm.execution && typeof pm.execution.skipRequest === 'function') {",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -140,6 +177,18 @@
           "name": "Đăng nhập Parent 1",
           "event": [
             {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const existing = pm.environment.get('parentToken') || pm.collectionVariables.get('parentToken');",
+                  "if (existing && pm.variables.get('forceRefreshTokens') !== 'true' && pm.execution && typeof pm.execution.skipRequest === 'function') {",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
@@ -172,6 +221,18 @@
         {
           "name": "Đăng nhập Parent 2",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const existing = pm.environment.get('parent2Token') || pm.collectionVariables.get('parent2Token');",
+                  "if (existing && pm.variables.get('forceRefreshTokens') !== 'true' && pm.execution && typeof pm.execution.skipRequest === 'function') {",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -374,7 +435,7 @@
           }
         },
         {
-          "name": "NFR-01 - Thông báo và hội thoại của tôi (<= 3 giây)",
+          "name": "NFR-01 - Thông báo mặc định pageSize=20 (KB-NFR-02, KB-NFR-03, <= 3 giây)",
           "event": [
             {
               "listen": "test",
@@ -382,7 +443,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Thời gian phản hồi <= 3000ms', () => pm.expect(pm.response.responseTime).to.be.below(3000));"
+                  "pm.test('Thời gian phản hồi <= 3000ms', () => pm.expect(pm.response.responseTime).to.be.below(3000));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Phân trang mặc định pageSize=20', () => {",
+                  "  pm.expect(d.page).to.eql(1);",
+                  "  pm.expect(d.pageSize).to.eql(20);",
+                  "});"
                 ]
               }
             }
@@ -390,11 +456,32 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{tutorToken}}" }],
-            "url": "{{baseUrl}}/api/notifications?page=1&pageSize=20"
+            "url": "{{baseUrl}}/api/notifications"
           }
         },
         {
-          "name": "NFR-01 - Thông báo pageSize=101 trả 400",
+          "name": "NFR-01 - Hội thoại của tôi (<= 3 giây)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Thời gian phản hồi <= 3000ms', () => pm.expect(pm.response.responseTime).to.be.below(3000));",
+                  "pm.test('pageSize=20', () => pm.expect(pm.response.json().data.pageSize).to.eql(20));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tutorToken}}" }],
+            "url": "{{baseUrl}}/api/conversations/mine?page=1&pageSize=20"
+          }
+        },
+        {
+          "name": "NFR-01 - Thông báo pageSize=101 trả 400 (KB-NFR-03)",
           "event": [
             {
               "listen": "test",
@@ -414,7 +501,7 @@
           }
         },
         {
-          "name": "NFR-01 - Admin danh sách hồ sơ pageSize=20 (<= 3 giây)",
+          "name": "NFR-01 - Admin danh sách hồ sơ mặc định pageSize=20 (KB-NFR-02, KB-NFR-03, <= 3 giây)",
           "event": [
             {
               "listen": "test",
@@ -422,6 +509,31 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Thời gian phản hồi <= 3000ms', () => pm.expect(pm.response.responseTime).to.be.below(3000));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Phân trang mặc định pageSize=20', () => {",
+                  "  pm.expect(d.page).to.eql(1);",
+                  "  pm.expect(d.pageSize).to.eql(20);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/tutor-profiles"
+          }
+        },
+        {
+          "name": "NFR-01 - Admin danh sách hồ sơ pageSize=101 trả 400 (KB-NFR-03)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
                   "pm.test('Thời gian phản hồi <= 3000ms', () => pm.expect(pm.response.responseTime).to.be.below(3000));"
                 ]
               }
@@ -430,7 +542,7 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
-            "url": "{{baseUrl}}/api/tutor-profiles?page=1&pageSize=20"
+            "url": "{{baseUrl}}/api/tutor-profiles?page=1&pageSize=101"
           }
         },
         {
@@ -577,7 +689,7 @@
           }
         },
         {
-          "name": "NFR-02 - IDOR Gia sư 2 xem lộ trình người khác trả 404",
+          "name": "NFR-02 - IDOR Gia sư 2 xem lộ trình người khác trả 404 (KB-NFR-07)",
           "event": [
             {
               "listen": "test",
@@ -593,6 +705,44 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{tutor2Token}}" }],
             "url": "{{baseUrl}}/api/learning-roadmaps/{{activeRoadmapId}}"
+          }
+        },
+        {
+          "name": "NFR-02 - IDOR Phụ huynh 2 xem lộ trình của Phụ huynh 1 trả 404 (KB-NFR-07)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{parent2Token}}" }],
+            "url": "{{baseUrl}}/api/learning-roadmaps/{{activeRoadmapId}}"
+          }
+        },
+        {
+          "name": "NFR-02 - IDOR Gia sư 2 xem hóa đơn không thuộc mình trả 404 (KB-NFR-08)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tutor2Token}}" }],
+            "url": "{{baseUrl}}/api/tuition-invoices/{{unpaidInvoiceId}}"
           }
         },
         {
@@ -615,7 +765,7 @@
           }
         },
         {
-          "name": "NFR-02 - IDOR Phụ huynh 2 xem tin của Phụ huynh 1 trả 404",
+          "name": "NFR-02 - IDOR Phụ huynh 2 xem tin của Phụ huynh 1 trả 404 (KB-NFR-07)",
           "event": [
             {
               "listen": "test",
@@ -634,7 +784,7 @@
           }
         },
         {
-          "name": "NFR-02 - IDOR Gia sư 2 xem hồ sơ của Gia sư 1 trả 404",
+          "name": "NFR-02 - IDOR Gia sư 2 xem hồ sơ của Gia sư 1 trả 404 (KB-NFR-08)",
           "event": [
             {
               "listen": "test",
@@ -650,6 +800,36 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{tutor2Token}}" }],
             "url": "{{baseUrl}}/api/tutor-profiles/{{tutorApprovedProfileId}}"
+          }
+        },
+        {
+          "name": "NFR-02 - Server bỏ qua status và tutorId gửi thừa khi tạo hồ sơ (KB-NFR-09)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201 trên bộ demo mới (hoặc 409 nếu gia sư đã đủ 5 hồ sơ)', () => pm.expect([201, 409]).to.include(pm.response.code));",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test('Trạng thái tạo mới luôn là Draft', () => pm.expect(pm.response.json().data.status).to.eql('Draft'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{tutor2Token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"[TEST] Hồ sơ kiểm tra bỏ qua trường nội bộ\",\n  \"subjectIds\": [1],\n  \"educationLevel\": \"UpperSecondary\",\n  \"teachingMode\": \"Online\",\n  \"province\": \"TP. Hồ Chí Minh\",\n  \"teachingWards\": [],\n  \"expectedFeePerSession\": 200000,\n  \"description\": \"Kiểm tra KB-NFR-09: server bỏ qua status và tutorId gửi kèm.\",\n  \"status\": \"Approved\",\n  \"tutorId\": \"00000000-0000-4000-8000-000000000001\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/api/tutor-profiles"
           }
         }
       ]

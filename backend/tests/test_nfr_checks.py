@@ -33,6 +33,7 @@ from app.db.models import (
     TutorProfileSubject,
     TutorRequest,
     User,
+    ViolationReport,
 )
 from app.demo.seeder import (
     DEFAULT_ADMIN_EMAIL,
@@ -648,9 +649,23 @@ async def test_nfr_02_route_auth_audit_role_guards_idor_and_lock(
     app_id = demo_uuid("app:hired_math:t1")
     rm_id = demo_uuid("roadmap:active_math")
     inv_id = demo_uuid("invoice:math:curr_unpaid")
-    conv_id = demo_uuid("conv:hired_math:t1")
-    viol_id = demo_uuid("violation:pending_review")
-    notif_id = demo_uuid("notif:t1:roadmap_ok")
+    conv_id = demo_uuid("conv:app:hired_math:t1")
+    viol_tutor_id = demo_uuid("report:submitted:t1_vs_p1")
+    viol_parent_id = demo_uuid("report:need_evidence:p2_vs_t2")
+    notif_id = demo_uuid("notif:5")
+
+    # Bảo đảm mọi bản ghi mục tiêu thực sự tồn tại trong DB để 404 phản ánh đúng kiểm tra sở hữu.
+    assert db_session.get(TutorProfile, prof_id) is not None
+    assert db_session.get(TutorRequest, pend_req_id) is not None
+    assert db_session.get(TutorRequest, rec_req_id) is not None
+    assert db_session.get(TutorApplication, app_id) is not None
+    assert db_session.get(LearningRoadmap, rm_id) is not None
+    assert db_session.get(TuitionInvoice, inv_id) is not None
+    assert db_session.get(Conversation, conv_id) is not None
+    assert db_session.get(ViolationReport, viol_tutor_id) is not None
+    assert db_session.get(ViolationReport, viol_parent_id) is not None
+    assert db_session.get(Notification, notif_id) is not None
+
     idor_cases: list[tuple[str, str, dict[str, str], dict[str, Any] | None]] = [
         ("GET", f"/api/tutor-profiles/{prof_id}", tutor2_headers, None),
         ("GET", f"/api/tutor-requests/{pend_req_id}", parent2_headers, None),
@@ -662,7 +677,11 @@ async def test_nfr_02_route_auth_audit_role_guards_idor_and_lock(
         ("GET", f"/api/tuition-invoices/{inv_id}", tutor2_headers, None),
         ("GET", f"/api/tuition-invoices/{inv_id}", parent2_headers, None),
         ("GET", f"/api/conversations/{conv_id}", tutor2_headers, None),
-        ("GET", f"/api/violation-reports/{viol_id}", parent2_headers, None),
+        ("GET", f"/api/conversations/{conv_id}", parent2_headers, None),
+        ("GET", f"/api/violation-reports/{viol_tutor_id}", tutor2_headers, None),
+        ("GET", f"/api/violation-reports/{viol_tutor_id}", parent2_headers, None),
+        ("GET", f"/api/violation-reports/{viol_parent_id}", parent_headers, None),
+        ("GET", f"/api/violation-reports/{viol_parent_id}", tutor_headers, None),
         ("POST", f"/api/notifications/{notif_id}/read", tutor2_headers, None),
     ]
     for method, url, headers, payload in idor_cases:
