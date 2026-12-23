@@ -88,12 +88,15 @@ class ViolationReportRepository:
             )
             or 0
         )
+        offset = (page - 1) * page_size
+        if total == 0 or offset >= total:
+            return [], total
         statement = (
             select(ViolationReport)
             .where(ViolationReport.reporter_id == reporter_id)
             .options(joinedload(ViolationReport.reported_user))
             .order_by(ViolationReport.created_at.desc(), ViolationReport.id.desc())
-            .offset((page - 1) * page_size)
+            .offset(offset)
             .limit(page_size)
         )
         return list(self.db.scalars(statement)), total
@@ -113,8 +116,9 @@ class ViolationReportRepository:
         total = int(
             self.db.scalar(select(func.count()).select_from(ViolationReport).where(*filters)) or 0
         )
-        if total == 0:
-            return [], 0
+        offset = (page - 1) * page_size
+        if total == 0 or offset >= total:
+            return [], total
 
         if status == ViolationReportStatus.SUBMITTED:
             order_by = (ViolationReport.created_at.asc(), ViolationReport.id.asc())
@@ -129,7 +133,7 @@ class ViolationReportRepository:
                 joinedload(ViolationReport.reported_user),
             )
             .order_by(*order_by)
-            .offset((page - 1) * page_size)
+            .offset(offset)
             .limit(page_size)
         )
         return list(self.db.scalars(statement)), total

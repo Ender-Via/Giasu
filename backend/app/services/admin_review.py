@@ -67,8 +67,10 @@ def _tutor_summary(profile: TutorProfile) -> AdminTutorSummaryResponse:
     )
 
 
-def _to_admin_profile_item(profile: TutorProfile) -> AdminTutorProfileListItemResponse:
-    base = to_profile_response(profile)
+def _to_admin_profile_item(
+    profile: TutorProfile, *, evidence_count: int | None = None
+) -> AdminTutorProfileListItemResponse:
+    base = to_profile_response(profile, evidence_count=evidence_count)
     return AdminTutorProfileListItemResponse(
         **base.model_dump(),
         reviewedByName=profile.reviewer.full_name if profile.reviewer is not None else None,
@@ -115,11 +117,14 @@ class AdminReviewService:
             allowed=PROFILE_REVIEW_STATUSES,
             error_message=MSG_INVALID_PROFILE_STATUS,
         )
-        items, total = self.repository.list_tutor_profiles(
+        items, total = self.repository.list_tutor_profiles_with_counts(
             status=target_status, page=page, page_size=page_size
         )
         return AdminTutorProfilePageResponse(
-            items=[_to_admin_profile_item(item) for item in items],
+            items=[
+                _to_admin_profile_item(profile, evidence_count=evidence_count)
+                for profile, evidence_count in items
+            ],
             page=page,
             pageSize=page_size,
             totalCount=total,

@@ -18,17 +18,22 @@ class ClassSessionRepository:
         filters = [ClassSession.roadmap_id == roadmap_id]
         if query.status is not None:
             filters.append(ClassSession.status == query.status)
-        total = self.db.scalar(select(func.count()).select_from(ClassSession).where(*filters))
+        total = int(
+            self.db.scalar(select(func.count()).select_from(ClassSession).where(*filters)) or 0
+        )
+        offset = (query.page - 1) * query.pageSize
+        if total == 0 or offset >= total:
+            return [], total
         statement = (
             select(ClassSession)
             .options(joinedload(ClassSession.reschedule_requests))
             .where(*filters)
             .order_by(ClassSession.scheduled_start_at.desc(), ClassSession.id.desc())
-            .offset((query.page - 1) * query.pageSize)
+            .offset(offset)
             .limit(query.pageSize)
             .execution_options(populate_existing=True)
         )
-        return list(self.db.scalars(statement).unique()), total or 0
+        return list(self.db.scalars(statement).unique()), total
 
     def get_roadmap_id(self, session_id: UUID) -> UUID | None:
         return self.db.scalar(select(ClassSession.roadmap_id).where(ClassSession.id == session_id))

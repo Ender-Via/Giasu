@@ -140,30 +140,19 @@ class TutorApplicationService:
         return ApplicationResult(id=application.id, status=TutorApplicationStatus.PENDING)
 
     def list_mine(self, tutor_id: UUID, query: ApplicationQuery) -> ApplicationPage:
-        applications, total = self.applications.list_for_tutor(tutor_id, query)
-        conversation_ids = (
-            self.conversations.get_ids_by_application_ids([item.id for item in applications])
-            if self.conversations is not None
-            else {}
-        )
-        hired_ids = [
-            item.id for item in applications if item.status == TutorApplicationStatus.HIRED
-        ]
-        roadmap_ids = (
-            self.roadmaps.get_ids_by_application_ids(hired_ids) if self.roadmaps is not None else {}
-        )
+        rows, total, open_count = self.applications.list_for_tutor_with_relations(tutor_id, query)
         return ApplicationPage(
             items=[
                 ApplicationListItem(
-                    **_application_item(item, conversation_ids.get(item.id)).model_dump(),
-                    roadmapId=roadmap_ids.get(item.id),
+                    **_application_item(item, conversation_id).model_dump(),
+                    roadmapId=roadmap_id,
                 )
-                for item in applications
+                for item, conversation_id, roadmap_id in rows
             ],
             page=query.page,
             pageSize=query.pageSize,
             totalCount=total,
-            openCount=self.applications.count_waiting(tutor_id),
+            openCount=open_count,
         )
 
     def get_mine(self, tutor_id: UUID, application_id: UUID) -> ApplicationDetail:

@@ -2,6 +2,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
+from pydantic import BeforeValidator
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_audit_log_service, require_roles
@@ -35,6 +36,14 @@ RequestViewer = Annotated[
     CurrentUserResponse, Depends(require_roles(ROLE_PARENT, ROLE_ADMIN, ROLE_TUTOR))
 ]
 RequestDetail = TutorRequestAdminResponse | TutorRequestResponse | TutorRequestPublicResponse
+
+
+def _empty_to_none(value: object) -> object:
+    return None if value == "" else value
+
+
+OptionalRequestStatus = Annotated[TutorRequestStatusName | None, BeforeValidator(_empty_to_none)]
+OptionalStudentId = Annotated[UUID | None, BeforeValidator(_empty_to_none)]
 
 
 def get_recruitment_service(
@@ -77,8 +86,8 @@ def update_student(
 def list_requests(
     user: ParentUser,
     service: Service,
-    status: TutorRequestStatusName | None = None,
-    student_id: Annotated[UUID | None, Query(alias="studentId")] = None,
+    status: OptionalRequestStatus = None,
+    student_id: Annotated[OptionalStudentId, Query(alias="studentId")] = None,
     page: Annotated[int, Query(ge=1, le=2_147_483_647)] = 1,
     page_size: Annotated[int, Query(ge=1, le=100, alias="pageSize")] = 20,
 ) -> ApiResponse[TutorRequestPageResponse]:

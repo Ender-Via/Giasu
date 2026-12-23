@@ -6,7 +6,14 @@ from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.constants import TutorProfileStatus
 from app.core.recruitment_status import TutorApplicationStatus, TutorRequestStatus
-from app.db.models import Parent, Tutor, TutorApplication, TutorProfile, TutorRequest
+from app.db.models import (
+    Parent,
+    Tutor,
+    TutorApplication,
+    TutorProfile,
+    TutorProfileEvidence,
+    TutorRequest,
+)
 
 
 class AdminReviewRepository:
@@ -16,10 +23,21 @@ class AdminReviewRepository:
     def list_tutor_profiles(
         self, *, status: str, page: int, page_size: int
     ) -> tuple[list[TutorProfile], int]:
+        rows, total = self.list_tutor_profiles_with_counts(
+            status=status, page=page, page_size=page_size
+        )
+        return [profile for profile, _ in rows], total
+
+    def list_tutor_profiles_with_counts(
+        self, *, status: str, page: int, page_size: int
+    ) -> tuple[list[tuple[TutorProfile, int]], int]:
         filters = [TutorProfile.status == status]
         total = int(
             self.db.scalar(select(func.count()).select_from(TutorProfile).where(*filters)) or 0
         )
+        offset = (page - 1) * page_size
+        if total == 0 or offset >= total:
+            return [], total
         if status == TutorProfileStatus.PENDING_REVIEW:
             ordering = (
                 TutorProfile.submitted_at.asc(),
@@ -29,20 +47,26 @@ class AdminReviewRepository:
         else:
             ordering = (TutorProfile.reviewed_at.desc(), TutorProfile.id.desc())
 
+        evidence_count = (
+            select(func.count())
+            .select_from(TutorProfileEvidence)
+            .where(TutorProfileEvidence.profile_id == TutorProfile.id)
+            .correlate(TutorProfile)
+            .scalar_subquery()
+        )
         statement = (
-            select(TutorProfile)
+            select(TutorProfile, evidence_count)
             .where(*filters)
             .options(
                 selectinload(TutorProfile.subjects),
-                selectinload(TutorProfile.evidences),
                 joinedload(TutorProfile.tutor).joinedload(Tutor.user),
                 joinedload(TutorProfile.reviewer),
             )
             .order_by(*ordering)
-            .offset((page - 1) * page_size)
+            .offset(offset)
             .limit(page_size)
         )
-        return list(self.db.scalars(statement)), total
+        return [(profile, int(count or 0)) for profile, count in self.db.execute(statement)], total
 
     def get_tutor_profile(
         self, profile_id: UUID, *, populate_existing: bool = False
@@ -93,6 +117,9 @@ class AdminReviewRepository:
         total = int(
             self.db.scalar(select(func.count()).select_from(TutorRequest).where(*filters)) or 0
         )
+        offset = (page - 1) * page_size
+        if total == 0 or offset >= total:
+            return [], total
         open_count = (
             select(func.count())
             .select_from(TutorApplication)
@@ -122,7 +149,7 @@ class AdminReviewRepository:
                 joinedload(TutorRequest.reviewer),
             )
             .order_by(*ordering)
-            .offset((page - 1) * page_size)
+            .offset(offset)
             .limit(page_size)
         )
         return [(request, int(count or 0)) for request, count in self.db.execute(statement)], total

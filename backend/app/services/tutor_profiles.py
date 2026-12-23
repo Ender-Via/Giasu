@@ -55,7 +55,10 @@ class TutorProfileService:
         self.audit = as_audit_service(audit)
 
     def list_mine(self, tutor_id: UUID) -> list[TutorProfileResponse]:
-        return [to_profile_response(p) for p in self.profiles.list_for_tutor(tutor_id)]
+        return [
+            to_profile_response(profile, evidence_count=evidence_count)
+            for profile, evidence_count in self.profiles.list_for_tutor_with_counts(tutor_id)
+        ]
 
     def get_mine(self, tutor_id: UUID, profile_id: UUID) -> TutorProfileDetailResponse:
         profile = self.profiles.get_for_tutor(tutor_id, profile_id)

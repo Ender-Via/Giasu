@@ -26,11 +26,14 @@ class NotificationRepository:
         total = int(
             self.db.scalar(select(func.count()).select_from(Notification).where(*filters)) or 0
         )
+        offset = (page - 1) * page_size
+        if total == 0 or offset >= total:
+            return [], total
         statement = (
             select(Notification)
             .where(*filters)
             .order_by(Notification.created_at.desc(), Notification.id.desc())
-            .offset((page - 1) * page_size)
+            .offset(offset)
             .limit(page_size)
         )
         return list(self.db.scalars(statement)), total

@@ -24,7 +24,9 @@ def to_evidence_response(
     )
 
 
-def _profile_fields(profile: TutorProfile) -> dict[str, object]:
+def _profile_fields(
+    profile: TutorProfile, *, evidence_count: int | None = None
+) -> dict[str, object]:
     return {
         "id": profile.id,
         "title": profile.title,
@@ -39,15 +41,19 @@ def _profile_fields(profile: TutorProfile) -> dict[str, object]:
         "availability": profile.availability,
         "isDefault": profile.is_default,
         "rejectReason": profile.reject_reason,
-        "evidenceCount": len(profile.evidences),
+        "evidenceCount": len(profile.evidences) if evidence_count is None else evidence_count,
         "submittedAtUtc": as_utc_or_none(profile.submitted_at),
         "createdAtUtc": as_utc(profile.created_at),
         "updatedAtUtc": as_utc(profile.updated_at),
     }
 
 
-def to_profile_response(profile: TutorProfile) -> TutorProfileResponse:
-    return TutorProfileResponse.model_validate(_profile_fields(profile))
+def to_profile_response(
+    profile: TutorProfile, *, evidence_count: int | None = None
+) -> TutorProfileResponse:
+    return TutorProfileResponse.model_validate(
+        _profile_fields(profile, evidence_count=evidence_count)
+    )
 
 
 def attach_evidence_urls(

@@ -45,6 +45,9 @@ class RecruitmentRepository:
         if student_id is not None:
             filters.append(TutorRequest.student_id == student_id)
         total = self.db.scalar(select(func.count()).select_from(TutorRequest).where(*filters)) or 0
+        offset = (page - 1) * page_size
+        if total == 0 or offset >= total:
+            return [], total
         open_count = (
             select(func.count())
             .select_from(TutorApplication)
@@ -60,7 +63,7 @@ class RecruitmentRepository:
             .where(*filters)
             .options(selectinload(TutorRequest.student), selectinload(TutorRequest.subject))
             .order_by(TutorRequest.updated_at.desc(), TutorRequest.id.desc())
-            .offset((page - 1) * page_size)
+            .offset(offset)
             .limit(page_size)
         )
         return [(request, count) for request, count in self.db.execute(statement)], total
