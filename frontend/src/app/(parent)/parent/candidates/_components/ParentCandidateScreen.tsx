@@ -5,18 +5,18 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import {
-  ApiErrorAlert, Button, ConfirmDialog, EmptyState, ErrorAlert, Input,
-  LoadingSpinner, Modal, NoticeBanner, ReputationLine, Textarea,
+  ApiErrorAlert, Avatar, Button, ConfirmDialog, EmptyState, ErrorAlert, Input,
+  LoadingSpinner, Modal, NoticeBanner, ReputationLine, Stars, Textarea,
 } from "@/components";
 import { useNotice } from "@/lib/use-notice";
 import { toApiError } from "@/lib/axios";
-import { formatVietnamDateTime, getNowVietnamDateTimeLocal, toVietnamIsoString } from "@/lib/datetime";
+import { formatVietnamDateFromUtc, formatVietnamDateTime, getNowVietnamDateTimeLocal, toVietnamIsoString } from "@/lib/datetime";
 import { formatMoney } from "@/lib/format";
 import { EDUCATION_LEVEL_LABELS, TEACHING_MODE_LABELS } from "@/types/catalog";
 
 import {
   UUID_PATTERN, useCandidateDecision, useParentCandidate,
-  type CandidateDecision, type CandidateDetail,
+  type CandidateDecision, type CandidateDetail, type CandidateReview,
 } from "../../_lib/parent-candidates-api";
 import { ACTION_LINK } from "../../_lib/parent-request-display";
 import { CandidateStatus, CandidateVerification } from "./CandidateBadges";
@@ -163,6 +163,31 @@ function CandidateProfile({ candidate }: { candidate: CandidateDetail }) {
   );
 }
 
+function RecentReviews({ reviews }: { reviews: CandidateReview[] }) {
+  return (
+    <section className={PANEL}>
+      <h2 className="font-semibold text-on-surface">Đánh giá gần đây</h2>
+      {reviews.length === 0 ? (
+        <p className="text-sm text-on-surface-variant">Gia sư chưa có đánh giá nào.</p>
+      ) : (
+        <ul className="divide-y divide-slate-200">
+          {reviews.map((review) => (
+            <li key={review.id} className="space-y-1 py-3 text-sm first:pt-0 last:pb-0">
+              <p className="flex flex-wrap items-center gap-x-2 text-on-surface-variant">
+                <Stars value={review.stars} />
+                <span>{formatVietnamDateFromUtc(review.createdAtUtc)}</span>
+              </p>
+              <p className="whitespace-pre-wrap break-words text-on-surface">
+                {review.comment ?? <span className="text-on-surface-variant">Không có nhận xét.</span>}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function ParentCandidateScreen({ applicationId }: { applicationId: string }) {
   const query = useParentCandidate(applicationId);
   const decision = useCandidateDecision(applicationId);
@@ -231,6 +256,7 @@ export function ParentCandidateScreen({ applicationId }: { applicationId: string
       <section className={PANEL}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <Avatar name={candidate.tutor.fullName} url={candidate.tutor.avatarUrl} size="md" />
             <h2 className="break-words text-lg font-bold text-on-surface">{candidate.tutor.fullName}</h2>
             <CandidateVerification verified={candidate.tutor.verificationStatus === "Verified"} />
           </div>
@@ -239,6 +265,18 @@ export function ParentCandidateScreen({ applicationId }: { applicationId: string
         <p className="text-sm text-on-surface-variant">Ứng tuyển {formatVietnamDateTime(candidate.createdAtUtc)}</p>
         {/* Điểm uy tín gia sư (FR-28, S10-06), mọi trạng thái phiếu */}
         <ReputationLine label="Uy tín" reputation={candidate.reputation} />
+        <dl className="space-y-1 text-sm">
+          {candidate.university && (
+            <div className="flex flex-wrap gap-x-1">
+              <dt className="text-on-surface-variant">Trường:</dt>
+              <dd className="font-semibold text-on-surface">{candidate.university}</dd>
+            </div>
+          )}
+          <div className="flex flex-wrap gap-x-1">
+            <dt className="text-on-surface-variant">Buổi dạy đã hoàn thành:</dt>
+            <dd className="font-semibold text-on-surface">{candidate.completedSessions}</dd>
+          </div>
+        </dl>
         {phone && (
           <p className="text-sm text-on-surface">
             Điện thoại: <a href={"tel:" + phone} className="inline-flex min-h-11 items-center font-semibold text-primary hover:underline">{phone}</a>
@@ -252,6 +290,7 @@ export function ParentCandidateScreen({ applicationId }: { applicationId: string
       </section>
 
       <CandidateProfile candidate={candidate} />
+      <RecentReviews reviews={candidate.recentReviews} />
 
       {candidate.status === "TrialInvited" && candidate.trialScheduledAtUtc && (
         <section className="space-y-2 rounded-2xl border border-amber-200 bg-amber-100 p-4 text-sm text-amber-800">

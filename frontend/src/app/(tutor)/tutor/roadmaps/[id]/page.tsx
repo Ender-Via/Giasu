@@ -8,6 +8,7 @@ import {
   Button,
   ConfirmDialog,
   EmptyState,
+  EndRoadmapButton,
   ErrorAlert,
   Icons,
   LoadingSpinner,
@@ -161,6 +162,13 @@ function RoadmapDetailBody({ roadmap, tab }: { roadmap: RoadmapDetail; tab: Deta
             <Button variant="primary" onClick={openSubmit} className="min-h-11 sm:min-h-0">
               Gửi phụ huynh duyệt
             </Button>
+          ) : roadmap.status === "Active" ? (
+            <EndRoadmapButton
+              roadmapId={roadmap.id}
+              studentName={roadmap.relation.studentName}
+              onSuccess={showSuccess}
+              onError={showError}
+            />
           ) : null
         }
       />

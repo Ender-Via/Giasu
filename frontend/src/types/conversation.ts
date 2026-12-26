@@ -5,6 +5,7 @@ import type { TutorApplicationStatus } from "./tutor-application";
 export interface ConversationCounterpart {
   fullName: string;
   role: "Tutor" | "Parent";
+  avatarUrl: string | null;
 }
 
 export interface ConversationRequestSummary {

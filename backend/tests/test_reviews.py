@@ -673,12 +673,12 @@ async def test_ac_review_05_cong_thuc_diem_uy_tin(  # AC-REVIEW-05, FR-28, D30
     # Admin gọi /api/reputation/me -> 403.
     assert (await client.get(REPUTATION_ME, headers=admin.headers)).status_code == 403
 
-    # G3 mới đăng ký chưa có hoạt động -> tác vụ đêm tính đầu tiên ra 90.00.
+    # G3 mới đăng ký chưa có đánh giá -> tác vụ đêm giữ nguyên trạng thái chưa có điểm.
     assert run_reputation_recalculation_job(db_session, LoggingEmailSender()) >= 1
     db_session.expire_all()
     g3_row = db_session.get(Tutor, tutor_g3.user_id)
     assert g3_row is not None
-    assert g3_row.reputation_score == Decimal("90.00")
+    assert g3_row.reputation_score is None
 
 
 async def test_ac_review_06_tinh_lai_khi_vi_pham_va_tac_vu_dem(  # AC-REVIEW-06, FR-28, FR-31, D15
@@ -768,6 +768,19 @@ async def test_ac_review_06_tinh_lai_khi_vi_pham_va_tac_vu_dem(  # AC-REVIEW-06,
     monkeypatch.setattr("app.services.reputation.utc_now", lambda: early_vn)
     assert run_reputation_recalculation_job(db_session, LoggingEmailSender()) == 0
     assert db_session.get(Parent, parent.user_id).reputation_score is None
+
+    # Parent nhận một đánh giá 5 sao -> có đủ điều kiện để tính điểm.
+    db_session.add(
+        Review(
+            id=uuid4(),
+            roadmap_id=roadmap.id,
+            reviewer_id=tutor.user_id,
+            reviewee_id=parent.user_id,
+            stars=5,
+            created_at=NOW,
+        )
+    )
+    db_session.commit()
 
     # Sau 02:00 giờ VN -> chạy lần đầu tính điểm cho Parent, lần hai trong cùng ngày không đổi gì.
     monkeypatch.setattr("app.services.reputation.utc_now", lambda: nightly_time)
@@ -1188,9 +1201,115 @@ async def test_ac_review_08_admin_xu_ly_co(  # AC-REVIEW-08, FR-29, BR-22, BR-SC
         assert statuses == [200, 409]
 
 
-async def test_worker_reputation_run_due_jobs_qua_moc_2_gio_vn(  # FR-28, D15
-    db_session: Session, tutor, monkeypatch: pytest.MonkeyPatch
+async def test_chua_co_danh_gia_thi_khong_co_diem_uy_tin(  # FR-28
+    client, db_session, tutor, profile_factory, requests_factory, monkeypatch
 ) -> None:
+    assert (
+        compute_reputation_score(
+            average_stars=None,
+            review_count=0,
+            completed_sessions=3,
+            cancelled_sessions=0,
+            resolved_violations=0,
+        )
+        is None
+    )
+
+    # Điểm 90 mặc định lưu từ trước: API ẩn ngay, tác vụ đêm đưa về rỗng.
+    _, parent, application = _seed_roadmap(
+        db_session,
+        tutor=tutor,
+        profile_factory=profile_factory,
+        requests_factory=requests_factory,
+        completed_sessions=1,
+    )
+    db_session.get(Tutor, tutor.user_id).reputation_score = Decimal("90.00")
+    db_session.commit()
+    mine = await client.get(REPUTATION_ME, headers=tutor.headers)
+    assert (mine.json()["data"]["score"], mine.json()["data"]["reviewCount"]) == (None, 0)
+    candidate = await client.get(
+        f"/api/tutor-applications/{application.id}", headers=parent.headers
+    )
+    assert candidate.json()["data"]["reputation"]["score"] is None
+
+    nightly_time = datetime(2026, 12, 7, 3, 0, tzinfo=VIETNAM_TIMEZONE).astimezone(timezone.utc)
+    monkeypatch.setattr("app.services.reputation.utc_now", lambda: nightly_time)
+    run_reputation_recalculation_job(db_session, LoggingEmailSender())
+    db_session.expire_all()
+    assert db_session.get(Tutor, tutor.user_id).reputation_score is None
+
+
+async def test_ket_thuc_lo_trinh_khong_lam_giam_ty_le_hoan_thanh(  # FR-15, FR-28
+    client, db_session, tutor, profile_factory, requests_factory
+) -> None:
+    roadmap, parent, _ = _seed_roadmap(
+        db_session,
+        tutor=tutor,
+        profile_factory=profile_factory,
+        requests_factory=requests_factory,
+        completed_sessions=3,
+        cancelled_sessions=1,
+    )
+    for days in (1, 2):
+        start_at = NOW + timedelta(days=days)
+        db_session.add(
+            ClassSession(
+                id=uuid4(),
+                roadmap_id=roadmap.id,
+                scheduled_start_at=start_at,
+                scheduled_end_at=start_at + timedelta(hours=1),
+                status="Scheduled",
+                created_at=NOW,
+                updated_at=NOW,
+            )
+        )
+    db_session.commit()
+
+    ended = await client.post(f"{ROADMAPS}/{roadmap.id}/end", headers=tutor.headers)
+    assert ended.status_code == 200, ended.text
+    cancelled = list(
+        db_session.scalars(
+            select(ClassSession.id).where(
+                ClassSession.roadmap_id == roadmap.id, ClassSession.status == "Cancelled"
+            )
+        )
+    )
+    assert len(cancelled) == 3
+
+    # Chỉ buổi hủy thông thường được tính, ở cả API cá nhân lẫn truy vấn gộp của tác vụ đêm.
+    for account in (tutor, parent):
+        data = (await client.get(REPUTATION_ME, headers=account.headers)).json()["data"]
+        assert (data["completedSessions"], data["cancelledSessions"]) == (3, 1)
+    user_ids = {tutor.user_id, parent.user_id}
+    assert ReputationRepository(db_session).get_bulk_session_counts(user_ids) == {
+        user_id: (3, 1) for user_id in user_ids
+    }
+
+
+async def test_worker_reputation_run_due_jobs_qua_moc_2_gio_vn(  # FR-28, D15
+    db_session: Session,
+    tutor,
+    profile_factory,
+    requests_factory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    roadmap, parent, _ = _seed_roadmap(
+        db_session,
+        tutor=tutor,
+        profile_factory=profile_factory,
+        requests_factory=requests_factory,
+    )
+    db_session.add(
+        Review(
+            id=uuid4(),
+            roadmap_id=roadmap.id,
+            reviewer_id=parent.user_id,
+            reviewee_id=tutor.user_id,
+            stars=4,
+            created_at=NOW,
+        )
+    )
+    db_session.commit()
     reputation_job = next(
         job for job in build_default_jobs() if job.name == REPUTATION_JOB_NAME
     )
@@ -1227,7 +1346,8 @@ async def test_worker_reputation_run_due_jobs_qua_moc_2_gio_vn(  # FR-28, D15
         email_sender=LoggingEmailSender(),
     )
     assert len(second) == 1
-    assert (second[0].succeeded, second[0].processed) == (True, 1)
+    # Gia sư có điểm mới, phụ huynh cùng lộ trình được ghi nhận lần tính đầu dù chưa có điểm.
+    assert (second[0].succeeded, second[0].processed) == (True, 2)
     db_session.expire_all()
     assert db_session.get(Tutor, tutor.user_id).reputation_score == Decimal("90.00")
 

@@ -4,9 +4,14 @@ from uuid import UUID
 from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session, selectinload
 
+from app.core.constants import VerificationStatus
 from app.core.recruitment_status import TutorApplicationStatus
 from app.db.models import (
+    ClassSession,
     Conversation,
+    LearningRoadmap,
+    Review,
+    StudentVerification,
     Tutor,
     TutorApplication,
     TutorProfile,
@@ -88,6 +93,37 @@ class ParentCandidateRepository:
         )
         application, count = self.db.execute(statement).one()
         return application, int(count or 0)
+
+    def get_verified_university(self, tutor_id: UUID) -> str | None:
+        return self.db.scalar(
+            select(StudentVerification.university)
+            .where(
+                StudentVerification.tutor_id == tutor_id,
+                StudentVerification.status == VerificationStatus.VERIFIED,
+            )
+            .order_by(StudentVerification.reviewed_at.desc(), StudentVerification.id.desc())
+            .limit(1)
+        )
+
+    def count_completed_sessions(self, tutor_id: UUID) -> int:
+        return int(
+            self.db.scalar(
+                select(func.count(ClassSession.id))
+                .join(LearningRoadmap, LearningRoadmap.id == ClassSession.roadmap_id)
+                .where(LearningRoadmap.tutor_id == tutor_id, ClassSession.status == "Completed")
+            )
+            or 0
+        )
+
+    def list_recent_reviews(self, tutor_id: UUID, limit: int) -> list[Review]:
+        return list(
+            self.db.scalars(
+                select(Review)
+                .where(Review.reviewee_id == tutor_id)
+                .order_by(Review.created_at.desc(), Review.id.desc())
+                .limit(limit)
+            )
+        )
 
     def transition(
         self, application_id: UUID, before: str, after: str, now: datetime, **fields: object

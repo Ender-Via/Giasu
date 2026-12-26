@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_audit_log_service, require_roles
 from app.api.notifications import get_notification_service
 from app.api.reviews import get_reputation_service
+from app.api.tutor_avatars import get_avatar_urls
 from app.core.constants import ROLE_PARENT
 from app.db.session import get_db
 from app.repositories.conversations import ConversationRepository
@@ -20,6 +21,7 @@ from app.services.audit_logs import AuditLogService
 from app.services.notifications import NotificationService
 from app.services.parent_candidates import ParentCandidateService
 from app.services.reputation import ReputationService
+from app.services.tutor_avatars import TutorAvatarUrls
 
 router = APIRouter(prefix="/api", tags=["Parent Candidates"])
 ParentUser = Annotated[CurrentUserResponse, Depends(require_roles(ROLE_PARENT))]
@@ -30,6 +32,7 @@ def get_parent_candidate_service(
     audit: Annotated[AuditLogService, Depends(get_audit_log_service)],
     notifications: Annotated[NotificationService, Depends(get_notification_service)],
     reputation: Annotated[ReputationService, Depends(get_reputation_service)],
+    avatars: Annotated[TutorAvatarUrls, Depends(get_avatar_urls)],
 ) -> ParentCandidateService:
     return ParentCandidateService(
         ParentCandidateRepository(db),
@@ -38,6 +41,7 @@ def get_parent_candidate_service(
         notifications,
         ConversationRepository(db),
         reputation,
+        avatars,
     )
 
 

@@ -3,7 +3,10 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Final
 
+from app.core.image_integrity import is_intact_image
+
 MAX_EVIDENCE_BYTES: Final = 5 * 1024 * 1024
+MAX_AVATAR_BYTES: Final = 2 * 1024 * 1024
 MAX_FILE_NAME_LENGTH: Final = 255
 
 _SIGNATURES: Final = (
@@ -54,14 +57,34 @@ def detect_content_type(data: bytes) -> str | None:
     return None
 
 
+def _matching_content_type(name: str, data: bytes) -> str | None:
+    """Trả loại tệp khi nội dung khớp với đuôi tệp, ngược lại trả None."""
+    detected = detect_content_type(data)
+    by_extension = _EXTENSIONS.get(PurePosixPath(name).suffix.lower())
+    return detected if detected == by_extension else None
+
+
 def validate_evidence_file(incoming: IncomingFile) -> tuple[ValidatedFile | None, str | None]:
     name = clean_file_name(incoming.file_name)
     if len(incoming.data) > MAX_EVIDENCE_BYTES:
         return None, f"Tệp '{name}' vượt quá 5 MB."
 
-    detected = detect_content_type(incoming.data)
-    by_extension = _EXTENSIONS.get(PurePosixPath(name).suffix.lower())
-    if detected is None or detected != by_extension:
+    detected = _matching_content_type(name, incoming.data)
+    if detected is None:
         return None, f"Tệp '{name}' không đúng định dạng JPG, PNG hoặc PDF."
+
+    return ValidatedFile(file_name=name, content_type=detected, data=incoming.data), None
+
+
+def validate_avatar_file(incoming: IncomingFile) -> tuple[ValidatedFile | None, str | None]:
+    name = clean_file_name(incoming.file_name)
+    if len(incoming.data) > MAX_AVATAR_BYTES:
+        return None, f"Ảnh '{name}' vượt quá 2 MB."
+
+    detected = _matching_content_type(name, incoming.data)
+    if detected not in ("image/jpeg", "image/png"):
+        return None, f"Ảnh '{name}' không đúng định dạng JPG hoặc PNG."
+    if not is_intact_image(incoming.data, detected):
+        return None, f"Ảnh '{name}' bị hỏng hoặc không đọc được."
 
     return ValidatedFile(file_name=name, content_type=detected, data=incoming.data), None

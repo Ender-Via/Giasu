@@ -264,6 +264,7 @@ async def test_gui_nhan_tin_nhan_va_sap_xep_hoi_thoai(  # AC-CHAT-02
     assert tutor_mine.json()["data"]["items"][0]["counterpart"] == {
         "fullName": "Hoàng Lan Phụ Huynh",
         "role": "Parent",
+        "avatarUrl": None,
     }
 
     assert parent_mine.json()["data"]["items"][0]["id"] == target_id
@@ -271,6 +272,7 @@ async def test_gui_nhan_tin_nhan_va_sap_xep_hoi_thoai(  # AC-CHAT-02
     assert parent_mine.json()["data"]["items"][0]["counterpart"] == {
         "fullName": "Lê Minh Gia Sư",
         "role": "Tutor",
+        "avatarUrl": None,
     }
 
     # Không phát sinh thông báo khi gửi tin nhắn.
