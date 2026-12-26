@@ -96,6 +96,40 @@ async def test_ac_apply_10_11_xem_ung_vien_va_gioi_han_thong_tin(client, db_sess
     assert db_session.scalar(select(Notification)) is None
 
 
+async def test_loc_nhom_ung_vien_truoc_phan_trang(client, recruitment, make_account):
+    parent, request, candidate = recruitment
+    for status in ("Pending", "Viewed", "TrialInvited", "Rejected", "Withdrawn"):
+        candidate(status)
+    path = f"/api/tutor-requests/{request.id}/applications"
+    first = await client.get(
+        path, headers=parent.headers, params={"group": "waiting", "pageSize": 1}
+    )
+    second = await client.get(
+        path, headers=parent.headers, params={"group": "waiting", "pageSize": 1, "page": 2}
+    )
+    assert first.status_code == second.status_code == 200
+    assert first.json()["data"]["totalCount"] == second.json()["data"]["totalCount"] == 2
+    assert {
+        first.json()["data"]["items"][0]["status"],
+        second.json()["data"]["items"][0]["status"],
+    } == {"Pending", "Viewed"}
+    for group, expected in (("trial", {"TrialInvited"}), ("closed", {"Rejected", "Withdrawn"})):
+        response = await client.get(path, headers=parent.headers, params={"group": group})
+        assert response.status_code == 200
+        assert {item["status"] for item in response.json()["data"]["items"]} == expected
+        assert response.json()["data"]["totalCount"] == len(expected)
+    combined = await client.get(
+        path, headers=parent.headers, params={"group": "waiting", "status": "Viewed"}
+    )
+    assert combined.json()["data"]["totalCount"] == 1
+    assert combined.json()["data"]["items"][0]["status"] == "Viewed"
+    invalid = await client.get(path, headers=parent.headers, params={"group": "invalid"})
+    assert invalid.status_code == 400
+    outsider = make_account(3)
+    outside = await client.get(path, headers=outsider.headers, params={"group": "waiting"})
+    assert outside.status_code == 404
+
+
 async def test_ac_apply_12_tu_choi_ung_vien(client, db_session, recruitment):
     parent, _, candidate = recruitment
     tutor, viewed = candidate("Viewed")
