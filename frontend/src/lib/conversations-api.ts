@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-query";
 import { apiClient } from "@/lib/axios";
 import type { ApiResponse } from "@/types/auth";
+import type { OpenConversationResponse, TutorApplicationStatus } from "@/types/tutor-application";
 import type {
   ConversationItem,
   ConversationPage,
@@ -28,6 +29,45 @@ export const CONVERSATIONS_QUERY_KEY = ["conversations"] as const;
 export const MY_CONVERSATIONS_QUERY_KEY = ["conversations", "mine"] as const;
 export const conversationQueryKey = (id: string) => ["conversations", id] as const;
 export const messagesQueryKey = (id: string) => ["conversations", id, "messages"] as const;
+
+// SCR-TUT-06 và SCR-PAR-05: thao tác chat theo trạng thái phiếu (D26).
+// - Viewed, TrialInvited, Hired → "Nhắn tin"
+// - Rejected, NotHired, Withdrawn → "Xem tin nhắn" nếu đã có hội thoại (conversationId)
+export function getMessageButtonLabel(
+  status: TutorApplicationStatus,
+  conversationId: string | null
+): string | null {
+  if (status === "Viewed" || status === "TrialInvited" || status === "Hired") {
+    return "Nhắn tin";
+  }
+  if (
+    (status === "Rejected" || status === "NotHired" || status === "Withdrawn") &&
+    conversationId
+  ) {
+    return "Xem tin nhắn";
+  }
+  return null;
+}
+
+// Mở/tạo hội thoại từ phiếu ứng tuyển (SCR-TUT-06 hành vi 3; FR-14, S05-01).
+// BE trả 409 nếu phiếu còn Pending hoặc đã đóng mà chưa có hội thoại.
+export function useStartConversation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (applicationId: string) => {
+      const res = await apiClient.post<ApiResponse<OpenConversationResponse>>("/api/conversations", {
+        applicationId,
+      });
+      return res.data.data;
+    },
+    onSettled: async (conversation) => {
+      await queryClient.invalidateQueries({ queryKey: ["tutor-applications"] });
+      if (conversation) {
+        await queryClient.invalidateQueries({ queryKey: MY_CONVERSATIONS_QUERY_KEY });
+      }
+    },
+  });
+}
 
 // Tin nhắn đã tải của một hội thoại, cũ trước mới sau. pollFailures đếm số lần polling lỗi liên
 // tiếp để chỉ hiện dải "Mất kết nối" sau 3 lần, không báo lỗi mỗi 5 giây (SCR-COM-03 trạng thái)
