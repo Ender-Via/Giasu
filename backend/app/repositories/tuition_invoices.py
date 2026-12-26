@@ -217,6 +217,7 @@ class TuitionInvoiceRepository:
         statement = (
             select(TuitionInvoice)
             .options(
+                selectinload(TuitionInvoice.roadmap).selectinload(LearningRoadmap.parent).selectinload(Parent.user),
                 selectinload(TuitionInvoice.roadmap).selectinload(LearningRoadmap.student),
                 selectinload(TuitionInvoice.roadmap).selectinload(LearningRoadmap.subject),
             )
