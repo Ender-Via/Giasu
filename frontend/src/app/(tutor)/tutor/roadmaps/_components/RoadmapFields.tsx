@@ -4,6 +4,7 @@ import { useFieldArray, useWatch, type UseFormReturn } from "react-hook-form";
 import { Button, Input, Select, Textarea } from "@/components";
 import { formatMoney } from "@/lib/format";
 import { DAY_OF_WEEK_LABELS } from "@/types/learning-roadmap";
+import { RoadmapAssistant } from "./RoadmapAssistant";
 import {
   DAY_OF_WEEK_VALIDATE,
   EMPTY_SCHEDULE_SLOT,
@@ -57,6 +58,7 @@ export function RoadmapFields({ form, disabled = false }: RoadmapFieldsProps) {
     rules: { validate: PLAN_ITEMS_VALIDATE },
   });
   const goal = useWatch({ control, name: "goal" });
+  const applicationId = useWatch({ control, name: "applicationId" });
   const scheduleNote = useWatch({ control, name: "scheduleNote" });
   const feeInput = useWatch({ control, name: "feePerSession" });
   const planItems = useWatch({ control, name: "planItems" });
@@ -73,6 +75,10 @@ export function RoadmapFields({ form, disabled = false }: RoadmapFieldsProps) {
 
   return (
     <div className="space-y-5">
+      <RoadmapAssistant
+        key={applicationId} applicationId={applicationId}
+        form={form} replace={plan.replace} disabled={disabled}
+      />
       <Textarea
         label="Mục tiêu"
         required

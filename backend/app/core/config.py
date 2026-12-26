@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     )
     trusted_proxies: Annotated[list[str], NoDecode] = Field(default_factory=list)
     supabase_secret_key: SecretStr | None = None
+    openrouter_api_key: SecretStr | None = None
+    openrouter_model: str = "google/gemini-2.5-flash-lite"
     supabase_storage_bucket: str = "evidences"
 
     @field_validator(

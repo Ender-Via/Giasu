@@ -74,6 +74,53 @@ npm run dev
 
 Frontend ở `http://localhost:3000`.
 
+## Gợi ý AI cho gia sư
+
+Backend đọc `OPENROUTER_API_KEY` từ môi trường hoặc `backend/.env`. Không đưa khóa vào
+frontend, mã nguồn hoặc log. Biến tùy chọn `OPENROUTER_MODEL` mặc định là
+`google/gemini-2.5-flash-lite`. Khi thiếu khóa hoặc dịch vụ lỗi, gia sư vẫn có thể nhập tay.
+
+- Chọn phiếu đã nhận dạy, nhập số tuần và bấm **AI gợi ý**. Để sửa bản nháp, nhập yêu cầu
+  và bấm **AI chỉnh sửa**. Có thể xem trước khi thay nội dung và hoàn tác một bước.
+- Trong form tạo báo cáo, chọn kỳ có buổi hoàn thành hoặc bài kiểm tra rồi bấm
+  **AI viết nhận xét**. Chỉ nút **Tạo báo cáo** mới gửi báo cáo cho phụ huynh.
+- Backend lọc văn bản thành từ khóa học tập trước khi gửi. Tránh nhập thông tin cá nhân.
+  Một số thuật ngữ riêng có thể bị lược bỏ. Hai chức năng dùng chung giới hạn 5 lượt/phút
+  cho mỗi gia sư trên từng tiến trình API.
+
+## Demo học phí tháng trước
+
+Để thử tự động toàn luồng trên SQLite trong bộ nhớ, chạy từ `backend/` khi
+`TEST_DATABASE_URL` và `PYTEST_MIGRATED_SCHEMA` chưa đặt.
+
+```bash
+uv run pytest -q tests/test_demo_seeder.py::test_demo_tuition_generate_pay_confirm
+```
+
+Để demo trên giao diện, dùng **DB thử nghiệm riêng** đã có schema và tài khoản Supabase
+demo được liên kết. Khi nạp mới, thực hiện từ `backend/` với worker tự động tạm dừng
+nếu muốn quan sát thời điểm tạo kỳ.
+
+```bash
+uv run python -m app.demo seed --prepare-tuition
+uv run python -m app.demo tuition
+```
+
+Lệnh đầu chuẩn bị các buổi Toán đã hoàn thành trong tháng trước theo giờ Việt Nam.
+Nếu cần đồng bộ tài khoản demo trên Supabase thử nghiệm, cấu hình `DEMO_USER_PASSWORD` và
+thêm `--ensure-supabase-auth` khi seed. Lệnh thứ hai dùng cùng logic với worker nhưng chỉ
+xét lộ trình Toán demo. Chạy lại không tạo trùng và không mở lại kỳ đã thanh toán.
+Nếu đã seed từ trước, các kỳ hiện có được giữ nguyên.
+
+1. Phụ huynh vào `/parent/payments`, bấm **Làm mới**, kiểm tra số buổi và tổng tiền kỳ Toán
+   tháng trước rồi ghi nhận thanh toán bằng tiền mặt.
+2. Gia sư vào `/tutor/tuition`, bấm **Làm mới**, kiểm tra giao dịch và xác nhận đã nhận tiền.
+3. Phụ huynh mở lại chi tiết để kiểm tra thời điểm gia sư xác nhận.
+
+Worker định kỳ chạy trên GitHub Actions khi `ENABLE_WORKER_CRON=true`. Job
+`tuition-monthly-invoice` tính kỳ tháng liền trước cho lộ trình đang học hoặc đã kết thúc,
+chỉ tính buổi hoàn thành, hạn thanh toán ngày 7 của tháng sau.
+
 ## Kiểm thử trước PR
 
 ```bash
