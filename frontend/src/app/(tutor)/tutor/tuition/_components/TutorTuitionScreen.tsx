@@ -246,7 +246,11 @@ export function TutorTuitionScreen() {
         </div>
       </div>
       {roadmaps.isError && !roadmaps.isFetching ? (
-        <ErrorAlert message="Không thể tải bộ lọc lộ trình." onRetry={() => void roadmaps.refetch()} />
+        <ErrorAlert
+          title="Không thể tải bộ lọc lộ trình"
+          message={toApiError(roadmaps.error).message}
+          onRetry={() => void roadmaps.refetch()}
+        />
       ) : null}
 
       {/* [3] Danh sách kỳ */}
