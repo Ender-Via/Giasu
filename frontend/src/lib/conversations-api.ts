@@ -60,10 +60,10 @@ export function useStartConversation() {
       });
       return res.data.data;
     },
-    onSettled: async (conversation) => {
-      await queryClient.invalidateQueries({ queryKey: ["tutor-applications"] });
+    onSettled: (conversation) => {
+      void queryClient.invalidateQueries({ queryKey: ["tutor-applications"] });
       if (conversation) {
-        await queryClient.invalidateQueries({ queryKey: MY_CONVERSATIONS_QUERY_KEY });
+        void queryClient.invalidateQueries({ queryKey: MY_CONVERSATIONS_QUERY_KEY });
       }
     },
   });
