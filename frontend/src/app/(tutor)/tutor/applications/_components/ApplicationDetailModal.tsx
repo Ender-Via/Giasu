@@ -21,7 +21,7 @@ export function ApplicationDetailModal({
   applicationId,
   onClose,
 }: ApplicationDetailModalProps) {
-  const { data, isPending, error, refetch } = useApplicationDetail(applicationId);
+  const { data, isPending, isError, isFetching, error, refetch } = useApplicationDetail(applicationId);
 
   return (
     <Modal
@@ -47,6 +47,14 @@ export function ApplicationDetailModal({
         </div>
       ) : (
         <div className="space-y-4">
+          {/* Lần tải lại lỗi: giữ chi tiết cũ, cảnh báo phía trên (§4.2) */}
+          {isError && !isFetching ? (
+            <ErrorAlert
+              title="Không làm mới được chi tiết phiếu"
+              message={toApiError(error).message}
+              onRetry={() => void refetch()}
+            />
+          ) : null}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Badge tone={TUTOR_APPLICATION_STATUS_TONES[data.status]}>
               {TUTOR_APPLICATION_STATUS_LABELS[data.status]}

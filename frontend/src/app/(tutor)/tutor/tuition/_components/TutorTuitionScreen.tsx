@@ -245,14 +245,19 @@ export function TutorTuitionScreen() {
           />
         </div>
       </div>
-      {roadmaps.isError ? (
-        <ErrorAlert message="Không thể tải bộ lọc lộ trình." onRetry={() => void roadmaps.refetch()} />
+      {roadmaps.isError && !roadmaps.isFetching ? (
+        <ErrorAlert
+          title="Không thể tải bộ lọc lộ trình"
+          message={toApiError(roadmaps.error).message}
+          onRetry={() => void roadmaps.refetch()}
+        />
       ) : null}
 
       {/* [3] Danh sách kỳ */}
-      {query.isError ? (
+      {/* Lần tải lại lỗi khi đã có dữ liệu: giữ danh sách cũ, cảnh báo phía trên (§4.2) */}
+      {query.isError && !query.isFetching ? (
         <ErrorAlert
-          title="Không tải được học phí"
+          title={data ? "Không làm mới được danh sách học phí" : "Không tải được học phí"}
           message={toApiError(query.error).message}
           onRetry={() => void query.refetch()}
         />

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  AssessmentCards,
   AssessmentTable,
   Button,
   EmptyState,
@@ -35,6 +36,9 @@ export function ProgressTab({ roadmap, onSuccess }: ProgressTabProps) {
   const reports = useProgressReports(roadmap.id, reportPage);
   const [assessmentTarget, setAssessmentTarget] = useState<AssessmentTarget>(null);
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const editAssessment = isActive
+    ? (assessment: AssessmentItem) => setAssessmentTarget({ assessment })
+    : undefined;
 
   return (
     <div className="space-y-6">
@@ -71,9 +75,10 @@ export function ProgressTab({ roadmap, onSuccess }: ProgressTabProps) {
         </div>
 
         {assessments.isPending ? <LoadingSpinner label="Đang tải điểm kiểm tra..." /> : null}
-        {assessments.isError ? (
+        {/* Lần tải lại lỗi khi đã có dữ liệu: giữ dữ liệu cũ, cảnh báo phía trên (§4.2) */}
+        {assessments.isError && !assessments.isFetching ? (
           <ErrorAlert
-            title="Không tải được điểm kiểm tra"
+            title={assessments.data ? "Không làm mới được điểm kiểm tra" : "Không tải được điểm kiểm tra"}
             message={toApiError(assessments.error).message}
             onRetry={() => void assessments.refetch()}
           />
@@ -85,10 +90,11 @@ export function ProgressTab({ roadmap, onSuccess }: ProgressTabProps) {
           <>
             <SummaryRow summary={assessments.data.summary} />
             <ScoreChart items={assessments.data.items} />
-            <AssessmentTable
-              items={[...assessments.data.items].reverse()}
-              onEdit={isActive ? (assessment) => setAssessmentTarget({ assessment }) : undefined}
-            />
+            {/* Bảng từ xl, thẻ dưới xl (§4.6) */}
+            <AssessmentCards items={[...assessments.data.items].reverse()} onEdit={editAssessment} />
+            <div className="hidden xl:block">
+              <AssessmentTable items={[...assessments.data.items].reverse()} onEdit={editAssessment} />
+            </div>
           </>
         ) : null}
       </section>
@@ -110,9 +116,9 @@ export function ProgressTab({ roadmap, onSuccess }: ProgressTabProps) {
         </div>
 
         {reports.isPending ? <LoadingSpinner label="Đang tải báo cáo tiến độ..." /> : null}
-        {reports.isError ? (
+        {reports.isError && !reports.isFetching ? (
           <ErrorAlert
-            title="Không tải được báo cáo tiến độ"
+            title={reports.data ? "Không làm mới được báo cáo tiến độ" : "Không tải được báo cáo tiến độ"}
             message={toApiError(reports.error).message}
             onRetry={() => void reports.refetch()}
           />
