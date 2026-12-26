@@ -92,6 +92,9 @@ Assert-CommandExists "uv"
 Assert-CommandExists "node"
 Assert-CommandExists "npm"
 
+$PreviousNextPublicApiBaseUrl = $env:NEXT_PUBLIC_API_BASE_URL
+$PreviousCorsAllowedOrigins = $env:CORS_ALLOWED_ORIGINS
+
 if ($BackendPort -ne 5015) {
     $env:NEXT_PUBLIC_API_BASE_URL = "http://localhost:$BackendPort"
     Write-Host "Đã ghi đè NEXT_PUBLIC_API_BASE_URL=$($env:NEXT_PUBLIC_API_BASE_URL) cho phiên chạy này." -ForegroundColor Yellow
@@ -192,6 +195,18 @@ try {
     Pop-Location
 }
 finally {
+    if ($null -eq $PreviousNextPublicApiBaseUrl) {
+        Remove-Item Env:NEXT_PUBLIC_API_BASE_URL -ErrorAction SilentlyContinue
+    }
+    else {
+        $env:NEXT_PUBLIC_API_BASE_URL = $PreviousNextPublicApiBaseUrl
+    }
+    if ($null -eq $PreviousCorsAllowedOrigins) {
+        Remove-Item Env:CORS_ALLOWED_ORIGINS -ErrorAction SilentlyContinue
+    }
+    else {
+        $env:CORS_ALLOWED_ORIGINS = $PreviousCorsAllowedOrigins
+    }
     if ((Get-Location).Path -ne $RepoRoot) {
         Pop-Location -ErrorAction SilentlyContinue
     }

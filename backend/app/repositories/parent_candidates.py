@@ -5,13 +5,30 @@ from sqlalchemy import case, func, select, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.recruitment_status import TutorApplicationStatus
-from app.db.models import Tutor, TutorApplication, TutorProfile, TutorProfileEvidence, TutorRequest
+from app.db.models import (
+    Conversation,
+    Tutor,
+    TutorApplication,
+    TutorProfile,
+    TutorProfileEvidence,
+    TutorRequest,
+)
 from app.schemas.tutor_applications import ApplicationQuery
 
 
 class ParentCandidateRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
+
+    def owns_request(self, parent_id: UUID, request_id: UUID) -> bool:
+        return (
+            self.db.scalar(
+                select(TutorRequest.id).where(
+                    TutorRequest.id == request_id, TutorRequest.parent_id == parent_id
+                )
+            )
+            is not None
+        )
 
     def find_owned_request_id(self, parent_id: UUID, application_id: UUID) -> UUID | None:
         return self.db.scalar(
@@ -28,29 +45,49 @@ class ParentCandidateRepository:
             .execution_options(populate_existing=True)
         )
 
-    def list_for_request(
+    def list_for_request_with_conversations(
         self, request_id: UUID, query: ApplicationQuery
-    ) -> tuple[list[tuple[TutorApplication, int]], int]:
+    ) -> tuple[list[tuple[TutorApplication, int, UUID | None]], int]:
         filters = [TutorApplication.request_id == request_id]
         if query.status is not None:
             filters.append(TutorApplication.status == query.status)
-        total = self.db.scalar(select(func.count()).select_from(TutorApplication).where(*filters))
+        total = int(
+            self.db.scalar(select(func.count()).select_from(TutorApplication).where(*filters)) or 0
+        )
+        offset = (query.page - 1) * query.pageSize
+        if total == 0 or offset >= total:
+            return [], total
         open_first = case((TutorApplication.status.in_(TutorApplicationStatus.OPEN), 0), else_=1)
+        conversation_id = (
+            select(Conversation.id)
+            .where(Conversation.application_id == TutorApplication.id)
+            .correlate(TutorApplication)
+            .scalar_subquery()
+        )
         statement = (
-            self._with_profile()
+            self._with_profile(conversation_id)
             .where(*filters)
             .order_by(open_first, TutorApplication.created_at, TutorApplication.id)
-            .offset((query.page - 1) * query.pageSize)
+            .offset(offset)
             .limit(query.pageSize)
         )
-        return [(app, count) for app, count in self.db.execute(statement)], total or 0
+        return [
+            (app, int(count or 0), conv_id)
+            for app, count, conv_id in self.db.execute(statement)
+        ], total
+
+    def list_for_request(
+        self, request_id: UUID, query: ApplicationQuery
+    ) -> tuple[list[tuple[TutorApplication, int]], int]:
+        rows, total = self.list_for_request_with_conversations(request_id, query)
+        return [(app, count) for app, count, _ in rows], total
 
     def get_detail(self, request_id: UUID, application_id: UUID) -> tuple[TutorApplication, int]:
         statement = self._with_profile().where(
             TutorApplication.request_id == request_id, TutorApplication.id == application_id
         )
         application, count = self.db.execute(statement).one()
-        return application, count
+        return application, int(count or 0)
 
     def transition(
         self, application_id: UUID, before: str, after: str, now: datetime, **fields: object
@@ -63,7 +100,7 @@ class ParentCandidateRepository:
         return result.rowcount > 0
 
     @staticmethod
-    def _with_profile():
+    def _with_profile(extra_column=None):  # type: ignore[no-untyped-def]
         evidence_count = (
             select(func.count())
             .select_from(TutorProfileEvidence)
@@ -71,7 +108,12 @@ class ParentCandidateRepository:
             .correlate(TutorApplication)
             .scalar_subquery()
         )
-        return select(TutorApplication, evidence_count).options(
+        columns = (
+            (TutorApplication, evidence_count, extra_column)
+            if extra_column is not None
+            else (TutorApplication, evidence_count)
+        )
+        return select(*columns).options(
             selectinload(TutorApplication.tutor).joinedload(Tutor.user),
             selectinload(TutorApplication.profile).selectinload(TutorProfile.subjects),
         )

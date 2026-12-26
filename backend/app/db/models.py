@@ -150,6 +150,17 @@ class TutorRequest(Base):
         Index("ix_tutor_requests_reviewed_by", "reviewed_by"),
         Index("ix_tutor_requests_status_submitted", "status", "submitted_at"),
         Index("ix_tutor_requests_status_reviewed", "status", "reviewed_at", "id"),
+        Index("ix_tutor_requests_created_at", "created_at"),
+        Index(
+            "ix_tutor_requests_recruiting_filters",
+            "subject_id",
+            "province",
+            "teaching_mode",
+            "reviewed_at",
+            "id",
+            postgresql_where=text("status = 'Recruiting'"),
+            sqlite_where=text("status = 'Recruiting'"),
+        ),
         Index(
             "ix_tutor_requests_recruiting_expiry_remind",
             "expires_at",
@@ -228,6 +239,8 @@ class TutorApplication(Base):
     __table_args__ = (
         Index("ix_tutor_applications_request_status", "request_id", "status"),
         Index("ix_tutor_applications_tutor_status", "tutor_id", "status"),
+        Index("ix_tutor_applications_tutor_updated", "tutor_id", "updated_at", "id"),
+        Index("ix_tutor_applications_request_created", "request_id", "created_at", "id"),
         Index("ix_tutor_applications_profile_id", "profile_id"),
         CheckConstraint(
             "length(trim(introduction)) BETWEEN 1 AND 1000",
@@ -289,6 +302,9 @@ class LearningRoadmap(Base):
         Index("ix_learning_roadmaps_parent_updated", "parent_id", "updated_at", "id"),
         Index("ix_learning_roadmaps_student_id", "student_id"),
         Index("ix_learning_roadmaps_subject_id", "subject_id"),
+        Index("ix_learning_roadmaps_status", "status"),
+        Index("ix_learning_roadmaps_approved_at", "approved_at"),
+        Index("ix_learning_roadmaps_ended_at", "ended_at"),
         CheckConstraint(
             "status IN ('Draft', 'PendingParent', 'Active', 'Ended')",
             name="ck_learning_roadmaps_status",
@@ -586,6 +602,7 @@ class AuditLog(Base):
     __tablename__ = "audit_logs"
     __table_args__ = (
         Index("ix_audit_logs_entity_entity_id", "entity", "entity_id"),
+        Index("ix_audit_logs_entity_created", "entity", "created_at"),
         Index("ix_audit_logs_actor_id", "actor_id"),
         CheckConstraint("length(trim(entity)) BETWEEN 1 AND 100", name="ck_audit_logs_entity"),
         CheckConstraint("length(trim(action)) BETWEEN 1 AND 100", name="ck_audit_logs_action"),
@@ -633,6 +650,8 @@ class TutorProfile(Base):
     __table_args__ = (
         Index("ix_tutor_profiles_tutor_id", "tutor_id"),
         Index("ix_tutor_profiles_reviewed_by", "reviewed_by"),
+        Index("ix_tutor_profiles_status_submitted", "status", "submitted_at", "created_at", "id"),
+        Index("ix_tutor_profiles_status_reviewed", "status", "reviewed_at", "id"),
         Index(
             "ux_tutor_profiles_tutor_id_default",
             "tutor_id",
@@ -713,6 +732,7 @@ class Notification(Base):
             "is_read",
             "created_at",
         ),
+        Index("ix_notifications_recipient_created", "recipient_id", "created_at", "id"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
@@ -750,6 +770,7 @@ class StudentVerification(Base):
     __table_args__ = (
         Index("ix_student_verifications_tutor_id", "tutor_id"),
         Index("ix_student_verifications_status_created_at", "status", "created_at"),
+        Index("ix_student_verifications_status_reviewed", "status", "reviewed_at", "id"),
         Index("ix_student_verifications_reviewed_by", "reviewed_by"),
         Index(
             "ux_student_verifications_evidence_file_ref",
@@ -803,6 +824,8 @@ class ViolationReport(Base):
         Index("ix_violation_reports_handled_by", "handled_by"),
         Index("ix_violation_reports_status_created", "status", "created_at", "id"),
         Index("ix_violation_reports_status_updated", "status", "updated_at", "id"),
+        Index("ix_violation_reports_created_at", "created_at"),
+        Index("ix_violation_reports_status_resolved", "status", "resolved_at"),
         Index(
             "ix_violation_reports_reported_status_resolved",
             "reported_user_id",
@@ -990,6 +1013,7 @@ class TuitionInvoice(Base):
     __table_args__ = (
         UniqueConstraint("roadmap_id", "period_month", name="uq_tuition_invoices_roadmap_period"),
         Index("ix_tuition_invoices_status_due_date", "status", "due_date"),
+        Index("ix_tuition_invoices_period_month", "period_month"),
         Index(
             "ix_tuition_invoices_roadmap_period",
             "roadmap_id",

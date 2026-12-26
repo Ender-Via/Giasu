@@ -79,9 +79,12 @@ class ReputationFlagRepository:
             if handled
             else ReputationFlag.handled_at.is_(None)
         )
-        total = self.db.scalar(
-            select(func.count(ReputationFlag.id)).where(condition)
+        total = int(
+            self.db.scalar(select(func.count(ReputationFlag.id)).where(condition)) or 0
         )
+        offset = (page - 1) * page_size
+        if total == 0 or offset >= total:
+            return [], total
         order_clauses = (
             (
                 ReputationFlag.handled_at.desc(),
@@ -99,10 +102,10 @@ class ReputationFlagRepository:
             )
             .where(condition)
             .order_by(*order_clauses)
-            .offset((page - 1) * page_size)
+            .offset(offset)
             .limit(page_size)
         )
-        return list(self.db.scalars(statement)), int(total or 0)
+        return list(self.db.scalars(statement)), total
 
     def get_bulk_tutor_rating_counts(self, tutor_ids: set[UUID]) -> dict[UUID, tuple[int, int]]:
         if not tutor_ids:
@@ -121,18 +124,24 @@ class ReputationFlagRepository:
     def list_reviews_for_tutor(
         self, tutor_id: UUID, *, page: int, page_size: int
     ) -> tuple[list[Review], int]:
-        total = self.db.scalar(
-            select(func.count(Review.id)).where(Review.reviewee_id == tutor_id)
+        total = int(
+            self.db.scalar(
+                select(func.count(Review.id)).where(Review.reviewee_id == tutor_id)
+            )
+            or 0
         )
+        offset = (page - 1) * page_size
+        if total == 0 or offset >= total:
+            return [], total
         statement = (
             select(Review)
             .options(joinedload(Review.reviewer))
             .where(Review.reviewee_id == tutor_id)
             .order_by(Review.created_at.desc(), Review.id.desc())
-            .offset((page - 1) * page_size)
+            .offset(offset)
             .limit(page_size)
         )
-        return list(self.db.scalars(statement)), int(total or 0)
+        return list(self.db.scalars(statement)), total
 
     def mark_handled_if_open(
         self, flag_id: UUID, *, admin_id: UUID, note: str, handled_at: datetime

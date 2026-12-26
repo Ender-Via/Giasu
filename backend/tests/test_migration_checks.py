@@ -849,6 +849,21 @@ def test_ra_soat_check_va_index_toan_db(db: Db) -> None:  # FR-15, S09-02
         "ix_violation_reports_application_id",
         "ix_violation_reports_handled_by",
         "ix_reputation_flags_handled_by",
+        "ix_tutor_requests_created_at",
+        "ix_tutor_requests_recruiting_filters",
+        "ix_tutor_applications_tutor_updated",
+        "ix_tutor_applications_request_created",
+        "ix_learning_roadmaps_status",
+        "ix_learning_roadmaps_approved_at",
+        "ix_learning_roadmaps_ended_at",
+        "ix_audit_logs_entity_created",
+        "ix_tutor_profiles_status_submitted",
+        "ix_tutor_profiles_status_reviewed",
+        "ix_notifications_recipient_created",
+        "ix_student_verifications_status_reviewed",
+        "ix_violation_reports_created_at",
+        "ix_violation_reports_status_resolved",
+        "ix_tuition_invoices_period_month",
     }
     existing_indexes = set(
         connection.scalars(text("SELECT indexname FROM pg_indexes WHERE schemaname = 'public'"))

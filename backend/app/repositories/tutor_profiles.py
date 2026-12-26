@@ -31,6 +31,22 @@ class TutorProfileRepository:
         )
         return list(self.db.scalars(statement))
 
+    def list_for_tutor_with_counts(self, tutor_id: UUID) -> list[tuple[TutorProfile, int]]:
+        evidence_count = (
+            select(func.count())
+            .select_from(TutorProfileEvidence)
+            .where(TutorProfileEvidence.profile_id == TutorProfile.id)
+            .correlate(TutorProfile)
+            .scalar_subquery()
+        )
+        statement = (
+            select(TutorProfile, evidence_count)
+            .where(TutorProfile.tutor_id == tutor_id)
+            .options(selectinload(TutorProfile.subjects))
+            .order_by(TutorProfile.is_default.desc(), TutorProfile.updated_at.desc())
+        )
+        return [(profile, int(count or 0)) for profile, count in self.db.execute(statement)]
+
     def get_for_tutor(
         self, tutor_id: UUID, profile_id: UUID, *, for_update: bool = False
     ) -> TutorProfile | None:

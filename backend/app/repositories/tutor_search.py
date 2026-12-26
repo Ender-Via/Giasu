@@ -139,6 +139,9 @@ class TutorSearchRepository:
     ) -> tuple[list[RankedRequest], int]:
         filters = _search_filters(query)
         total = self.db.scalar(select(func.count()).select_from(TutorRequest).where(*filters)) or 0
+        offset = (query.page - 1) * query.pageSize
+        if total == 0 or offset >= total:
+            return [], total
         scores = _match_scores(profile)
         newest = (TutorRequest.reviewed_at.desc().nulls_last(), TutorRequest.id.desc())
         ordering = ((scores[0] + scores[1] + scores[2]).desc(), *newest)
@@ -146,7 +149,7 @@ class TutorSearchRepository:
             self._ranked_statement(tutor_id, scores)
             .where(*filters)
             .order_by(*(ordering if profile is not None and query.sort == "match" else newest))
-            .offset((query.page - 1) * query.pageSize)
+            .offset(offset)
             .limit(query.pageSize)
         )
         return [RankedRequest(*row) for row in self.db.execute(statement)], total
@@ -167,6 +170,9 @@ class TutorSearchRepository:
         total = (
             self.db.scalar(select(func.count()).select_from(SavedTutorRequest).where(scope)) or 0
         )
+        offset = (page - 1) * page_size
+        if total == 0 or offset >= total:
+            return [], total
         statement = (
             select(SavedTutorRequest, _open_application(tutor_id, SavedTutorRequest.request_id))
             .where(scope)
@@ -175,7 +181,7 @@ class TutorSearchRepository:
                 joinedload(SavedTutorRequest.request).joinedload(TutorRequest.subject),
             )
             .order_by(SavedTutorRequest.saved_at.desc(), SavedTutorRequest.request_id.desc())
-            .offset((page - 1) * page_size)
+            .offset(offset)
             .limit(page_size)
         )
         return [(saved, has_open) for saved, has_open in self.db.execute(statement)], total

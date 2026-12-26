@@ -109,6 +109,11 @@ class ProposeReschedule(SessionReason):
 class ClassSessionQuery(PageQuery):
     status: SessionStatus | None = None
 
+    @field_validator("status", mode="before")
+    @classmethod
+    def allow_empty_status(cls, value: object) -> object:
+        return None if value == "" else value
+
 
 class RescheduleItem(BaseModel):
     id: UUID

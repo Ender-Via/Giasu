@@ -29,16 +29,29 @@ class RoadmapRepository:
         filters = [owner == user_id]
         if query.status is not None:
             filters.append(LearningRoadmap.status == query.status)
-        total = self.db.scalar(select(func.count()).select_from(LearningRoadmap).where(*filters))
+        total = int(
+            self.db.scalar(select(func.count()).select_from(LearningRoadmap).where(*filters)) or 0
+        )
+        offset = (query.page - 1) * query.pageSize
+        if total == 0 or offset >= total:
+            return [], total
         statement = (
             select(LearningRoadmap)
             .options(*self._summary_options())
             .where(*filters)
             .order_by(LearningRoadmap.updated_at.desc(), LearningRoadmap.id.desc())
-            .offset((query.page - 1) * query.pageSize)
+            .offset(offset)
             .limit(query.pageSize)
         )
-        return list(self.db.scalars(statement)), total or 0
+        return list(self.db.scalars(statement)), total
+
+    def get_participant_header(
+        self, roadmap_id: UUID, user_id: UUID, *, is_tutor: bool
+    ) -> LearningRoadmap | None:
+        owner = LearningRoadmap.tutor_id if is_tutor else LearningRoadmap.parent_id
+        return self.db.scalar(
+            select(LearningRoadmap).where(LearningRoadmap.id == roadmap_id, owner == user_id)
+        )
 
     def get_for_participant(
         self, roadmap_id: UUID, user_id: UUID, *, is_tutor: bool, for_update: bool = False
