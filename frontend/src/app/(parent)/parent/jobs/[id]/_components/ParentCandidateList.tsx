@@ -12,20 +12,19 @@ import { toApiError } from "@/lib/axios";
 import { formatVietnamDateTime } from "@/lib/datetime";
 import { formatMoney } from "@/lib/format";
 import { EDUCATION_LEVEL_LABELS, TEACHING_MODE_LABELS } from "@/types/catalog";
-import type { TutorApplicationStatus } from "@/types/tutor-application";
 
 import {
-  CANDIDATE_PAGE_SIZE, UUID_PATTERN, useHiredCandidate, useParentCandidates, type CandidateItem,
+  CANDIDATE_PAGE_SIZE, UUID_PATTERN, useHiredCandidate, useParentCandidates, type CandidateGroup, type CandidateItem,
 } from "../../../_lib/parent-candidates-api";
 import { ACTION_LINK, REQUEST_STATUS, requestHeading } from "../../../_lib/parent-request-display";
 import { useParentRequest } from "../../../_lib/parent-requests-api";
 import { CandidateStatus, CandidateVerification } from "../../../candidates/_components/CandidateBadges";
 
-const GROUPS: { id: string; label: string; statuses?: TutorApplicationStatus[] }[] = [
+const GROUPS: { id: CandidateGroup; label: string }[] = [
   { id: "all", label: "Tất cả" },
-  { id: "waiting", label: "Đang xét", statuses: ["Pending", "Viewed"] },
-  { id: "trial", label: "Mời dạy thử", statuses: ["TrialInvited"] },
-  { id: "closed", label: "Đã kết thúc", statuses: ["Hired", "NotHired", "Rejected", "Withdrawn"] },
+  { id: "waiting", label: "Đang xét" },
+  { id: "trial", label: "Mời dạy thử" },
+  { id: "closed", label: "Đã kết thúc" },
 ];
 
 const BACK_LINK = "inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline";
@@ -150,19 +149,20 @@ function CandidateResults({ candidates }: { candidates: CandidateItem[] }) {
 }
 
 export function ParentCandidateList({ requestId }: { requestId: string }) {
-  const [group, setGroup] = useState("all");
+  const [group, setGroup] = useState<CandidateGroup>("all");
   const [page, setPage] = useState(1);
   const validId = UUID_PATTERN.test(requestId);
   const requestQuery = useParentRequest(validId ? requestId : undefined);
-  const candidatesQuery = useParentCandidates(requestId, page, validId);
+  const candidatesQuery = useParentCandidates(requestId, page, validId, group);
+  const allCandidates = useParentCandidates(requestId, 1, validId && group !== "all");
   const request = requestQuery.data;
   const candidates = candidatesQuery.data;
   const isHired = request?.status === "Hired";
   const winner = useHiredCandidate(requestId, isHired);
   const missing = !validId || (requestQuery.isError && toApiError(requestQuery.error).status === 404)
     || (candidatesQuery.isError && toApiError(candidatesQuery.error).status === 404);
-  const filter = GROUPS.find((item) => item.id === group)?.statuses;
-  const visible = candidates?.items.filter((item) => !filter || filter.includes(item.status)) ?? [];
+  const visible = candidates?.items ?? [];
+  const allCount = group === "all" ? candidates?.totalCount : allCandidates.data?.totalCount;
   const winnerName = winner.data?.tutor.fullName;
   const area = request?.teachingMode === "Online" ? null : [request?.province, request?.ward].filter(Boolean).join(" — ");
 
@@ -209,9 +209,9 @@ export function ParentCandidateList({ requestId }: { requestId: string }) {
           <div role="group" aria-label="Lọc ứng viên" className="flex flex-wrap gap-2">
             {GROUPS.map((item) => (
               <Button key={item.id} className="min-h-11" variant={group === item.id ? "primary" : "outline"}
-                aria-pressed={group === item.id} onClick={() => setGroup(item.id)}
+                aria-pressed={group === item.id} onClick={() => { setGroup(item.id); setPage(1); }}
               >
-                {item.label}{item.id === "all" && candidates ? " " + candidates.totalCount : ""}
+                {item.label}{item.id === "all" && allCount !== undefined ? " " + allCount : ""}
               </Button>
             ))}
           </div>
@@ -224,7 +224,7 @@ export function ParentCandidateList({ requestId }: { requestId: string }) {
               {candidatesQuery.isError && (
                 <ErrorAlert title="Không thể làm mới danh sách ứng viên" message={toApiError(candidatesQuery.error).message} onRetry={() => void candidatesQuery.refetch()} />
               )}
-              {candidates.totalCount === 0 ? (
+              {candidates.totalCount === 0 && group === "all" ? (
                 <EmptyState
                   title="Chưa có gia sư nào ứng tuyển tin này."
                   message={request.status === "Recruiting"
@@ -234,7 +234,7 @@ export function ParentCandidateList({ requestId }: { requestId: string }) {
               ) : visible.length > 0 ? (
                 <CandidateResults candidates={visible} />
               ) : (
-                <EmptyState title="Không có ứng viên nào ở nhóm này." message="Chọn nhóm hoặc trang khác để xem ứng viên." />
+                <EmptyState title="Không có ứng viên nào ở nhóm này." message="Chọn nhóm khác để xem ứng viên." />
               )}
               {candidates.totalCount > CANDIDATE_PAGE_SIZE && (
                 <Pagination
