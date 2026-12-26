@@ -13,6 +13,7 @@ const TUTOR_MENU_ITEMS: NavItem[] = [
   { label: "Lộ trình và buổi học", href: "/tutor/roadmaps", icon: "Clock" },
   { label: "Học phí", href: "/tutor/tuition", icon: "FileText" },
   { label: "Tin nhắn", href: "/tutor/chat", icon: "Heart" },
+  { label: "Báo cáo vi phạm", href: "/tutor/reports", icon: "Alert" },
   { label: "Thông báo", href: "/tutor/notifications", icon: "Info" },
 ];
 
