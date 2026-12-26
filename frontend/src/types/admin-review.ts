@@ -8,7 +8,7 @@ export interface AdminReviewPerson {
 }
 
 export interface AdminTutorReviewItem extends TutorProfileResponse {
-  tutor: AdminReviewPerson & { verificationStatus: string };
+  tutor: AdminReviewPerson & { verificationStatus: string; avatarUrl: string | null };
   reviewedByName: string | null;
   reviewedAtUtc: string | null;
 }

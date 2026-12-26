@@ -170,6 +170,16 @@ async def test_ac_progress_04_tao_bao_cao_theo_khoang_ngay(  # AC-PROGRESS-04, F
     assert created_1.status_code == 201, created_1.text
     data_1 = created_1.json()["data"]
     assert data_1["sessionsCompleted"] == 3
+    assert data_1["sessionSummary"] == {
+        "total": 4,
+        "completed": 3,
+        "disputed": 1,
+        "pendingConfirm": 0,
+        "scheduled": 0,
+        "cancelled": 0,
+        "completionPercent": 75,
+        "averageUnderstanding": 4,
+    }
     assert data_1["planCompletionPercent"] == 75.0
     assert data_1["averageScore"] == 8.0
     assert data_1["isBehindSchedule"] is False
@@ -205,6 +215,19 @@ async def test_ac_progress_04_tao_bao_cao_theo_khoang_ngay(  # AC-PROGRESS-04, F
     assert listed.status_code == 200, listed.text
     body = listed.json()["data"]
     assert body["totalCount"] == 2
+    assert body["items"][0]["sessionSummary"] == data_1["sessionSummary"]
+    assert body["items"][1]["sessionSummary"]["total"] == 1
+    disputed = db_session.scalar(select(ClassSession).where(ClassSession.status == "Disputed"))
+    disputed.status = "Completed"
+    disputed.understanding_level = 2
+    disputed.confirmed_at = now
+    db_session.commit()
+    refreshed = await client.get(url, headers=tutor.headers)
+    latest = refreshed.json()["data"]["items"][0]
+    assert latest["sessionsCompleted"] == 3  # Số liệu lúc gửi vẫn giữ nguyên.
+    assert latest["sessionSummary"]["completed"] == 4
+    assert latest["sessionSummary"]["completionPercent"] == 100
+    assert latest["sessionSummary"]["averageUnderstanding"] == 3.5
     assert [item["periodEnd"] for item in body["items"]] == ["2026-12-05", "2026-11-22"]
     assert body["scheduleStatus"] == {
         "isBehindSchedule": False,

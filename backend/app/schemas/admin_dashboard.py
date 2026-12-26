@@ -2,6 +2,8 @@ from datetime import date, datetime
 
 from pydantic import BaseModel
 
+from app.schemas.session_summary import SessionSummary
+
 
 class AdminDashboardQueueResponse(BaseModel):
     pendingProfiles: int
@@ -61,6 +63,7 @@ class AdminDashboardViolationsResponse(BaseModel):
 
 
 class AdminDashboardResponse(BaseModel):
+    sessions: SessionSummary
     fromDate: date
     toDate: date
     generatedAtUtc: datetime

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
+  Avatar,
   Badge,
   Button,
   EmptyState,
@@ -125,11 +126,14 @@ export default function RoadmapsPage() {
                 {item.subjectName} · Học sinh {item.studentName} (Lớp{" "}
                 {item.studentGradeLevel})
               </p>
-              <p>
-                Gia sư: {item.counterpart.fullName} · Bắt đầu{" "}
-                {formatVietnamShortDate(item.startDate)} ·{" "}
-                {formatMoney(item.feePerSession)}/buổi
-              </p>
+              <div className="mt-2 flex items-center gap-3">
+                <Avatar name={item.counterpart.fullName} url={item.counterpart.avatarUrl} />
+                <p className="min-w-0">
+                  Gia sư: {item.counterpart.fullName} · Bắt đầu{" "}
+                  {formatVietnamShortDate(item.startDate)} ·{" "}
+                  {formatMoney(item.feePerSession)}/buổi
+                </p>
+              </div>
               <span className="mt-3 inline-flex min-h-11 items-center text-primary underline">
                 {item.status === "PendingParent"
                   ? "Xem và duyệt lộ trình"

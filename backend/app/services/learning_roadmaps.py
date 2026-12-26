@@ -2,7 +2,7 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from app.core.clock import VIETNAM_TIMEZONE, as_utc, as_utc_or_none, utc_now
-from app.core.constants import NotificationType
+from app.core.constants import AUDIT_CANCEL_AFTER_ROADMAP_END, NotificationType
 from app.core.recruitment_status import TutorApplicationStatus
 from app.db.models import LearningRoadmap, RoadmapPlanItem
 from app.repositories.class_sessions import ClassSessionRepository
@@ -32,6 +32,7 @@ from app.services.notifications import NotificationService
 from app.services.reputation import ReputationService
 from app.services.session_scheduling import generate_session_window
 from app.services.tutor_applications import APPLICATION_NOT_FOUND
+from app.services.tutor_avatars import TutorAvatarUrls
 
 NOT_FOUND = "Không tìm thấy lộ trình."
 DRAFT_REQUIRED = "Chỉ sửa được lộ trình ở trạng thái Nháp."
@@ -117,6 +118,7 @@ class RoadmapService:
         notifications: NotificationService,
         sessions: ClassSessionRepository,
         reputation: ReputationService | None = None,
+        avatars: TutorAvatarUrls | None = None,
     ) -> None:
         self.roadmaps = roadmaps
         self.applications = applications
@@ -124,11 +126,20 @@ class RoadmapService:
         self.notifications = notifications
         self.sessions = sessions
         self.reputation = reputation or ReputationService(ReputationRepository(roadmaps.db))
+        self.avatars = avatars
 
     def list_mine(self, user_id: UUID, query: RoadmapQuery, *, is_tutor: bool) -> RoadmapPage:
         rows, total = self.roadmaps.list_mine(user_id, is_tutor=is_tutor, query=query)
+        items = [_list_item(roadmap, is_tutor=is_tutor) for roadmap in rows]
+        if not is_tutor:
+            self._attach_avatars(
+                [
+                    (item.counterpart, roadmap.tutor.avatar_file_ref)
+                    for item, roadmap in zip(items, rows, strict=True)
+                ]
+            )
         return RoadmapPage(
-            items=[_list_item(roadmap, is_tutor=is_tutor) for roadmap in rows],
+            items=items,
             page=query.page,
             pageSize=query.pageSize,
             totalCount=total,
@@ -140,7 +151,15 @@ class RoadmapService:
             raise NotFoundError(NOT_FOUND)
         counterpart_id = roadmap.parent_id if is_tutor else roadmap.tutor_id
         reputation = self.reputation.get_summary(counterpart_id)
-        return _detail(roadmap, is_tutor=is_tutor, reputation=reputation)
+        detail = _detail(roadmap, is_tutor=is_tutor, reputation=reputation)
+        if not is_tutor:
+            self._attach_avatars([(detail.relation.counterpart, roadmap.tutor.avatar_file_ref)])
+        return detail
+
+    def _attach_avatars(self, targets: list[tuple[RoadmapCounterpart, str | None]]) -> None:
+        if self.avatars is not None:
+            self.roadmaps.rollback()
+            self.avatars.attach(targets)
 
     def create(self, tutor_id: UUID, body: CreateRoadmapRequest) -> RoadmapResult:
         # Khóa phiếu để hai lần tạo đồng thời chỉ có một lần thành công.
@@ -252,7 +271,7 @@ class RoadmapService:
                 actor_id=actor_id,
                 entity="ClassSession",
                 entity_id=session_id,
-                action="CancelAfterRoadmapEnd",
+                action=AUDIT_CANCEL_AFTER_ROADMAP_END,
                 from_status="Scheduled",
                 to_status="Cancelled",
                 created_at=now,

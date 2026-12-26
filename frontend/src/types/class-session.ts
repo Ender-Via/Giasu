@@ -84,7 +84,19 @@ export interface ClassSessionItem {
   rescheduleRequests: RescheduleRequestItem[];
 }
 
+export interface SessionSummary {
+  total: number;
+  scheduled: number;
+  completed: number;
+  pendingConfirm: number;
+  disputed: number;
+  cancelled: number;
+  completionPercent: number | null;
+  averageUnderstanding: number | null;
+}
+
 export interface ClassSessionPage {
+  summary: SessionSummary;
   items: ClassSessionItem[];
   page: number;
   pageSize: number;

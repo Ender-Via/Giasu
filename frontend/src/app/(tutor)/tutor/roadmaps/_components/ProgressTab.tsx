@@ -154,16 +154,18 @@ export function ProgressTab({ roadmap, onSuccess }: ProgressTabProps) {
           onSuccess(created ? "Đã lưu điểm kiểm tra." : "Đã cập nhật điểm kiểm tra.");
         }}
       />
-      <ProgressReportModal
-        isOpen={isReportOpen}
-        roadmap={roadmap}
-        onClose={() => setIsReportOpen(false)}
-        onCreated={() => {
-          setIsReportOpen(false);
-          setReportPage(1);
-          onSuccess("Đã tạo báo cáo tiến độ và gửi phụ huynh.");
-        }}
-      />
+      {isReportOpen && (
+        <ProgressReportModal
+          isOpen
+          roadmap={roadmap}
+          onClose={() => setIsReportOpen(false)}
+          onCreated={() => {
+            setIsReportOpen(false);
+            setReportPage(1);
+            onSuccess("Đã tạo báo cáo tiến độ và gửi phụ huynh.");
+          }}
+        />
+      )}
     </div>
   );
 }

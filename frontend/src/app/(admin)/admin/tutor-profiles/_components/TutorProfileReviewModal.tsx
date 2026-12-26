@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 
 import {
   ApiErrorAlert,
+  Avatar,
   Badge,
   Button,
   ConfirmDialog,
@@ -216,9 +217,10 @@ export default function TutorProfileReviewModal({
                 <p className="text-xs font-semibold text-on-surface-variant">
                   Gia sư
                 </p>
-                <p className="mt-1 font-semibold">
-                  {item.tutor.fullName}
-                </p>
+                <div className="mt-1 flex items-center gap-3">
+                  <Avatar name={item.tutor.fullName} url={item.tutor.avatarUrl} size="md" />
+                  <p className="min-w-0 break-words font-semibold">{item.tutor.fullName}</p>
+                </div>
                 <p className="mt-1 break-words text-sm">
                   {item.tutor.email}
                 </p>

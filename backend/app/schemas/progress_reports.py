@@ -14,6 +14,7 @@ from pydantic import (
 )
 
 from app.schemas.learning_roadmaps import parse_date
+from app.schemas.session_summary import SessionSummary
 from app.schemas.tutor_search import PageQuery
 
 FIELD_MESSAGES = {
@@ -41,10 +42,9 @@ class ProgressReportQuery(PageQuery):
     pass
 
 
-class ProgressReportCreateRequest(BaseModel):
+class ReportPeriod(BaseModel):
     periodStart: Annotated[date, BeforeValidator(parse_date)]
     periodEnd: Annotated[date, BeforeValidator(parse_date)]
-    tutorComment: Annotated[str | None, BeforeValidator(_parse_tutor_comment)] = None
 
     @field_validator("periodStart", "periodEnd", mode="wrap")
     @classmethod
@@ -60,10 +60,14 @@ class ProgressReportCreateRequest(BaseModel):
             raise
 
     @model_validator(mode="after")
-    def validate_period_order(self) -> "ProgressReportCreateRequest":
+    def validate_period_order(self) -> "ReportPeriod":
         if self.periodEnd < self.periodStart:
             raise ValueError("Ngày kết thúc (periodEnd) phải lớn hơn hoặc bằng ngày bắt đầu.")
         return self
+
+
+class ProgressReportCreateRequest(ReportPeriod):
+    tutorComment: Annotated[str | None, BeforeValidator(_parse_tutor_comment)] = None
 
 
 class ScheduleStatusResponse(BaseModel):
@@ -73,6 +77,7 @@ class ScheduleStatusResponse(BaseModel):
 
 
 class ProgressReportItemResponse(BaseModel):
+    sessionSummary: SessionSummary
     id: UUID
     roadmapId: UUID
     periodStart: date

@@ -37,6 +37,7 @@ export function EditRoadmapForm({ roadmap, hidden = false, onDirtyChange, onSave
     formState: { isDirty },
   } = form;
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [draftVersion, setDraftVersion] = useState(0);
 
   useEffect(() => {
     onDirtyChange(isDirty);
@@ -81,6 +82,7 @@ export function EditRoadmapForm({ roadmap, hidden = false, onDirtyChange, onSave
     updateMutation.mutate(toRoadmapWriteRequest(values), {
       onSuccess: () => {
         reset(values);
+        setDraftVersion((version) => version + 1);
         onSaved();
       },
     });
@@ -91,14 +93,17 @@ export function EditRoadmapForm({ roadmap, hidden = false, onDirtyChange, onSave
       <form onSubmit={handleSubmit(onSubmit)} noValidate hidden={hidden} className="space-y-5">
         {updateMutation.isError ? <ApiErrorAlert error={updateMutation.error} /> : null}
 
-        <RoadmapFields form={form} disabled={updateMutation.isPending} />
+        <RoadmapFields key={draftVersion} form={form} disabled={updateMutation.isPending} />
 
         <div className="flex flex-col-reverse gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end">
           <Button
             type="button"
             variant="outline"
             disabled={!isDirty || updateMutation.isPending}
-            onClick={() => reset(roadmapToFormValues(roadmap))}
+            onClick={() => {
+              reset(roadmapToFormValues(roadmap));
+              setDraftVersion((version) => version + 1);
+            }}
             className="min-h-11 sm:min-h-0"
           >
             Hủy thay đổi

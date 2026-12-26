@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/axios";
+import { PROGRESS_REPORTS_QUERY_KEY } from "@/lib/progress-api";
 import type { ApiResponse } from "@/types/auth";
 import type {
   ClassSessionItem,
@@ -38,7 +39,10 @@ export function useClassSessions(roadmapId: string, params: ClassSessionQueryPar
 
 function useInvalidateSessions() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: CLASS_SESSIONS_QUERY_KEY });
+  return () => Promise.all([
+    queryClient.invalidateQueries({ queryKey: CLASS_SESSIONS_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: PROGRESS_REPORTS_QUERY_KEY }),
+  ]);
 }
 
 // Sinh nối 4 tuần lịch theo khung lịch của lộ trình (FR-18)

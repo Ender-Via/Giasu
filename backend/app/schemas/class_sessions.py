@@ -17,6 +17,7 @@ from pydantic import (
 
 from app.core.clock import VIETNAM_TIMEZONE, as_utc
 from app.schemas.recruitment import clean_text
+from app.schemas.session_summary import SessionSummary
 from app.schemas.tutor_search import PageQuery
 
 SessionStatus = Literal["Scheduled", "PendingConfirm", "Completed", "Disputed", "Cancelled"]
@@ -160,6 +161,7 @@ class SessionItem(SessionResult):
 
 
 class SessionPage(BaseModel):
+    summary: SessionSummary
     items: list[SessionItem]
     page: int
     pageSize: int

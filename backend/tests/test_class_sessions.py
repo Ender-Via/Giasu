@@ -107,6 +107,13 @@ async def test_ac_session_01_tu_sinh_va_noi_lich_theo_gio_viet_nam(client, relat
         )
     )
     assert (page["totalCount"], page["page"], page["pageSize"]) == (11, 1, 2)
+    filtered = expect(
+        await client.get(f"{url}/sessions", headers=parent.headers, params={"status": "Cancelled"})
+    )
+    assert filtered["totalCount"] == 0
+    assert filtered["summary"] == page["summary"]
+    assert page["summary"]["scheduled"] == 11
+    assert page["summary"]["averageUnderstanding"] is None
     assert page["items"][0]["scheduledStartAtUtc"] == "2027-01-12T12:00:00Z"
     assert page["items"][1]["scheduledStartAtUtc"] == "2027-01-08T12:15:00Z"
     assert not page["items"][0]["canRecord"]

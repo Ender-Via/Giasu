@@ -28,6 +28,7 @@ import {
   TUTOR_APPLICATION_STATUS_LABELS,
   TUTOR_APPLICATION_STATUS_TONES,
 } from "@/types/tutor-application";
+import { Avatar } from "../Avatar";
 import { Badge } from "../Badge";
 import { Button } from "../Button";
 import { ROLE_VIETNAMESE_LABELS } from "../DashboardLayout";
@@ -208,27 +209,32 @@ function ConversationRow({
         active ? "bg-primary-fixed/40" : "hover:bg-surface-container-low"
       }`}
     >
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="min-w-0 truncate text-sm font-semibold text-on-surface">
-          {item.counterpart.fullName}
-          <span className="font-normal text-on-surface-variant">
-            {" "}
-            · {ROLE_VIETNAMESE_LABELS[item.counterpart.role]}
+      <span className="flex items-center gap-3">
+        <Avatar name={item.counterpart.fullName} url={item.counterpart.avatarUrl} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-2">
+            <span className="min-w-0 truncate text-sm font-semibold text-on-surface">
+              {item.counterpart.fullName}
+              <span className="font-normal text-on-surface-variant">
+                {" "}
+                · {ROLE_VIETNAMESE_LABELS[item.counterpart.role]}
+              </span>
+            </span>
+            {item.lastMessage ? (
+              <span className="shrink-0 text-xs text-on-surface-variant">
+                {formatChatListTime(item.lastMessage.sentAtUtc)}
+              </span>
+            ) : null}
+          </span>
+          <span className="block truncate text-xs text-on-surface-variant">
+            {requestSummaryText(item.request)}
+          </span>
+          <span className="block truncate text-sm text-on-surface-variant">
+            {item.lastMessage
+              ? `${item.lastMessage.isMine ? "Bạn: " : ""}${item.lastMessage.content}`
+              : "Chưa có tin nhắn"}
           </span>
         </span>
-        {item.lastMessage ? (
-          <span className="shrink-0 text-xs text-on-surface-variant">
-            {formatChatListTime(item.lastMessage.sentAtUtc)}
-          </span>
-        ) : null}
-      </span>
-      <span className="block truncate text-xs text-on-surface-variant">
-        {requestSummaryText(item.request)}
-      </span>
-      <span className="block truncate text-sm text-on-surface-variant">
-        {item.lastMessage
-          ? `${item.lastMessage.isMine ? "Bạn: " : ""}${item.lastMessage.content}`
-          : "Chưa có tin nhắn"}
       </span>
     </button>
   );
@@ -382,6 +388,9 @@ function ConversationPanel({
         >
           <Icons.ChevronLeft />
         </button>
+        {detail ? (
+          <Avatar name={detail.counterpart.fullName} url={detail.counterpart.avatarUrl} />
+        ) : null}
         {detail ? (
           <div className="flex-1 min-w-0 space-y-1">
             <p className="text-sm font-bold text-on-surface break-words">

@@ -10,6 +10,7 @@ interface SessionFormModalProps {
   submitText: string;
   isDirty: boolean;
   isPending: boolean;
+  submitDisabled?: boolean;
   error: unknown;
   onSubmit: () => void;
   onClose: () => void;
@@ -24,6 +25,7 @@ export function SessionFormModal({
   submitText,
   isDirty,
   isPending,
+  submitDisabled,
   error,
   onSubmit,
   onClose,
@@ -49,7 +51,8 @@ export function SessionFormModal({
 
   return (
     <>
-      <Modal isOpen={isOpen} onClose={requestClose} title={title} size="lg">
+      <Modal isOpen={isOpen} onClose={requestClose} title={title} size="lg"
+        className="max-h-[90dvh] overflow-y-auto">
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           {error ? <ApiErrorAlert error={error} /> : null}
           {children}
@@ -63,7 +66,7 @@ export function SessionFormModal({
             >
               Hủy
             </Button>
-            <Button type="submit" variant="primary" isLoading={isPending} className="min-h-11 sm:min-h-0">
+            <Button type="submit" variant="primary" disabled={submitDisabled} isLoading={isPending} className="min-h-11 sm:min-h-0">
               {submitText}
             </Button>
           </div>

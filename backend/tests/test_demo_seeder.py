@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.db.models import (
     LearningRoadmap,
@@ -248,3 +248,46 @@ async def test_demo_seeder_idempotent_reset_and_full_3_role_apis(
     restored = seed_demo_data(db_session, reset_first=True)
     assert restored.roadmaps == 8
     assert callable(demo_cli)
+
+
+async def test_demo_tuition_generate_pay_confirm(client, db_session, make_token, monkeypatch):
+    now = datetime(2027, 1, 3, 12, tzinfo=timezone.utc)
+    monkeypatch.setattr("app.demo.seeder.utc_now", lambda: now)
+    monkeypatch.setattr("app.services.tuition_billing.utc_now", lambda: now)
+    factory = sessionmaker(bind=db_session.bind, autoflush=False, expire_on_commit=False)
+    monkeypatch.setattr("app.demo.__main__.SessionLocal", factory)
+    assert demo_cli(["seed", "--prepare-tuition"]) == 0
+    assert db_session.scalar(select(func.count(TuitionInvoice.id))) == 3
+    assert demo_cli(["tuition"]) == demo_cli(["tuition"]) == 0
+    assert db_session.scalar(select(func.count(TuitionInvoice.id))) == 4
+    invoice = db_session.scalar(
+        select(TuitionInvoice).where(
+            TuitionInvoice.roadmap_id == demo_uuid("roadmap:active_math"),
+            TuitionInvoice.status == "Unpaid",
+        )
+    )
+    assert invoice.period_month.isoformat() == "2026-12-01"
+    assert invoice.due_date.isoformat() == "2027-01-07"
+    assert (invoice.session_count, invoice.amount) == (2, 440_000)
+
+    def login(email):
+        auth_id = uuid4()
+        _ensure_local_auth_user(db_session, auth_id)
+        user = db_session.scalar(select(User).where(User.login_identifier == email))
+        user.auth_user_id = auth_id
+        db_session.commit()
+        return {"Authorization": f"Bearer {make_token(auth_id)}"}
+
+    parent = login(DEFAULT_PARENT_EMAIL)
+    tutor = login(DEFAULT_TUTOR_EMAIL)
+    url = f"/api/tuition-invoices/{invoice.id}"
+    detail = await client.get(url, headers=parent)
+    assert len(detail.json()["data"]["completedSessions"]) == 2
+    paid = await client.post(f"{url}/payments", headers=parent, json={"method": "Cash"})
+    assert paid.status_code == 201
+    assert paid.json()["data"]["amount"] == 440_000
+    confirmed = await client.post(f"{url}/confirm-payment", headers=tutor)
+    assert confirmed.status_code == 200
+    assert confirmed.json()["data"]["confirmedByTutorAtUtc"]
+    reset_demo_data(db_session)
+    assert db_session.scalar(select(func.count(TuitionInvoice.id))) == 0

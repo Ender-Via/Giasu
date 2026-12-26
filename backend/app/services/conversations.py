@@ -20,6 +20,7 @@ from app.schemas.conversations import (
     OpenConversationResponse,
 )
 from app.services.errors import ConflictError, NotFoundError
+from app.services.tutor_avatars import TutorAvatarUrls
 
 MSG_APPLICATION_NOT_FOUND = "Không tìm thấy phiếu ứng tuyển."
 MSG_CONVERSATION_NOT_FOUND = "Không tìm thấy hội thoại."
@@ -74,8 +75,24 @@ def _to_message_response(message: Message, user_id: UUID) -> MessageItemResponse
 
 
 class ConversationService:
-    def __init__(self, conversations: ConversationRepository) -> None:
+    def __init__(
+        self, conversations: ConversationRepository, avatars: TutorAvatarUrls | None = None
+    ) -> None:
         self.conversations = conversations
+        self.avatars = avatars
+
+    def _to_summaries(
+        self, rows: list[ConversationSummaryRow], user_id: UUID
+    ) -> list[ConversationItemResponse]:
+        items = [_to_summary_response(row, user_id) for row in rows]
+        if self.avatars is not None:
+            self.conversations.rollback()
+            self.avatars.attach(
+                (item.counterpart, row.tutor_avatar_ref)
+                for item, row in zip(items, rows, strict=True)
+                if item.counterpart.role == ROLE_TUTOR
+            )
+        return items
 
     def open_conversation(
         self, user_id: UUID, application_id: UUID
@@ -126,7 +143,7 @@ class ConversationService:
             user_id, page=page, page_size=page_size
         )
         return ConversationPageResponse(
-            items=[_to_summary_response(row, user_id) for row in rows],
+            items=self._to_summaries(rows, user_id),
             page=page,
             pageSize=page_size,
             totalCount=total_count,
@@ -136,7 +153,7 @@ class ConversationService:
         row = self.conversations.get_summary_for_participant(conversation_id, user_id)
         if row is None:
             raise NotFoundError(MSG_CONVERSATION_NOT_FOUND)
-        return _to_summary_response(row, user_id)
+        return self._to_summaries([row], user_id)[0]
 
     def list_messages(
         self,

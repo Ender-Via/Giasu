@@ -16,6 +16,7 @@ from app.db.models import (
     AccountSanction,
     Assessment,
     AuditLog,
+    ClassSession,
     LearningRoadmap,
     ReputationFlag,
     RoadmapPlanItem,
@@ -26,7 +27,9 @@ from app.db.models import (
     TutorRequest,
     ViolationReport,
 )
+from app.repositories.session_summary import session_summary
 from app.repositories.sql_expressions import AddDays
+from app.schemas.session_summary import SessionSummary
 
 BEHIND_DAYS_OFFSET = 14
 
@@ -206,11 +209,18 @@ class AdminDashboardRepository:
             TutorApplicationStatus.HIRED,
             TutorApplicationStatus.NOT_HIRED,
         )
+        # FR-33: giữ phiếu đã xem rồi rút/từ chối, không nhân số phiếu theo số lần ghi log.
+        viewed = TutorApplication.status.in_(viewed_statuses) | exists().where(
+            AuditLog.entity == "TutorApplication",
+            AuditLog.entity_id == TutorApplication.id,
+            (AuditLog.to_status == TutorApplicationStatus.VIEWED)
+            | (AuditLog.from_status == TutorApplicationStatus.VIEWED),
+        )
         row = self.db.execute(
             select(
                 func.count(TutorApplication.id).label("applications"),
                 func.coalesce(
-                    func.sum(case((TutorApplication.status.in_(viewed_statuses), 1), else_=0)),
+                    func.sum(case((viewed, 1), else_=0)),
                     0,
                 ).label("viewed"),
                 func.coalesce(
@@ -233,6 +243,13 @@ class AdminDashboardRepository:
             viewed=int(row.viewed or 0),
             trial_invited=int(row.trial_invited or 0),
             hired=int(row.hired or 0),
+        )
+
+    def get_session_stats(self, start_utc: datetime, end_exclusive_utc: datetime) -> SessionSummary:
+        return session_summary(
+            self.db,
+            ClassSession.scheduled_start_at >= start_utc,
+            ClassSession.scheduled_start_at < end_exclusive_utc,
         )
 
     def get_roadmap_stats(

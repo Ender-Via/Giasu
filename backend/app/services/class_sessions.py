@@ -145,6 +145,7 @@ class ClassSessionService:
         rows, total = self.sessions.list_for_roadmap(roadmap_id, query)
         now = utc_now()
         return SessionPage(
+            summary=self.sessions.summary_for_roadmap(roadmap_id),
             items=[_session_item(session, roadmap, user, now) for session in rows],
             page=query.page,
             pageSize=query.pageSize,

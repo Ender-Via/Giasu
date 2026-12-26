@@ -41,6 +41,7 @@ class TrialInvitation(BaseModel):
 class CandidateTutor(BaseModel):
     fullName: str
     verificationStatus: str
+    avatarUrl: str | None = None
 
 
 class CandidateTutorContact(CandidateTutor):
@@ -72,10 +73,20 @@ class CandidateItem(ApplicationResult):
     conversationId: UUID | None = None
 
 
+class CandidateReview(BaseModel):
+    id: UUID
+    stars: int
+    comment: str | None
+    createdAtUtc: datetime
+
+
 class CandidateDetail(ApplicationDetail):
     tutor: CandidateTutorContact | CandidateTutor
     profile: CandidateProfileDetail
     reputation: ReputationSummary
+    university: str | None
+    completedSessions: int
+    recentReviews: list[CandidateReview]
 
 
 class CandidateQuery(ApplicationQuery):

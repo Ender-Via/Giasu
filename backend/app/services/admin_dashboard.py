@@ -131,6 +131,7 @@ class AdminDashboardService:
         on_track = max(roadmaps.active_now - roadmaps.behind, 0)
 
         return AdminDashboardResponse(
+            sessions=self.repository.get_session_stats(start_utc, end_exclusive_utc),
             fromDate=from_date,
             toDate=to_date,
             generatedAtUtc=as_utc(now),

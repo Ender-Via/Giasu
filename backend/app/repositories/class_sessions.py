@@ -5,12 +5,17 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from app.db.models import ClassSession, RescheduleRequest
+from app.repositories.session_summary import session_summary
 from app.schemas.class_sessions import ClassSessionQuery
+from app.schemas.session_summary import SessionSummary
 
 
 class ClassSessionRepository:
     def __init__(self, db: Session) -> None:
         self.db = db
+
+    def summary_for_roadmap(self, roadmap_id: UUID) -> SessionSummary:
+        return session_summary(self.db, ClassSession.roadmap_id == roadmap_id)
 
     def list_for_roadmap(
         self, roadmap_id: UUID, query: ClassSessionQuery
