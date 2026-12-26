@@ -1,4 +1,5 @@
 // Điểm kiểm tra (FR-21) và báo cáo tiến độ (FR-22, FR-23) — dùng chung cho SCR-TUT-08, SCR-PAR-07
+import type { SessionSummary } from "./class-session";
 
 // POST /api/learning-roadmaps/{id}/assessments · PUT /api/assessments/{id}
 export interface AssessmentWriteRequest {
@@ -45,6 +46,7 @@ export interface ProgressReportItem {
   periodStart: string;
   periodEnd: string;
   sessionsCompleted: number;
+  sessionSummary: SessionSummary;
   planCompletionPercent: number;
   averageScore: number | null;
   isBehindSchedule: boolean;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { SessionSummaryBar } from "@/components/SessionSummaryBar";
 import {
   ApiErrorAlert,
   Badge,
@@ -148,6 +149,7 @@ export function SessionsTab({ roadmap, onSuccess }: SessionsTabProps) {
 
   return (
     <section className="space-y-4" aria-label="Buổi học và đổi lịch">
+      {data?.summary && <SessionSummaryBar summary={data.summary} />}
       {!isActive ? (
         <div
           role="note"

@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid4
@@ -20,6 +20,7 @@ from app.db.models import (
     AccountSanction,
     Assessment,
     AuditLog,
+    ClassSession,
     LearningRoadmap,
     Notification,
     ReputationFlag,
@@ -104,6 +105,36 @@ def _seed_roadmap_with_plan(
         )
     db_session.commit()
     return roadmap
+
+
+async def test_funnel_tung_xem_ke_ca_khi_rut_hoac_tu_choi(
+    client, admin, tutor, requests_factory, profile_factory, db_session, freeze_now
+):
+    parent, create_request = requests_factory
+    profile = profile_factory(tutor)
+    for status, viewed in [("Rejected", True), ("Withdrawn", True), ("Rejected", False)]:
+        application = seed_application(db_session, profile, create_request(), status)
+        if viewed:
+            for before, after in [("Pending", "Viewed"), ("Viewed", status)]:
+                db_session.add(
+                    AuditLog(
+                        actor_id=parent.user_id,
+                        entity="TutorApplication",
+                        entity_id=application.id,
+                        from_status=before,
+                        to_status=after,
+                        action="Update",
+                        created_at=freeze_now,
+                    )
+                )
+    db_session.commit()
+    response = await client.get(
+        ENDPOINT,
+        headers=admin.headers,
+        params={"fromDate": "2026-11-01", "toDate": "2026-11-30"},
+    )
+    funnel = response.json()["data"]["funnel"]
+    assert (funnel["applications"], funnel["viewed"]) == (3, 2)
 
 
 def _collect_keys(payload: Any) -> set[str]:
@@ -382,6 +413,28 @@ async def test_dashboard_tra_dung_so_lieu_theo_khoang_ngay_va_ranh_gioi_gio_vn(
         plan_items=[(1, False, None)],
     )
 
+    for hour, status in [
+        (14, "Completed"),
+        (15, "Cancelled"),
+        (16, "PendingConfirm"),
+        (17, "Completed"),
+    ]:
+        # 17:00 UTC đã sang 01/12 giờ Việt Nam.
+        start = datetime(2026, 11, 30, hour, tzinfo=timezone.utc)
+        db_session.add(
+            ClassSession(
+                roadmap_id=rm_on_track.id,
+                status=status,
+                scheduled_start_at=start,
+                scheduled_end_at=start + timedelta(minutes=45),
+                understanding_level=4,
+                taught_content="Ôn tập cuối kỳ",
+                recorded_at=start,
+                created_at=start,
+                updated_at=start,
+            )
+        )
+
     # 3 bài kiểm tra trong khoảng (6, 7, 8.5) -> trung bình 7.17; 1 bài ngoài khoảng
     db_session.add_all(
         [
@@ -648,6 +701,16 @@ async def test_dashboard_tra_dung_so_lieu_theo_khoang_ngay_va_ranh_gioi_gio_vn(
         "trialInvited": 3,
         "hired": 2,
     }
+    assert data["sessions"] == {
+        "total": 3,
+        "completed": 1,
+        "scheduled": 0,
+        "cancelled": 1,
+        "pendingConfirm": 1,
+        "disputed": 0,
+        "averageUnderstanding": 4,
+        "completionPercent": 33.33,
+    }
     assert data["roadmaps"] == {
         "activeNow": 2,
         "onTrack": 1,
@@ -791,6 +854,8 @@ async def test_dashboard_mac_dinh_30_ngay_va_khoang_khong_co_du_lieu(
         "closed": 0,
         "recruitingNow": 0,
     }
+    assert empty_data["sessions"]["total"] == 0
+    assert empty_data["sessions"]["completionPercent"] is None
     assert empty_data["funnel"] == {
         "applications": 0,
         "viewed": 0,
@@ -906,6 +971,15 @@ async def test_dashboard_phan_quyen_khong_lo_pii_va_chi_doc(
         "applications",
         "viewed",
         "trialInvited",
+        "sessions",
+        "total",
+        "scheduled",
+        "pendingConfirm",
+        "disputed",
+        "cancelled",
+        "completed",
+        "averageUnderstanding",
+        "completionPercent",
         "roadmaps",
         "activeNow",
         "onTrack",
