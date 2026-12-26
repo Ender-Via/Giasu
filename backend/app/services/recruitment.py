@@ -52,14 +52,18 @@ def can_extend_request(request: TutorRequest, now: datetime) -> bool:
 
 
 def request_response(
-    request: TutorRequest, open_count: int, *, now: datetime | None = None
+    request: TutorRequest,
+    open_count: int,
+    *,
+    now: datetime | None = None,
+    include_student_name: bool = True,
 ) -> TutorRequestResponse:
     current_time = now or utc_now()
     return TutorRequestResponse(
         id=request.id,
         title=request.title,
         studentId=request.student_id,
-        studentName=request.student.full_name,
+        studentName=request.student.full_name if include_student_name else None,
         studentGradeLevel=request.student.grade_level,
         subjectId=request.subject_id,
         subjectName=request.subject.name,
@@ -175,7 +179,11 @@ class RecruitmentService:
         if request is None:
             raise NotFoundError(REQUEST_NOT_FOUND)
 
-        detail = request_response(request, self.repository.count_open_applications(request.id))
+        detail = request_response(
+            request,
+            self.repository.count_open_applications(request.id),
+            include_student_name=current_user.role == ROLE_PARENT,
+        )
         if current_user.role == ROLE_ADMIN:
             user, parent = self.repository.get_parent_contact(request.parent_id)
             return TutorRequestAdminResponse(
