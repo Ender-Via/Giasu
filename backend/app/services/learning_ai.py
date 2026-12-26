@@ -36,12 +36,14 @@ from app.services.tutor_applications import APPLICATION_NOT_FOUND
 PLAN = (
     "Lập mục tiêu cụ thể 10–1000 ký tự và kế hoạch theo đúng môn, lớp, số tuần, số buổi. "
     "Đánh số liên tục từ 1, mỗi tuần ghi nội dung, bài tập và cách kiểm tra ngắn gọn. "
-    "Bám sát các từ khóa yêu cầu của phụ huynh và ghi chú gia sư."
+    "Mỗi tuần có từ 1 đến 7 buổi và 1–1000 ký tự nội dung. "
+    "Bám sát yêu cầu của phụ huynh và ghi chú gia sư."
 )
 EDIT = (
-    "Chỉnh bản nháp theo yêu cầu gia sư. Bản nháp chỉ chứa từ khóa học tập. "
+    "Chỉnh bản nháp theo yêu cầu gia sư trong trường instruction. "
     "Chỉ trả những tuần cần thay đổi, giữ số thứ tự và số buổi nếu không được yêu cầu đổi. "
-    "Mỗi tuần sửa phải có nội dung đầy đủ. Đặt goal là chuỗi rỗng nếu giữ nguyên mục tiêu."
+    "Mỗi tuần sửa phải có nội dung đầy đủ (1–1000 ký tự) và từ 1 đến 7 buổi. "
+    "Đặt goal là chuỗi rỗng nếu giữ nguyên mục tiêu, nếu sửa thì viết 10–1000 ký tự."
 )
 COMMENT = (
     "Viết một đoạn nhận xét tiếng Việt cho phụ huynh, 3–5 câu, tối đa 1000 ký tự. "
@@ -75,12 +77,16 @@ class LearningAIService:
             raise ConflictError(DRAFT_REQUIRED)
         request = application.request
         extract = learning_filter(
-            request.student.full_name,
-            request.parent.user.full_name,
-            application.tutor.user.full_name,
             request.address,
             request.ward,
             request.province,
+            request.parent.phone,
+            application.tutor.phone,
+            names=(
+                request.student.full_name,
+                request.parent.user.full_name,
+                application.tutor.user.full_name,
+            ),
         )
         data = {
             "subject": request.subject.name,
@@ -157,12 +163,16 @@ class LearningAIService:
         schedule = compute_schedule_status(roadmap, roadmap.plan_items, today)
         request = roadmap.application.request
         extract = learning_filter(
-            roadmap.student.full_name,
-            roadmap.parent.user.full_name,
-            roadmap.tutor.user.full_name,
             request.address,
             request.ward,
             request.province,
+            roadmap.parent.phone,
+            roadmap.tutor.phone,
+            names=(
+                roadmap.student.full_name,
+                roadmap.parent.user.full_name,
+                roadmap.tutor.user.full_name,
+            ),
         )
         subject = roadmap.subject.name
         self.reports.rollback()

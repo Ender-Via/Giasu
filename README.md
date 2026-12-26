@@ -84,9 +84,22 @@ frontend, mã nguồn hoặc log. Biến tùy chọn `OPENROUTER_MODEL` mặc đ
   và bấm **AI chỉnh sửa**. Có thể xem trước khi thay nội dung và hoàn tác một bước.
 - Trong form tạo báo cáo, chọn kỳ có buổi hoàn thành hoặc bài kiểm tra rồi bấm
   **AI viết nhận xét**. Chỉ nút **Tạo báo cáo** mới gửi báo cáo cho phụ huynh.
-- Backend lọc văn bản thành từ khóa học tập trước khi gửi. Tránh nhập thông tin cá nhân.
-  Một số thuật ngữ riêng có thể bị lược bỏ. Hai chức năng dùng chung giới hạn 5 lượt/phút
-  cho mỗi gia sư trên từng tiến trình API.
+- Backend loại bỏ tên, địa chỉ đã biết và các mẫu thông tin liên hệ trước khi gửi.
+  Tránh nhập thông tin cá nhân vì bộ lọc có thể bỏ sót cách viết lạ.
+  Hai chức năng dùng chung giới hạn 5 lượt/phút cho mỗi gia sư trên từng tiến trình API.
+
+Mặc định bộ kiểm thử không gọi OpenRouter. Để thử cả hai chức năng với khóa thật,
+chạy lệnh sau trong `backend/` bằng PowerShell khi `TEST_DATABASE_URL` và
+`PYTEST_MIGRATED_SCHEMA` chưa đặt. Hai yêu cầu dùng dữ liệu giả lập và có thể tính phí.
+
+```powershell
+$env:RUN_OPENROUTER_SMOKE = "1"
+try {
+    uv run --locked pytest -q tests/test_learning_ai.py::test_openrouter_smoke
+} finally {
+    Remove-Item Env:RUN_OPENROUTER_SMOKE
+}
+```
 
 ## Demo học phí tháng trước
 
