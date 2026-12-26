@@ -124,7 +124,7 @@ export default function TutorProfilesPage() {
         <NoticeBanner message={notice.message} role={notice.role} onClose={clear} />
       ) : null}
 
-      <AvatarSection onSuccess={showSuccess} />
+      <AvatarSection onStart={clear} onSuccess={showSuccess} />
 
       <VerificationBand />
 

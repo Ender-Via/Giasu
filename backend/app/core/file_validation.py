@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Final
 
+from app.core.image_integrity import is_intact_image
+
 MAX_EVIDENCE_BYTES: Final = 5 * 1024 * 1024
 MAX_AVATAR_BYTES: Final = 2 * 1024 * 1024
 MAX_FILE_NAME_LENGTH: Final = 255
@@ -82,5 +84,7 @@ def validate_avatar_file(incoming: IncomingFile) -> tuple[ValidatedFile | None, 
     detected = _matching_content_type(name, incoming.data)
     if detected not in ("image/jpeg", "image/png"):
         return None, f"Ảnh '{name}' không đúng định dạng JPG hoặc PNG."
+    if not is_intact_image(incoming.data, detected):
+        return None, f"Ảnh '{name}' bị hỏng hoặc không đọc được."
 
     return ValidatedFile(file_name=name, content_type=detected, data=incoming.data), None

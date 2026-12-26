@@ -8,20 +8,27 @@ import { AVATAR_INPUT_ACCEPT, validateAvatarFile } from "@/lib/files";
 import { useMyAvatar, useReplaceAvatar } from "../_lib/tutor-avatar-api";
 
 // Ảnh đại diện của gia sư, dùng chung cho mọi hồ sơ
-export function AvatarSection({ onSuccess }: { onSuccess: (message: string) => void }) {
+export function AvatarSection({
+  onStart,
+  onSuccess,
+}: {
+  onStart: () => void;
+  onSuccess: (message: string) => void;
+}) {
   const { user } = useAuth();
   const { data, isPending, isError, error, refetch } = useMyAvatar();
   const replaceAvatar = useReplaceAvatar();
   const inputRef = useRef<HTMLInputElement>(null);
   const [fileError, setFileError] = useState<string | null>(null);
 
-  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+  async function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     // Xóa giá trị để chọn lại đúng tệp cũ vẫn kích hoạt onChange
     event.target.value = "";
     if (!file) return;
+    onStart();
     replaceAvatar.reset();
-    const invalid = validateAvatarFile(file);
+    const invalid = await validateAvatarFile(file);
     setFileError(invalid);
     if (!invalid) {
       replaceAvatar.mutate(file, { onSuccess: () => onSuccess("Đã cập nhật ảnh đại diện.") });

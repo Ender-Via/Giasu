@@ -38,10 +38,18 @@ export function isPdfFileName(fileName: string): boolean {
 export const AVATAR_INPUT_ACCEPT = ".jpg,.jpeg,.png,image/jpeg,image/png";
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
-// Kiểm ảnh đại diện trước khi gửi; trả null khi hợp lệ
-export function validateAvatarFile(file: File): string | null {
+// Kiểm ảnh đại diện trước khi gửi, gồm cả việc trình duyệt giải mã được ảnh; trả null khi hợp lệ
+export async function validateAvatarFile(file: File): Promise<string | null> {
   if (!/\.(jpe?g|png)$/i.test(file.name)) {
     return `Ảnh '${file.name}' không phải JPG hoặc PNG.`;
   }
-  return file.size > MAX_AVATAR_BYTES ? `Ảnh '${file.name}' vượt quá 2 MB.` : null;
+  if (file.size > MAX_AVATAR_BYTES) {
+    return `Ảnh '${file.name}' vượt quá 2 MB.`;
+  }
+  try {
+    (await createImageBitmap(file)).close();
+    return null;
+  } catch {
+    return `Ảnh '${file.name}' bị hỏng hoặc không đọc được.`;
+  }
 }

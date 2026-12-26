@@ -1,3 +1,6 @@
+import base64
+import struct
+import zlib
 from datetime import timedelta
 from uuid import uuid4
 
@@ -11,7 +14,7 @@ from app.db.models import (
     StudentVerification,
     Tutor,
 )
-from tests.fakes import JPEG_BYTES, PDF_BYTES, PNG_BYTES
+from tests.fakes import PDF_BYTES
 from tests.test_tutor_recruitment import APPLICATIONS, NOW, seed_application
 from tests.test_tutor_recruitment import profile_factory as profile_factory
 from tests.test_tutor_recruitment import requests_factory as requests_factory
@@ -20,6 +23,38 @@ pytestmark = pytest.mark.anyio
 
 AVATAR = "/api/tutor-avatars/mine"
 TWO_MB = 2 * 1024 * 1024
+
+
+def make_png(*, interlace=0, rows=None):
+    """Ảnh PNG RGB 3x3 thật; `rows` để giả lập thiếu dữ liệu điểm ảnh."""
+
+    def chunk(kind, body):
+        return (
+            struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+        )
+
+    # Adam7 chia ảnh 3x3 thành các dòng có số cột lần lượt như dưới
+    widths = [1, 1, 2, 1, 1, 3] if interlace else [3, 3, 3]
+    pixels = b"".join(b"\x00" + b"\x40\x80\xc0" * width for width in widths[:rows])
+    header = struct.pack(">IIBBBBB", 3, 3, 8, 2, 0, 0, interlace)
+    body = chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b"")
+    return b"\x89PNG\r\n\x1a\n" + body
+
+
+PNG_BYTES = make_png()
+# Ảnh JPEG 2x2 thật
+JPEG_BYTES = base64.b64decode(
+    "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4R"
+    "DgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU"
+    "FBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAACAAIDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAA"
+    "AAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAk"
+    "M2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKT"
+    "lJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QA"
+    "HwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdh"
+    "cRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hp"
+    "anN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk"
+    "5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD8qqKKKAP/2Q=="
+)
 
 
 async def upload(client, account, name="anh.png", content=PNG_BYTES):
@@ -86,6 +121,51 @@ async def test_anh_khong_hop_le_thi_400(client, tutor, storage, name, content, e
     response = await upload(client, tutor, name, content)
     assert (response.status_code, response.json()["errors"]) == (400, [expected])
     assert storage.objects == {}
+
+
+@pytest.mark.parametrize(
+    ("name", "content"),
+    [
+        ("anh.png", PNG_BYTES[:8]),
+        ("anh.png", PNG_BYTES[:-1]),
+        ("anh.png", PNG_BYTES[:-20]),
+        ("anh.png", make_png(rows=2)),
+        ("anh.png", PNG_BYTES.replace(b"IDATx", b"IDATy")),
+        ("anh.jpg", JPEG_BYTES[:3]),
+        ("anh.jpg", JPEG_BYTES[: len(JPEG_BYTES) // 2]),
+        ("anh.jpg", JPEG_BYTES[:-2]),
+    ],
+    ids=[
+        "png-8-byte",
+        "png-thieu-byte-cuoi",
+        "png-cat-giua",
+        "png-thieu-diem-anh",
+        "png-sai-crc",
+        "jpg-3-byte",
+        "jpg-cat-nua",
+        "jpg-thieu-ket-thuc",
+    ],
+)
+async def test_anh_hong_thi_400_va_giu_nguyen_anh_cu(
+    client, db_session, tutor, storage, name, content
+):
+    assert (await upload(client, tutor)).status_code == 200
+    path = db_session.get(Tutor, tutor.user_id).avatar_file_ref
+    before = dict(storage.objects)
+
+    response = await upload(client, tutor, name, content)
+    assert (response.status_code, response.json()["errors"]) == (
+        400,
+        [f"Ảnh '{name}' bị hỏng hoặc không đọc được."],
+    )
+    db_session.expire_all()
+    assert db_session.get(Tutor, tutor.user_id).avatar_file_ref == path
+    assert (storage.objects, storage.deleted) == (before, [])
+
+
+async def test_anh_png_xen_ke_va_jpg_co_du_lieu_thua_van_hop_le(client, tutor):
+    assert (await upload(client, tutor, "anh.png", make_png(interlace=1))).status_code == 200
+    assert (await upload(client, tutor, "anh.jpg", JPEG_BYTES + b"MotionPhoto")).status_code == 200
 
 
 async def test_thieu_tep_400_va_sai_vai_tro_403(client, tutor, make_account):
