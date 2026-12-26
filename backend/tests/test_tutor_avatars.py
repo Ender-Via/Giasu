@@ -25,8 +25,12 @@ AVATAR = "/api/tutor-avatars/mine"
 TWO_MB = 2 * 1024 * 1024
 
 
-def make_png(*, interlace=0, rows=None):
-    """Ảnh PNG RGB 3x3 thật; `rows` để giả lập thiếu dữ liệu điểm ảnh."""
+def make_png(*, interlace=0, rows=None, bad_row=None, extra=b""):
+    """Ảnh PNG RGB 3x3 thật.
+
+    `rows` giả lập thiếu điểm ảnh, `bad_row` là dòng có bộ lọc 5 (PNG chỉ cho 0-4), `extra` là loại
+    chunk rỗng chèn trước dữ liệu ảnh.
+    """
 
     def chunk(kind, body):
         return (
@@ -35,9 +39,13 @@ def make_png(*, interlace=0, rows=None):
 
     # Adam7 chia ảnh 3x3 thành các dòng có số cột lần lượt như dưới
     widths = [1, 1, 2, 1, 1, 3] if interlace else [3, 3, 3]
-    pixels = b"".join(b"\x00" + b"\x40\x80\xc0" * width for width in widths[:rows])
+    pixels = b"".join(
+        (b"\x05" if index == bad_row else b"\x00") + b"\x40\x80\xc0" * width
+        for index, width in enumerate(widths[:rows])
+    )
     header = struct.pack(">IIBBBBB", 3, 3, 8, 2, 0, 0, interlace)
-    body = chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b"")
+    body = chunk(b"IHDR", header) + (chunk(extra, b"") if extra else b"")
+    body += chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b"")
     return b"\x89PNG\r\n\x1a\n" + body
 
 
@@ -131,6 +139,12 @@ async def test_anh_khong_hop_le_thi_400(client, tutor, storage, name, content, e
         ("anh.png", PNG_BYTES[:-20]),
         ("anh.png", make_png(rows=2)),
         ("anh.png", PNG_BYTES.replace(b"IDATx", b"IDATy")),
+        ("anh.png", make_png(bad_row=0)),
+        ("anh.png", make_png(bad_row=2)),
+        ("anh.png", make_png(interlace=1, bad_row=0)),
+        ("anh.png", make_png(interlace=1, bad_row=3)),
+        ("anh.png", make_png(interlace=1, bad_row=5)),
+        ("anh.png", make_png(extra=b"ABCD")),
         ("anh.jpg", JPEG_BYTES[:3]),
         ("anh.jpg", JPEG_BYTES[: len(JPEG_BYTES) // 2]),
         ("anh.jpg", JPEG_BYTES[:-2]),
@@ -141,6 +155,12 @@ async def test_anh_khong_hop_le_thi_400(client, tutor, storage, name, content, e
         "png-cat-giua",
         "png-thieu-diem-anh",
         "png-sai-crc",
+        "png-bo-loc-5-dong-dau",
+        "png-bo-loc-5-dong-cuoi",
+        "png-xen-ke-bo-loc-5-luot-dau",
+        "png-xen-ke-bo-loc-5-luot-giua",
+        "png-xen-ke-bo-loc-5-luot-cuoi",
+        "png-chunk-bat-buoc-la",
         "jpg-3-byte",
         "jpg-cat-nua",
         "jpg-thieu-ket-thuc",
@@ -161,6 +181,9 @@ async def test_anh_hong_thi_400_va_giu_nguyen_anh_cu(
     db_session.expire_all()
     assert db_session.get(Tutor, tutor.user_id).avatar_file_ref == path
     assert (storage.objects, storage.deleted) == (before, [])
+
+    assert (await upload(client, tutor, "moi.png")).status_code == 200
+    assert storage.deleted == [path]
 
 
 async def test_anh_png_xen_ke_va_jpg_co_du_lieu_thua_van_hop_le(client, tutor):

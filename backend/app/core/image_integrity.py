@@ -1,12 +1,13 @@
 """Kiểm tra ảnh JPG, PNG có đủ dữ liệu, chỉ dùng thư viện chuẩn.
 
-PNG được giải nén toàn bộ và đối chiếu CRC, kích thước. JPEG được duyệt qua mọi segment tới dấu kết
-thúc ảnh nên phát hiện được tệp bị cắt, nhưng không giải mã từng điểm ảnh.
+PNG được giải nén toàn bộ, đối chiếu CRC, kích thước và bộ lọc từng dòng. JPEG được duyệt qua mọi
+segment tới dấu kết thúc ảnh nên phát hiện được tệp bị cắt, nhưng không giải mã từng điểm ảnh.
 """
 
 import re
 import struct
 import zlib
+from collections.abc import Iterator
 from typing import Final
 
 _PNG_SIGNATURE: Final = b"\x89PNG\r\n\x1a\n"
@@ -27,6 +28,7 @@ _ADAM7: Final = (
     (1, 0, 2, 2),
     (0, 1, 1, 2),
 )
+_PNG_MAX_FILTER: Final = 4
 _MAX_PIXELS: Final = 50_000_000
 _INFLATE_CHUNK: Final = 64 * 1024
 
@@ -65,11 +67,14 @@ def _is_intact_png(data: bytes) -> bool:
         if kind == b"IHDR":
             header = body
         elif kind == b"PLTE":
-            has_palette = True
+            # Bảng màu phải đứng trước dữ liệu ảnh, gồm 1-256 màu, mỗi màu 3 byte.
+            has_palette = not compressed and 0 < length <= 768 and length % 3 == 0
         elif kind == b"IDAT":
             compressed.append(body)
         elif kind == b"IEND":
             return header is not None and _png_pixels_complete(header, has_palette, compressed)
+        elif is_critical:
+            return False
         position += 12 + length
     return False
 
@@ -89,24 +94,45 @@ def _png_pixels_complete(header: bytes, has_palette: bool, compressed: list[byte
     ):
         return False
 
-    expected = 0
+    passes: list[tuple[int, int]] = []  # (số dòng, số byte mỗi dòng kể cả byte bộ lọc)
     for x, y, step_x, step_y in _ADAM7 if interlace else ((0, 0, 1, 1),):
         columns = max(0, (width - x + step_x - 1) // step_x)
         rows = max(0, (height - y + step_y - 1) // step_y)
-        if columns:
-            expected += rows * (1 + (columns * channels * depth + 7) // 8)
+        if columns and rows:
+            passes.append((rows, 1 + (columns * channels * depth + 7) // 8))
+    return _png_rows_valid(passes, _inflate(compressed))
 
-    # Giải nén từng phần và chỉ đếm byte để ảnh nén cao không chiếm bộ nhớ.
+
+def _inflate(compressed: list[bytes]) -> Iterator[bytes]:
+    """Giải nén từng phần để ảnh nén cao không chiếm bộ nhớ."""
     inflater = zlib.decompressobj()
-    total = 0
     for part in compressed:
         pending = part
-        while pending and total < expected:
-            total += len(inflater.decompress(pending, _INFLATE_CHUNK))
+        while pending:
+            yield inflater.decompress(pending, _INFLATE_CHUNK)
             pending = inflater.unconsumed_tail
-    while total < expected and (output := inflater.decompress(b"", _INFLATE_CHUNK)):
-        total += len(output)
-    return total >= expected
+    while output := inflater.decompress(b"", _INFLATE_CHUNK):
+        yield output
+
+
+def _png_rows_valid(passes: list[tuple[int, int]], chunks: Iterator[bytes]) -> bool:
+    """Đủ mọi dòng và byte bộ lọc đầu mỗi dòng nằm trong khoảng 0-4."""
+    chunk = b""
+    for rows, stride in passes:
+        remaining = rows * stride
+        next_filter = 0  # vị trí byte bộ lọc kế tiếp, tính từ đầu `chunk`
+        while remaining:
+            if not chunk:
+                chunk = next(chunks, None)
+                if chunk is None:
+                    return False
+                continue
+            part, chunk = chunk[:remaining], chunk[remaining:]
+            if max(part[next_filter::stride], default=0) > _PNG_MAX_FILTER:
+                return False
+            remaining -= len(part)
+            next_filter = (next_filter - len(part)) % stride
+    return True
 
 
 def _is_intact_jpeg(data: bytes) -> bool:
