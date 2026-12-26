@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.clock import VIETNAM_TIMEZONE, as_utc, as_utc_or_none, utc_now
 from app.core.constants import ROLE_TUTOR, NotificationType
-from app.db.models import ClassSession, Payment, TuitionInvoice
+from app.db.models import ClassSession, LearningRoadmap, Payment, TuitionInvoice
 from app.repositories.tuition_invoices import TuitionInvoiceRepository
 from app.schemas.auth import CurrentUserResponse
 from app.schemas.tuition_invoices import (
@@ -49,6 +49,13 @@ def format_period_label(period_month: date) -> str:
     return f"{period_month.month:02d}/{period_month.year}"
 
 
+def tutor_tuition_class_label(roadmap: LearningRoadmap) -> str:
+    return (
+        f"môn {roadmap.subject.name} lớp {roadmap.student.grade_level} "
+        f"của phụ huynh {roadmap.parent.user.full_name}"
+    )
+
+
 def _payment_summary(payment: Payment) -> PaymentSummary:
     return PaymentSummary(
         id=payment.id,
@@ -72,7 +79,8 @@ def _invoice_item(invoice: TuitionInvoice, *, is_tutor: bool) -> TuitionInvoiceI
         amount=invoice.amount,
         dueDate=invoice.due_date,
         status=invoice.status,  # type: ignore[arg-type]
-        studentName=roadmap.student.full_name,
+        studentName=None if is_tutor else roadmap.student.full_name,
+        studentGradeLevel=roadmap.student.grade_level,
         subjectName=roadmap.subject.name,
         counterpart=InvoiceCounterpart(fullName=counterpart.user.full_name),
         payment=_payment_summary(invoice.payment) if invoice.payment is not None else None,
@@ -178,8 +186,8 @@ class TuitionInvoiceService:
             NotificationType.TUITION,
             "Phụ huynh đã ghi nhận thanh toán",
             f"Phụ huynh đã ghi nhận thanh toán {format_vnd(invoice.amount)} học phí tháng "
-            f"{format_period_label(invoice.period_month)} môn {roadmap.subject.name} cho học sinh "
-            f"{roadmap.student.full_name}. Vui lòng đối chiếu và xác nhận khi nhận được tiền.",
+            f"{format_period_label(invoice.period_month)} {tutor_tuition_class_label(roadmap)}. "
+            "Vui lòng đối chiếu và xác nhận khi nhận được tiền.",
             link="/tutor/tuition",
         )
         self.invoices.commit()
