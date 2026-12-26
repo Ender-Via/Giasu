@@ -19,7 +19,7 @@ from app.core.provinces import normalize_province
 from app.core.recruitment_status import TutorRequestStatusName
 
 FIELD_MESSAGES = {
-    "fullName": "Họ tên phải từ 2 đến 100 ký tự.",
+    "fullName": "Tên gọi phải từ 2 đến 100 ký tự.",
     "gradeLevel": "Lớp phải là số nguyên từ 1 đến 12.",
     "studentId": "Vui lòng chọn học sinh hợp lệ.",
     "subjectId": "Vui lòng chọn môn học trong danh mục.",
@@ -179,7 +179,7 @@ class TutorRequestResponse(BaseModel):
     id: UUID
     title: str | None
     studentId: UUID
-    studentName: str
+    studentName: str | None
     studentGradeLevel: int
     subjectId: int
     subjectName: str
