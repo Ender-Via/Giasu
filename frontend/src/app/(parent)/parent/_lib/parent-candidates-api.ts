@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiClient, toApiError } from "@/lib/axios";
 import { NOTIFICATIONS_QUERY_KEY } from "@/lib/notifications-api";
@@ -59,8 +59,12 @@ export type CandidateDecision =
 const detailKey = (id: string) => ["tutor-applications", id] as const;
 const listKey = (requestId: string) => ["tutor-requests", requestId, "applications"] as const;
 
-export function useParentCandidates(requestId: string, page: number, enabled: boolean) {
-  const params = { page, pageSize: CANDIDATE_PAGE_SIZE };
+export type CandidateGroup = "all" | "waiting" | "trial" | "closed";
+
+export function useParentCandidates(
+  requestId: string, page: number, enabled: boolean, group: CandidateGroup = "all",
+) {
+  const params = { page, pageSize: CANDIDATE_PAGE_SIZE, group: group === "all" ? undefined : group };
   return useQuery({
     queryKey: [...listKey(requestId), params],
     queryFn: () => unwrap(apiClient.get<ApiResponse<CandidatePage>>(
@@ -68,7 +72,10 @@ export function useParentCandidates(requestId: string, page: number, enabled: bo
     )),
     enabled,
     retry: false,
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, query) => {
+      const previousParams = query?.queryKey[3] as typeof params | undefined;
+      return previousParams?.group === params.group ? previous : undefined;
+    },
   });
 }
 

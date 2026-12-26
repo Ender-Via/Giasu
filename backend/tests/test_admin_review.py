@@ -354,7 +354,12 @@ async def test_admin_danh_sach_va_duyet_tin_tim_gia_su(  # AC-ADMIN-REVIEW-05, D
     assert detail.status_code == 200
     detail_data = detail.json()["data"]
     assert detail_data["address"] == "12 Lê Lợi"
-    assert detail_data["studentName"] == "Nguyễn Minh An"
+    assert detail_data["studentName"] is None
+    assert "Nguyễn Minh An" not in detail.text
+    owner_detail = await client.get(
+        f"/api/tutor-requests/{t1['id']}", headers=parent_account.headers
+    )
+    assert owner_detail.json()["data"]["studentName"] == "Nguyễn Minh An"
     assert detail_data["studentGradeLevel"] == 11
     assert detail_data["parent"]["phone"] == "0987654321"
 

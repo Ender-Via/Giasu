@@ -112,7 +112,8 @@ class TuitionInvoiceItem(BaseModel):
     amount: int
     dueDate: date
     status: InvoiceStatus
-    studentName: str
+    studentName: str | None
+    studentGradeLevel: int
     subjectName: str
     counterpart: InvoiceCounterpart
     payment: PaymentSummary | None

@@ -49,22 +49,3 @@ export function canViewJobFromApplication(
   if (!requestAvailable) return false;
   return status === "Pending" || status === "Viewed" || status === "TrialInvited";
 }
-
-// SCR-TUT-06 hành vi 1 & 3:
-// - Viewed, TrialInvited, Hired → "Nhắn tin"
-// - Rejected, NotHired, Withdrawn → "Xem tin nhắn" nếu đã có hội thoại (conversationId)
-export function getMessageButtonLabel(
-  status: TutorApplicationStatus,
-  conversationId: string | null
-): string | null {
-  if (status === "Viewed" || status === "TrialInvited" || status === "Hired") {
-    return "Nhắn tin";
-  }
-  if (
-    (status === "Rejected" || status === "NotHired" || status === "Withdrawn") &&
-    conversationId
-  ) {
-    return "Xem tin nhắn";
-  }
-  return null;
-}

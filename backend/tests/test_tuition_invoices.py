@@ -264,6 +264,11 @@ async def test_ac_tuition_01_tong_hop_ky_hoc_phi_theo_gio_viet_nam(  # AC-TUITIO
     )
     assert len(notifications) == 4
     assert {n.link for n in notifications} == {"/parent/payments", "/tutor/tuition"}
+    tutor_messages = [n.message for n in notifications if n.recipient_id == tutor.user_id]
+    assert tutor_messages and all(
+        "Học sinh Kiểm thử" not in message and "lớp " in message and "phụ huynh " in message
+        for message in tutor_messages
+    )
     # Tắt email phía gia sư vẫn tạo thông báo trong ứng dụng, chỉ gửi email cho phụ huynh.
     assert sent_emails == [
         (parent.user_id, NotificationType.TUITION),
@@ -392,6 +397,10 @@ async def test_ac_tuition_02_chong_trung_va_xem_danh_sach_chi_tiet(  # AC-TUITIO
     )
     assert tutor_page["totalCount"] == 1
     assert tutor_page["items"][0]["id"] == first["id"]
+    assert tutor_page["items"][0]["studentName"] is None
+    assert tutor_page["items"][0]["studentGradeLevel"] == first["studentGradeLevel"]
+    tutor_detail = expect(await client.get(f"{TUITION}/{first['id']}", headers=tutor.headers))
+    assert tutor_detail["studentName"] is None
 
     empty_filter = expect(
         await client.get(
@@ -557,6 +566,8 @@ async def test_ac_tuition_03_04_05_ghi_nhan_va_xac_nhan_thanh_toan(
         )
     )
     assert [n.recipient_id for n in notifications].count(tutor.user_id) == 2
+    tutor_messages = [n.message for n in notifications if n.recipient_id == tutor.user_id]
+    assert all("Học sinh Kiểm thử" not in message for message in tutor_messages)
     assert [n.recipient_id for n in notifications].count(parent.user_id) == 1
 
 
@@ -687,6 +698,11 @@ async def test_ac_tuition_06_nhac_hoc_phi_qua_han_dung_mot_lan(  # AC-TUITION-06
     assert len(notifications) == 2
     assert {n.recipient_id for n in notifications} == {parent.user_id, tutor.user_id}
     assert {n.link for n in notifications} == {"/parent/payments", "/tutor/tuition"}
+    tutor_messages = [n.message for n in notifications if n.recipient_id == tutor.user_id]
+    assert tutor_messages and all(
+        "Học sinh Kiểm thử" not in message and "lớp " in message and "phụ huynh " in message
+        for message in tutor_messages
+    )
     assert sent_emails == [(tutor.user_id, NotificationType.TUITION)]
     assert (
         list(db_session.scalars(select(AuditLog).where(AuditLog.entity == "TuitionInvoice"))) == []

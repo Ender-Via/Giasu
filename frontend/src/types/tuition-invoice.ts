@@ -44,7 +44,8 @@ export interface TuitionInvoiceItem {
   amount: number;
   dueDate: string;
   status: InvoiceStatus;
-  studentName: string;
+  studentName: string | null;
+  studentGradeLevel: number;
   subjectName: string;
   counterpart: { fullName: string };
   payment: PaymentSummary | null;

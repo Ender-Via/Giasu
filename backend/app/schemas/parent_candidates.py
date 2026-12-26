@@ -1,11 +1,12 @@
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, field_validator
 
 from app.schemas.recruitment import clean_text
 from app.schemas.reviews import ReputationSummary
-from app.schemas.tutor_applications import ApplicationDetail, ApplicationResult
+from app.schemas.tutor_applications import ApplicationDetail, ApplicationQuery, ApplicationResult
 from app.schemas.tutor_search import PageQuery
 
 
@@ -75,6 +76,10 @@ class CandidateDetail(ApplicationDetail):
     tutor: CandidateTutorContact | CandidateTutor
     profile: CandidateProfileDetail
     reputation: ReputationSummary
+
+
+class CandidateQuery(ApplicationQuery):
+    group: Literal["waiting", "trial", "closed"] | None = None
 
 
 class CandidatePage(PageQuery):

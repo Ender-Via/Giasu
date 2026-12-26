@@ -56,7 +56,7 @@ def _list_item(roadmap: LearningRoadmap, *, is_tutor: bool) -> RoadmapListItem:
         id=roadmap.id,
         status=roadmap.status,
         applicationId=roadmap.application_id,
-        studentName=roadmap.student.full_name,
+        studentName=None if is_tutor else roadmap.student.full_name,
         studentGradeLevel=roadmap.student.grade_level,
         subjectName=roadmap.subject.name,
         counterpart=RoadmapCounterpart(fullName=counterpart.user.full_name),
@@ -92,7 +92,7 @@ def _detail(
             ward=request.ward,
             address=request.address,
             requirements=request.requirements,
-            studentName=roadmap.student.full_name,
+            studentName=None if is_tutor else roadmap.student.full_name,
             studentGradeLevel=roadmap.student.grade_level,
             counterpart=RoadmapContact(
                 fullName=counterpart.user.full_name,

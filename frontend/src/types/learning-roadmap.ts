@@ -72,7 +72,7 @@ export interface RoadmapResult {
 
 export interface RoadmapListItem extends RoadmapResult {
   applicationId: string;
-  studentName: string;
+  studentName: string | null;
   studentGradeLevel: number;
   subjectName: string;
   counterpart: { fullName: string };
@@ -104,7 +104,7 @@ export interface RoadmapRelation {
   ward: string | null;
   address: string | null;
   requirements: string;
-  studentName: string;
+  studentName: string | null;
   studentGradeLevel: number;
   counterpart: { fullName: string; phone: string; reputation: ReputationSummary };
 }

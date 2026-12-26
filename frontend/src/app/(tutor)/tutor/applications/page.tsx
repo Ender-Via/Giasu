@@ -13,6 +13,7 @@ import {
   Pagination,
 } from "@/components";
 import { toApiError } from "@/lib/axios";
+import { useStartConversation } from "@/lib/conversations-api";
 import { EDUCATION_LEVEL_LABELS } from "@/types/catalog";
 import {
   TUTOR_APPLICATION_STATUS_LABELS,
@@ -30,7 +31,6 @@ import {
 } from "./_lib/tutor-application-rules";
 import {
   useMyApplications,
-  useStartConversation,
   useWithdrawApplication,
 } from "./_lib/tutor-applications-api";
 

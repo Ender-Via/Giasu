@@ -12,7 +12,9 @@ const PARENT_MENU_ITEMS: NavItem[] = [
   { label: "Lộ trình và buổi học", href: "/parent/roadmaps", icon: "Clock" },
   { label: "Học phí", href: "/parent/payments", icon: "FileText" },
   { label: "Tin nhắn", href: "/parent/chat", icon: "Heart" },
+  { label: "Báo cáo vi phạm", href: "/parent/reports", icon: "Alert" },
   { label: "Thông báo", href: "/parent/notifications", icon: "Info" },
+  { label: "Tài khoản cá nhân", href: "/parent/account", icon: "User" },
 ];
 
 export default function ParentLayout({ children }: { children: React.ReactNode }) {

@@ -14,8 +14,13 @@ from app.repositories.parent_candidates import ParentCandidateRepository
 from app.repositories.recruitment import RecruitmentRepository
 from app.schemas.auth import CurrentUserResponse
 from app.schemas.common import ApiResponse
-from app.schemas.parent_candidates import CandidateDecision, CandidatePage, TrialInvitation
-from app.schemas.tutor_applications import ApplicationQuery, ApplicationResult
+from app.schemas.parent_candidates import (
+    CandidateDecision,
+    CandidatePage,
+    CandidateQuery,
+    TrialInvitation,
+)
+from app.schemas.tutor_applications import ApplicationResult
 from app.services.audit_logs import AuditLogService
 from app.services.notifications import NotificationService
 from app.services.parent_candidates import ParentCandidateService
@@ -47,7 +52,7 @@ ParentCandidates = Annotated[ParentCandidateService, Depends(get_parent_candidat
 @router.get("/tutor-requests/{id}/applications")
 def list_candidates(
     id: UUID,
-    query: Annotated[ApplicationQuery, Query()],
+    query: Annotated[CandidateQuery, Query()],
     user: ParentUser,
     service: ParentCandidates,
 ) -> ApiResponse[CandidatePage]:

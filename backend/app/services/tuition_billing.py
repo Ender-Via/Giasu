@@ -8,7 +8,12 @@ from app.core.constants import NotificationType
 from app.db.models import TuitionInvoice
 from app.repositories.tuition_invoices import TuitionInvoiceRepository
 from app.services.notifications import NotificationPayload, NotificationService
-from app.services.tuition_invoices import format_period_label, format_vnd, vn_month_utc_bounds
+from app.services.tuition_invoices import (
+    format_period_label,
+    format_vnd,
+    tutor_tuition_class_label,
+    vn_month_utc_bounds,
+)
 
 DEFAULT_BILLING_BATCH_SIZE = 100
 DUE_DAY_OF_MONTH = 7
@@ -20,13 +25,14 @@ def _append_tuition_notifications(
     parent_id,
     tutor_id,
     title: str,
-    message: str,
+    parent_message: str,
+    tutor_message: str,
 ) -> None:
     payloads.append(
         NotificationPayload(
             recipient_id=parent_id,
             title=title,
-            message=message,
+            message=parent_message,
             link="/parent/payments",
         )
     )
@@ -34,7 +40,7 @@ def _append_tuition_notifications(
         NotificationPayload(
             recipient_id=tutor_id,
             title=title,
-            message=message,
+            message=tutor_message,
             link="/tutor/tuition",
         )
     )
@@ -121,17 +127,21 @@ class TuitionBillingService:
                     continue
 
                 created_in_batch += 1
+                period_title = f"Kỳ học phí tháng {period_label}"
                 summary = (
-                    f"Kỳ học phí tháng {period_label} môn {roadmap.subject.name} cho học sinh "
-                    f"{roadmap.student.full_name}: {session_count} buổi, tổng "
-                    f"{format_vnd(amount)} (hạn thanh toán {due_label})."
+                    f"{session_count} buổi, tổng {format_vnd(amount)} "
+                    f"(hạn thanh toán {due_label})."
                 )
                 _append_tuition_notifications(
                     payloads,
                     parent_id=roadmap.parent_id,
                     tutor_id=roadmap.tutor_id,
                     title=f"Có kỳ học phí tháng {period_label}",
-                    message=summary,
+                    parent_message=(
+                        f"{period_title} môn {roadmap.subject.name} cho học sinh "
+                        f"{roadmap.student.full_name}: {summary}"
+                    ),
+                    tutor_message=f"{period_title} {tutor_tuition_class_label(roadmap)}: {summary}",
                 )
 
             if created_in_batch == 0:
@@ -182,17 +192,20 @@ class TuitionBillingService:
                 roadmap = invoice.roadmap
                 period_label = format_period_label(invoice.period_month)
                 due_label = invoice.due_date.strftime("%d/%m/%Y")
-                message = (
-                    f"Kỳ học phí tháng {period_label} môn {roadmap.subject.name} cho học sinh "
-                    f"{roadmap.student.full_name} ({format_vnd(invoice.amount)}) đã quá hạn "
-                    f"thanh toán từ ngày {due_label}."
+                period_title = f"Kỳ học phí tháng {period_label}"
+                overdue = (
+                    f"({format_vnd(invoice.amount)}) đã quá hạn thanh toán từ ngày {due_label}."
                 )
                 _append_tuition_notifications(
                     payloads,
                     parent_id=roadmap.parent_id,
                     tutor_id=roadmap.tutor_id,
                     title=f"Học phí tháng {period_label} đã quá hạn",
-                    message=message,
+                    parent_message=(
+                        f"{period_title} môn {roadmap.subject.name} cho học sinh "
+                        f"{roadmap.student.full_name} {overdue}"
+                    ),
+                    tutor_message=f"{period_title} {tutor_tuition_class_label(roadmap)} {overdue}",
                 )
 
             pending_emails = self.notifications.queue_personalized(

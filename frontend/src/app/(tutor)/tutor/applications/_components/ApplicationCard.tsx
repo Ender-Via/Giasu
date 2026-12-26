@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Badge, Button, Icons, OverflowMenu } from "@/components";
+import { getMessageButtonLabel } from "@/lib/conversations-api";
 import { formatVietnamDateTime } from "@/lib/datetime";
 import { EDUCATION_LEVEL_LABELS } from "@/types/catalog";
 import {
@@ -13,7 +14,6 @@ import { formatFeeRange, formatJobArea } from "../../jobs/_lib/tutor-job-rules";
 import {
   canViewJobFromApplication,
   canWithdrawApplication,
-  getMessageButtonLabel,
 } from "../_lib/tutor-application-rules";
 
 interface ApplicationCardProps {
