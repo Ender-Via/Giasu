@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import {
   ApiErrorAlert, Button, ConfirmDialog, EmptyState, ErrorAlert, Input,
-  LoadingSpinner, Modal, NoticeBanner, ReputationLine, Textarea,
+  LoadingSpinner, Modal, NoticeBanner, OverflowMenu, ReputationLine, Textarea,
 } from "@/components";
 import { useNotice } from "@/lib/use-notice";
 import { toApiError } from "@/lib/axios";
+import { getMessageButtonLabel, useStartConversation } from "@/lib/conversations-api";
 import { formatVietnamDateTime, getNowVietnamDateTimeLocal, toVietnamIsoString } from "@/lib/datetime";
 import { formatMoney } from "@/lib/format";
 import { EDUCATION_LEVEL_LABELS, TEACHING_MODE_LABELS } from "@/types/catalog";
@@ -164,7 +166,9 @@ function CandidateProfile({ candidate }: { candidate: CandidateDetail }) {
 }
 
 export function ParentCandidateScreen({ applicationId }: { applicationId: string }) {
+  const router = useRouter();
   const query = useParentCandidate(applicationId);
+  const startConversation = useStartConversation();
   const decision = useCandidateDecision(applicationId);
   const [action, setAction] = useState<CandidateDecision["action"] | null>(null);
   const { notice, setNotice } = useNotice();
@@ -195,8 +199,23 @@ export function ParentCandidateScreen({ applicationId }: { applicationId: string
   }
 
   const canDecide = candidate.requestAvailable && !query.isError;
+  const messageLabel = getMessageButtonLabel(candidate.status, candidate.conversationId);
   const phone = candidate.status === "Hired" ? candidate.tutor.phone : undefined;
   const requestTitle = candidate.request.subjectName + " · " + EDUCATION_LEVEL_LABELS[candidate.request.educationLevel];
+
+  function openConversation() {
+    setNotice(null);
+    startConversation.mutate(applicationId, {
+      onSuccess: (conversation) => {
+        if (conversation) {
+          router.push(`/parent/chat?c=${conversation.id}`);
+        } else {
+          setNotice({ message: "Không thể mở hội thoại. Vui lòng thử lại.", role: "alert" });
+        }
+      },
+      onError: (error) => setNotice({ message: toApiError(error).message, role: "alert" }),
+    });
+  }
 
   function openAction(nextAction: CandidateDecision["action"]) {
     setNotice(null);
@@ -265,19 +284,46 @@ export function ParentCandidateScreen({ applicationId }: { applicationId: string
         </p>
       )}
 
-      {/* SCR-PAR-05 [5]: nối nhắn tin (FR-14) và báo cáo (FR-30) khi màn hình dùng chung của PR #27 vào develop. */}
-      {canDecide && candidate.status === "Viewed" && (
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="danger" className="min-h-11" onClick={() => openAction("reject")}>Từ chối</Button>
-          <Button className="min-h-11" onClick={() => openAction("invite-trial")}>Mời dạy thử</Button>
-        </div>
-      )}
-      {canDecide && candidate.status === "TrialInvited" && (
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="danger" className="min-h-11" onClick={() => openAction("not-hire")}>Không nhận</Button>
-          <Button className="min-h-11" onClick={() => openAction("hire")}>Nhận chính thức</Button>
-        </div>
-      )}
+      <div
+        className="flex flex-wrap items-center justify-end gap-2"
+        role="group"
+        aria-label="Thao tác ứng viên"
+      >
+        {canDecide && candidate.status === "Viewed" && (
+          <>
+            <Button variant="danger" className="min-h-11" onClick={() => openAction("reject")}>Từ chối</Button>
+            <Button className="min-h-11" onClick={() => openAction("invite-trial")}>Mời dạy thử</Button>
+          </>
+        )}
+        {canDecide && candidate.status === "TrialInvited" && (
+          <>
+            <Button variant="danger" className="min-h-11" onClick={() => openAction("not-hire")}>Không nhận</Button>
+            <Button className="min-h-11" onClick={() => openAction("hire")}>Nhận chính thức</Button>
+          </>
+        )}
+        {messageLabel && (candidate.conversationId ? (
+          <Link href={`/parent/chat?c=${candidate.conversationId}`} className={ACTION_LINK}>
+            {messageLabel}
+          </Link>
+        ) : (
+          <Button
+            variant="outline"
+            className="min-h-11"
+            onClick={openConversation}
+            isLoading={startConversation.isPending}
+          >
+            {messageLabel}
+          </Button>
+        ))}
+        <OverflowMenu>
+          <Link
+            href={`/parent/reports/new?applicationId=${applicationId}`}
+            className="flex min-h-11 items-center rounded-xl px-3 text-sm font-medium text-error hover:bg-surface-container-low"
+          >
+            Báo cáo vi phạm
+          </Link>
+        </OverflowMenu>
+      </div>
 
       {action === "hire" ? (
         <ConfirmDialog
