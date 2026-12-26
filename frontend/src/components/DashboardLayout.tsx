@@ -137,7 +137,7 @@ export default function DashboardLayout({
             </button>
 
             <div className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-on-surface-variant">
-              <span className="text-primary font-semibold">Dashboard</span>
+              <span className="text-primary font-semibold">Tổng quan</span>
               <span className="text-slate-400">/</span>
               <span className="text-on-surface">{portalName}</span>
               <span className="text-slate-400">/</span>
