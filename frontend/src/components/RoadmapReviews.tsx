@@ -24,7 +24,7 @@ import { MAX_STARS, STAR_LABELS, type ReviewResponse } from "@/types/review";
 const STAR_VALUES = Array.from({ length: MAX_STARS }, (_, index) => index + 1);
 
 // "★★★★☆" kèm câu đọc cho trình đọc màn hình
-function Stars({ value }: { value: number }) {
+export function Stars({ value }: { value: number }) {
   return (
     <span role="img" aria-label={`${value} trên ${MAX_STARS} sao`} className="text-amber-600 tracking-wider">
       {"★".repeat(value)}

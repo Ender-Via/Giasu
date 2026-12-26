@@ -5,6 +5,12 @@ import { Icons } from "./Icons";
 import { formatScore } from "@/lib/format";
 import type { ReputationSummary } from "@/types/review";
 
+// Chưa có đánh giá thì không có điểm; "Chưa có điểm" là đã có đánh giá nhưng hệ thống chưa tính
+export function formatReputation(score: number | null, reviewCount: number): string {
+  if (reviewCount === 0) return "Chưa có đánh giá";
+  return score === null ? "Chưa có điểm" : `${formatScore(score)}/100`;
+}
+
 // Dòng điểm uy tín chỉ đọc (FR-28, D30): "Uy tín phụ huynh: 86,5/100 · ★ 4,5 (2 đánh giá)".
 // Dùng ở SCR-TUT-08, SCR-PAR-07, SCR-PAR-05 (ui-screens.md SCR-TUT-08 hành vi 7).
 export function ReputationLine({
@@ -13,13 +19,13 @@ export function ReputationLine({
   className = "",
 }: {
   label: string;
-  reputation: ReputationSummary | Pick<ReputationSummary, "score">;
+  reputation: ReputationSummary | Pick<ReputationSummary, "score" | "reviewCount">;
   className?: string;
 }) {
   const [showHelp, setShowHelp] = useState(false);
   const helpId = useId();
-  const { score } = reputation;
-  const reviewStats = "averageStars" in reputation ? reputation : null;
+  const { score, reviewCount } = reputation;
+  const averageStars = "averageStars" in reputation ? reputation.averageStars : null;
 
   return (
     <div className={`text-sm text-on-surface-variant ${className}`}>
@@ -27,18 +33,16 @@ export function ReputationLine({
         <span>
           {label}:{" "}
           <span className="font-semibold text-on-surface">
-            {score === null ? "Chưa có" : `${formatScore(score)}/100`}
+            {formatReputation(score, reviewCount)}
           </span>
-          {reviewStats && (reviewStats.reviewCount > 0 && reviewStats.averageStars !== null ? (
+          {reviewCount > 0 && averageStars !== null ? (
             <>
               {" · "}
               <span aria-hidden="true" className="text-amber-600">★</span>{" "}
               <span className="sr-only">trung bình </span>
-              {formatScore(reviewStats.averageStars)} ({reviewStats.reviewCount} đánh giá)
+              {formatScore(averageStars)} ({reviewCount} đánh giá)
             </>
-          ) : (
-            " · chưa có đánh giá"
-          ))}
+          ) : null}
         </span>
         <button
           type="button"

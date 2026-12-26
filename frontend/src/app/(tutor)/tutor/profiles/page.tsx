@@ -13,6 +13,7 @@ import {
 } from "@/components";
 import { toApiError } from "@/lib/axios";
 import type { Availability, TutorProfileResponse } from "@/types/tutor-profile";
+import { AvatarSection } from "./_components/AvatarSection";
 import { ProfileCard } from "./_components/ProfileCard";
 import { VerificationBand } from "./_components/VerificationBand";
 import {
@@ -122,6 +123,8 @@ export default function TutorProfilesPage() {
       {notice ? (
         <NoticeBanner message={notice.message} role={notice.role} onClose={clear} />
       ) : null}
+
+      <AvatarSection onSuccess={showSuccess} />
 
       <VerificationBand />
 

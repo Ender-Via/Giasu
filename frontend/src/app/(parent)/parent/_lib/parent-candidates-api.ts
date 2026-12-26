@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { apiClient, toApiError } from "@/lib/axios";
 import { NOTIFICATIONS_QUERY_KEY } from "@/lib/notifications-api";
 import type { ApiResponse } from "@/types/auth";
-import type { ReputationSummary } from "@/types/review";
+import type { ReputationSummary, ReviewResponse } from "@/types/review";
 import type { EducationLevel, TeachingMode } from "@/types/catalog";
 import type { TutorVerificationStatus } from "@/types/student-verification";
 import type { ApplicationDetail, ApplicationResult, TutorApplicationStatus } from "@/types/tutor-application";
@@ -17,6 +17,7 @@ export const CANDIDATE_PAGE_SIZE = 20;
 interface CandidateTutor {
   fullName: string;
   verificationStatus: TutorVerificationStatus;
+  avatarUrl: string | null;
 }
 
 export interface CandidateProfile {
@@ -38,10 +39,15 @@ export interface CandidateItem extends ApplicationResult {
   trialScheduledAtUtc: string | null;
 }
 
+export type CandidateReview = Pick<ReviewResponse, "id" | "stars" | "comment" | "createdAtUtc">;
+
 export interface CandidateDetail extends ApplicationDetail {
   tutor: CandidateTutor & { phone?: string };
   profile: CandidateProfile & { description: string | null };
   reputation: ReputationSummary;
+  university: string | null;
+  completedSessions: number;
+  recentReviews: CandidateReview[];
 }
 
 interface CandidatePage {

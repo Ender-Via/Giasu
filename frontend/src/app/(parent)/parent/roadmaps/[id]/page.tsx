@@ -5,10 +5,12 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import {
   ApiErrorAlert,
+  Avatar,
   Badge,
   Button,
   ConfirmDialog,
   EmptyState,
+  EndRoadmapButton,
   ErrorAlert,
   LoadingSpinner,
   Modal,
@@ -116,6 +118,16 @@ export default function RoadmapDetailPage() {
             />
           )}
           <RoadmapHeader data={data} />
+          {data.status === "Active" && (
+            <div className="flex justify-end">
+              <EndRoadmapButton
+                roadmapId={data.id}
+                studentName={data.relation.studentName}
+                onSuccess={(message) => setNotice({ role: "status", message })}
+                onError={(message) => setNotice({ role: "alert", message })}
+              />
+            </div>
+          )}
           {data.status === "Draft" && (
             <p className="rounded-xl bg-slate-100 p-4">
               Gia sư đang soạn lộ trình, bạn sẽ nhận thông báo khi gia sư gửi
@@ -204,17 +216,23 @@ function RoadmapHeader({ data }: { data: RoadmapDetail }) {
           {ROADMAP_STATUS_LABELS[data.status]}
         </Badge>
       </div>
-      <p className="mt-2">
-        Gia sư: {data.relation.counterpart.fullName} ·{" "}
-        <a
-          className="text-primary underline"
-          href={"tel:" + data.relation.counterpart.phone}
-        >
-          {data.relation.counterpart.phone}
-        </a>{" "}
-        · {formatMoney(data.feePerSession)}/buổi · Bắt đầu{" "}
-        {date(data.startDate)}
-      </p>
+      <div className="mt-2 flex items-center gap-3">
+        <Avatar
+          name={data.relation.counterpart.fullName}
+          url={data.relation.counterpart.avatarUrl}
+        />
+        <p className="min-w-0">
+            Gia sư: {data.relation.counterpart.fullName} ·{" "}
+            <a
+              className="text-primary underline"
+              href={"tel:" + data.relation.counterpart.phone}
+            >
+              {data.relation.counterpart.phone}
+            </a>{" "}
+            · {formatMoney(data.feePerSession)}/buổi · Bắt đầu{" "}
+            {date(data.startDate)}
+        </p>
+      </div>
       <ReputationLine
         className="mt-1"
         label="Uy tín gia sư"

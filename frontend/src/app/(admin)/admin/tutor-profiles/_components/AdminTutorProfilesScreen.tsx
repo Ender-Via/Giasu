@@ -4,6 +4,7 @@ import { useNotice } from "@/lib/use-notice";
 import { useState } from "react";
 
 import {
+  Avatar,
   Badge,
   Button,
   EmptyState,
@@ -157,13 +158,16 @@ export default function AdminTutorProfilesScreen() {
                 className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <h2 className="font-semibold text-on-surface">
-                      {item.tutor.fullName}
-                    </h2>
-                    <p className="break-all text-sm text-on-surface-variant">
-                      {item.tutor.email}
-                    </p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <Avatar name={item.tutor.fullName} url={item.tutor.avatarUrl} />
+                    <div className="min-w-0">
+                      <h2 className="font-semibold text-on-surface">
+                        {item.tutor.fullName}
+                      </h2>
+                      <p className="break-all text-sm text-on-surface-variant">
+                        {item.tutor.email}
+                      </p>
+                    </div>
                   </div>
                   {item.tutor.verificationStatus === "Verified" && (
                     <Badge tone="positive" size="sm">
@@ -245,11 +249,14 @@ export default function AdminTutorProfilesScreen() {
                 {data.items.map((item) => (
                   <TableRow key={item.id}>
                     <TableCell>
-                      <div className="font-semibold">
-                        {item.tutor.fullName}
-                      </div>
-                      <div className="mt-1 text-xs text-on-surface-variant">
-                        {item.tutor.email}
+                      <div className="flex items-center gap-3">
+                        <Avatar name={item.tutor.fullName} url={item.tutor.avatarUrl} />
+                        <div className="min-w-0">
+                          <div className="font-semibold">{item.tutor.fullName}</div>
+                          <div className="mt-1 text-xs text-on-surface-variant">
+                            {item.tutor.email}
+                          </div>
+                        </div>
                       </div>
                       {item.tutor.verificationStatus === "Verified" && (
                         <Badge

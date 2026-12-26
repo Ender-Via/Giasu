@@ -34,3 +34,14 @@ export function formatFileSize(bytes: number): string {
 export function isPdfFileName(fileName: string): boolean {
   return fileName.toLowerCase().endsWith(".pdf");
 }
+
+export const AVATAR_INPUT_ACCEPT = ".jpg,.jpeg,.png,image/jpeg,image/png";
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+
+// Kiểm ảnh đại diện trước khi gửi; trả null khi hợp lệ
+export function validateAvatarFile(file: File): string | null {
+  if (!/\.(jpe?g|png)$/i.test(file.name)) {
+    return `Ảnh '${file.name}' không phải JPG hoặc PNG.`;
+  }
+  return file.size > MAX_AVATAR_BYTES ? `Ảnh '${file.name}' vượt quá 2 MB.` : null;
+}
