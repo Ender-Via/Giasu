@@ -1,10 +1,12 @@
 // Hook gọi API đánh giá theo lộ trình (FR-27). Gia sư và phụ huynh dùng chung nên đặt ở src/lib
 // (frontend-conventions.md §1).
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { unwrap } from "@/lib/api-response";
 import { apiClient } from "@/lib/axios";
 import type { ApiResponse } from "@/types/auth";
 import type {
   CreateReviewRequest,
+  MyReputationResponse,
   ReplyReviewRequest,
   ReviewResponse,
   RoadmapReviewsResponse,
@@ -29,6 +31,16 @@ export function useRoadmapReviews(roadmapId: string, enabled: boolean) {
       return res.data.data ?? EMPTY_REVIEWS;
     },
     enabled,
+  });
+}
+
+export function useMyReputation(userId: string | undefined) {
+  return useQuery({
+    queryKey: ["reputation", "me", userId],
+    queryFn: ({ signal }) =>
+      unwrap(apiClient.get<ApiResponse<MyReputationResponse>>("/api/reputation/me", { signal })),
+    enabled: Boolean(userId),
+    retry: false,
   });
 }
 
