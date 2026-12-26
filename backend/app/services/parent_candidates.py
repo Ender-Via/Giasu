@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from uuid import UUID
 
 from app.core.clock import as_utc, as_utc_or_none, utc_now
-from app.core.constants import NotificationType
+from app.core.constants import NotificationType, VerificationStatus
 from app.core.recruitment_status import TutorApplicationStatus as ApplicationStatus
 from app.core.recruitment_status import TutorRequestStatus
 from app.db.models import TutorApplication, TutorRequest
@@ -16,6 +16,7 @@ from app.schemas.parent_candidates import (
     CandidatePage,
     CandidateProfile,
     CandidateProfileDetail,
+    CandidateReview,
     CandidateTutor,
     CandidateTutorContact,
     TrialInvitation,
@@ -27,7 +28,9 @@ from app.services.notifications import NotificationService, PendingEmail
 from app.services.recruitment import REQUEST_NOT_FOUND
 from app.services.reputation import ReputationService
 from app.services.tutor_applications import APPLICATION_NOT_FOUND, to_application_detail
+from app.services.tutor_avatars import TutorAvatarUrls
 
+RECENT_REVIEW_LIMIT = 5
 REQUEST_UNAVAILABLE = "Tin không còn nhận ứng tuyển."
 CANNOT_REJECT = "Chỉ từ chối được phiếu đang chờ xử lý hoặc đã xem."
 CANNOT_INVITE = "Chỉ mời dạy thử phiếu đang chờ xử lý hoặc đã xem."
@@ -65,6 +68,7 @@ class ParentCandidateService:
         notifications: NotificationService,
         conversations: ConversationRepository | None = None,
         reputation: ReputationService | None = None,
+        avatars: TutorAvatarUrls | None = None,
     ) -> None:
         self.candidates = candidates
         self.requests = requests
@@ -72,6 +76,7 @@ class ParentCandidateService:
         self.notifications = notifications
         self.conversations = conversations
         self.reputation = reputation or ReputationService(ReputationRepository(candidates.db))
+        self.avatars = avatars
 
     def list_candidates(
         self, parent_id: UUID, request_id: UUID, query: ApplicationQuery
@@ -79,20 +84,28 @@ class ParentCandidateService:
         if not self.candidates.owns_request(parent_id, request_id):
             raise NotFoundError(REQUEST_NOT_FOUND)
         rows, total = self.candidates.list_for_request_with_conversations(request_id, query)
+        items = [
+            CandidateItem(
+                id=application.id,
+                status=application.status,
+                createdAtUtc=as_utc(application.created_at),
+                updatedAtUtc=as_utc(application.updated_at),
+                tutor=_tutor_summary(application),
+                profile=_profile_summary(application, count),
+                trialScheduledAtUtc=as_utc_or_none(application.trial_scheduled_at),
+                conversationId=conversation_id,
+            )
+            for application, count, conversation_id in rows
+        ]
+        avatars = [
+            (item.tutor, row[0].tutor.avatar_file_ref)
+            for item, row in zip(items, rows, strict=True)
+        ]
+        if self.avatars is not None:
+            self.requests.rollback()
+            self.avatars.attach(avatars)
         return CandidatePage(
-            items=[
-                CandidateItem(
-                    id=application.id,
-                    status=application.status,
-                    createdAtUtc=as_utc(application.created_at),
-                    updatedAtUtc=as_utc(application.updated_at),
-                    tutor=_tutor_summary(application),
-                    profile=_profile_summary(application, count),
-                    trialScheduledAtUtc=as_utc_or_none(application.trial_scheduled_at),
-                    conversationId=conversation_id,
-                )
-                for application, count, conversation_id in rows
-            ],
+            items=items,
             totalCount=total,
             page=query.page,
             pageSize=query.pageSize,
@@ -100,8 +113,7 @@ class ParentCandidateService:
 
     def get_detail(self, parent_id: UUID, application_id: UUID) -> CandidateDetail:
         request, application = self._lock(parent_id, application_id)
-        newly_viewed = application.status == ApplicationStatus.PENDING
-        if newly_viewed:
+        if application.status == ApplicationStatus.PENDING:
             self._transition(parent_id, application, ApplicationStatus.VIEWED, "View", utc_now())
         application, evidence_count = self.candidates.get_detail(request.id, application_id)
         tutor: CandidateTutor | CandidateTutorContact = _tutor_summary(application)
@@ -123,9 +135,29 @@ class ParentCandidateService:
                 description=application.profile.description,
             ),
             reputation=reputation,
+            university=(
+                self.candidates.get_verified_university(application.tutor_id)
+                if application.tutor.verification_status == VerificationStatus.VERIFIED
+                else None
+            ),
+            completedSessions=self.candidates.count_completed_sessions(application.tutor_id),
+            recentReviews=[
+                CandidateReview(
+                    id=review.id,
+                    stars=review.stars,
+                    comment=review.comment,
+                    createdAtUtc=as_utc(review.created_at),
+                )
+                for review in self.candidates.list_recent_reviews(
+                    application.tutor_id, RECENT_REVIEW_LIMIT
+                )
+            ],
         )
-        if newly_viewed:
-            self.requests.commit()
+        avatar_ref = application.tutor.avatar_file_ref
+        # Luôn kết thúc transaction để nhả khóa tin và phiếu trước khi gọi Storage.
+        self.requests.commit()
+        if self.avatars is not None:
+            self.avatars.attach([(response.tutor, avatar_ref)])
         return response
 
     def reject(

@@ -68,6 +68,7 @@ class AdminTutorSummaryResponse(BaseModel):
     email: str
     phone: str
     verificationStatus: str
+    avatarUrl: str | None = None
 
 
 class AdminTutorProfileListItemResponse(TutorProfileResponse):

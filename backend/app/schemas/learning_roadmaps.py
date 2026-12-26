@@ -161,6 +161,7 @@ class RoadmapEndResult(RoadmapResult):
 
 class RoadmapCounterpart(BaseModel):
     fullName: str
+    avatarUrl: str | None = None
 
 
 class RoadmapContact(RoadmapCounterpart):

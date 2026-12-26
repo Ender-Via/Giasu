@@ -75,7 +75,7 @@ export interface RoadmapListItem extends RoadmapResult {
   studentName: string;
   studentGradeLevel: number;
   subjectName: string;
-  counterpart: { fullName: string };
+  counterpart: { fullName: string; avatarUrl: string | null };
   startDate: string;
   feePerSession: number;
   updatedAtUtc: string;
@@ -106,7 +106,12 @@ export interface RoadmapRelation {
   requirements: string;
   studentName: string;
   studentGradeLevel: number;
-  counterpart: { fullName: string; phone: string; reputation: ReputationSummary };
+  counterpart: {
+    fullName: string;
+    avatarUrl: string | null;
+    phone: string;
+    reputation: ReputationSummary;
+  };
 }
 
 // GET /api/learning-roadmaps/{id}

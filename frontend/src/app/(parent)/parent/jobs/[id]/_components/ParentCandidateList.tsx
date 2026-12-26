@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import {
-  Badge, Button, EmptyState, ErrorAlert, LoadingSpinner, Pagination, Table,
+  Avatar, Badge, Button, EmptyState, ErrorAlert, LoadingSpinner, Pagination, Table,
   TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components";
 import { toApiError } from "@/lib/axios";
@@ -41,10 +41,13 @@ function candidateArea(candidate: CandidateItem) {
 
 function CandidateName({ candidate }: { candidate: CandidateItem }) {
   return (
-    <>
-      <p className="mb-1 break-words font-semibold text-on-surface">{candidate.tutor.fullName}</p>
-      <CandidateVerification verifiedLabel="Đã xác thực" verified={candidate.tutor.verificationStatus === "Verified"} />
-    </>
+    <div className="flex items-center gap-3">
+      <Avatar name={candidate.tutor.fullName} url={candidate.tutor.avatarUrl} />
+      <div className="min-w-0">
+        <p className="mb-1 break-words font-semibold text-on-surface">{candidate.tutor.fullName}</p>
+        <CandidateVerification verifiedLabel="Đã xác thực" verified={candidate.tutor.verificationStatus === "Verified"} />
+      </div>
+    </div>
   );
 }
 

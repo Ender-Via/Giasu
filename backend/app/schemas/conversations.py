@@ -25,6 +25,7 @@ class OpenConversationResponse(BaseModel):
 class ConversationCounterpartResponse(BaseModel):
     fullName: str
     role: Literal["Tutor", "Parent"]
+    avatarUrl: str | None = None
 
 
 class ConversationRequestSummaryResponse(BaseModel):

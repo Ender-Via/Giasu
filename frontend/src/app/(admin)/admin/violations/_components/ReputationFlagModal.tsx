@@ -72,7 +72,7 @@ export function ReputationFlagModal({ item, onClose, onResult, onOpenReport }: R
               {" · Tạo lúc "}{formatVietnamDateTime(item.createdAtUtc)}
             </p>
             <p>Gia sư: <strong>{item.tutor.fullName}</strong></p>
-            <ReputationLine label="Uy tín" reputation={{ score: item.tutor.reputationScore }} />
+            <ReputationLine label="Uy tín" reputation={{ score: item.tutor.reputationScore, reviewCount: item.tutor.reviewCount }} />
             <p>{item.tutor.reviewCount} đánh giá, {item.tutor.oneStarCount} đánh giá 1 sao</p>
             <p className="whitespace-pre-wrap break-words">Lý do: {item.reason}</p>
             {reportId && (

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import require_roles
+from app.api.tutor_avatars import get_avatar_urls
 from app.core.constants import ROLE_PARENT, ROLE_TUTOR
 from app.db.session import get_db
 from app.repositories.conversations import ConversationRepository
@@ -21,14 +22,18 @@ from app.schemas.conversations import (
     SendMessageRequest,
 )
 from app.services.conversations import ConversationService
+from app.services.tutor_avatars import TutorAvatarUrls
 
 router = APIRouter(prefix="/api/conversations", tags=["Conversations"])
 
 ParticipantUser = Annotated[CurrentUserResponse, Depends(require_roles(ROLE_TUTOR, ROLE_PARENT))]
 
 
-def get_conversation_service(db: Annotated[Session, Depends(get_db)]) -> ConversationService:
-    return ConversationService(ConversationRepository(db))
+def get_conversation_service(
+    db: Annotated[Session, Depends(get_db)],
+    avatars: Annotated[TutorAvatarUrls, Depends(get_avatar_urls)],
+) -> ConversationService:
+    return ConversationService(ConversationRepository(db), avatars)
 
 
 Service = Annotated[ConversationService, Depends(get_conversation_service)]

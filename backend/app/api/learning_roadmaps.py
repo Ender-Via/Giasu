@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_audit_log_service, require_roles
 from app.api.notifications import get_notification_service
 from app.api.reviews import get_reputation_service
+from app.api.tutor_avatars import get_avatar_urls
 from app.core.constants import ROLE_PARENT, ROLE_TUTOR
 from app.db.session import get_db
 from app.repositories.class_sessions import ClassSessionRepository
@@ -30,6 +31,7 @@ from app.services.audit_logs import AuditLogService
 from app.services.learning_roadmaps import RoadmapService
 from app.services.notifications import NotificationService
 from app.services.reputation import ReputationService
+from app.services.tutor_avatars import TutorAvatarUrls
 
 router = APIRouter(prefix="/api/learning-roadmaps", tags=["Learning Roadmaps"])
 Participant = Annotated[CurrentUserResponse, Depends(require_roles(ROLE_TUTOR, ROLE_PARENT))]
@@ -42,6 +44,7 @@ def get_roadmap_service(
     audit: Annotated[AuditLogService, Depends(get_audit_log_service)],
     notifications: Annotated[NotificationService, Depends(get_notification_service)],
     reputation: Annotated[ReputationService, Depends(get_reputation_service)],
+    avatars: Annotated[TutorAvatarUrls, Depends(get_avatar_urls)],
 ) -> RoadmapService:
     return RoadmapService(
         RoadmapRepository(db),
@@ -50,6 +53,7 @@ def get_roadmap_service(
         notifications,
         ClassSessionRepository(db),
         reputation,
+        avatars,
     )
 
 

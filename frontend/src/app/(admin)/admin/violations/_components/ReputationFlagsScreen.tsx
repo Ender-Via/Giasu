@@ -3,11 +3,10 @@
 import { useState } from "react";
 import {
   Button, EmptyState, ErrorAlert, LoadingSpinner, NoticeBanner, Pagination,
-  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow, formatReputation,
 } from "@/components";
 import { toApiError } from "@/lib/axios";
 import { formatVietnamDateTime } from "@/lib/datetime";
-import { formatScore } from "@/lib/format";
 import { useNotice } from "@/lib/use-notice";
 import {
   REPUTATION_FLAG_KIND_LABELS,
@@ -222,7 +221,7 @@ function FlagOpenButton({ item, onOpen }: { item: ReputationFlagItem; onOpen: Fl
 function FlagReputation({ tutor }: { tutor: ReputationFlagItem["tutor"] }) {
   return (
     <p>
-      Uy tín {tutor.reputationScore === null ? "Chưa có" : `${formatScore(tutor.reputationScore)}/100`}
+      Uy tín: {formatReputation(tutor.reputationScore, tutor.reviewCount)}
       {" · "}{tutor.oneStarCount}/{tutor.reviewCount} 1 sao
     </p>
   );

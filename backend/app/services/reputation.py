@@ -13,7 +13,6 @@ REPUTATION_JOB_NAME = "reputation-score-recalculation"
 NIGHTLY_RUN_HOUR_VN = 2
 
 _SCORE_QUANTIZER = Decimal("0.01")
-_DEFAULT_S = Decimal("0.8")
 _FIVE = Decimal("5")
 _FIFTY = Decimal("50")
 _THIRTY = Decimal("30")
@@ -27,12 +26,11 @@ def compute_reputation_score(
     completed_sessions: int,
     cancelled_sessions: int,
     resolved_violations: int,
-) -> Decimal:
-    s_part = (
-        (average_stars / _FIVE)
-        if (review_count > 0 and average_stars is not None)
-        else _DEFAULT_S
-    )
+) -> Decimal | None:
+    # Chưa có đánh giá thì chưa có điểm, không gán điểm mặc định.
+    if review_count <= 0 or average_stars is None:
+        return None
+    s_part = average_stars / _FIVE
     total_decided = completed_sessions + cancelled_sessions
     c_part = (
         Decimal(completed_sessions) / Decimal(total_decided)
@@ -51,8 +49,9 @@ def _round_stars(avg_stars: Decimal | None, review_count: int) -> float | None:
     return float(avg_stars.quantize(_SCORE_QUANTIZER, rounding=ROUND_HALF_UP))
 
 
-def _score_to_float(score: Decimal | None) -> float | None:
-    return float(score) if score is not None else None
+def visible_score(score: Decimal | None, review_count: int) -> float | None:
+    """Ẩn điểm mặc định còn lưu từ trước của tài khoản chưa có đánh giá."""
+    return float(score) if score is not None and review_count > 0 else None
 
 
 class ReputationService:
@@ -62,9 +61,12 @@ class ReputationService:
     def get_summary(self, user_id: UUID) -> ReputationSummary:
         profile = self.repo.get_role_profile(user_id)
         review_count, avg_stars = self.repo.get_review_stats(user_id)
-        score = _score_to_float(profile.reputation_score) if profile is not None else None
         return ReputationSummary(
-            score=score,
+            score=(
+                visible_score(profile.reputation_score, review_count)
+                if profile is not None
+                else None
+            ),
             averageStars=_round_stars(avg_stars, review_count),
             reviewCount=review_count,
         )
@@ -83,7 +85,7 @@ class ReputationService:
         resolved_violations = self.repo.count_resolved_violations(user_id)
 
         return MyReputationResponse(
-            score=_score_to_float(profile.reputation_score),
+            score=visible_score(profile.reputation_score, review_count),
             averageStars=_round_stars(avg_stars, review_count),
             reviewCount=review_count,
             completedSessions=completed_sessions,

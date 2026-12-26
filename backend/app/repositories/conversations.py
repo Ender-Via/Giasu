@@ -10,6 +10,7 @@ from app.db.models import (
     Message,
     Student,
     Subject,
+    Tutor,
     TutorApplication,
     TutorRequest,
     User,
@@ -28,6 +29,7 @@ class ConversationSummaryRow:
     education_level: str
     student_grade_level: int
     last_message: Message | None
+    tutor_avatar_ref: str | None
 
 
 class ConversationRepository:
@@ -104,11 +106,13 @@ class ConversationRepository:
                 Subject.name,
                 TutorRequest.education_level,
                 Student.grade_level,
+                Tutor.avatar_file_ref,
             )
             .join(TutorApplication, Conversation.application_id == TutorApplication.id)
             .join(TutorRequest, TutorApplication.request_id == TutorRequest.id)
             .join(Subject, TutorRequest.subject_id == Subject.id)
             .join(Student, TutorRequest.student_id == Student.id)
+            .join(Tutor, TutorApplication.tutor_id == Tutor.user_id)
             .join(tutor_user, TutorApplication.tutor_id == tutor_user.id)
             .join(parent_user, TutorRequest.parent_id == parent_user.id)
             .where(
@@ -134,6 +138,7 @@ class ConversationRepository:
             education_level=row[7],
             student_grade_level=row[8],
             last_message=last_messages.get(row[0].id),
+            tutor_avatar_ref=row[9],
         )
 
     def list_mine(
@@ -176,11 +181,13 @@ class ConversationRepository:
                 Subject.name,
                 TutorRequest.education_level,
                 Student.grade_level,
+                Tutor.avatar_file_ref,
             )
             .join(TutorApplication, Conversation.application_id == TutorApplication.id)
             .join(TutorRequest, TutorApplication.request_id == TutorRequest.id)
             .join(Subject, TutorRequest.subject_id == Subject.id)
             .join(Student, TutorRequest.student_id == Student.id)
+            .join(Tutor, TutorApplication.tutor_id == Tutor.user_id)
             .join(tutor_user, TutorApplication.tutor_id == tutor_user.id)
             .join(parent_user, TutorRequest.parent_id == parent_user.id)
             .where(participant_filter)
@@ -205,6 +212,7 @@ class ConversationRepository:
                 education_level=row[7],
                 student_grade_level=row[8],
                 last_message=last_messages.get(row[0].id),
+                tutor_avatar_ref=row[9],
             )
             for row in rows
         ]

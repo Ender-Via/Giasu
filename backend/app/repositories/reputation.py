@@ -2,11 +2,13 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import ColumnElement, and_, case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.constants import AUDIT_CANCEL_AFTER_ROADMAP_END
 from app.db.models import (
+    AuditLog,
     ClassSession,
     LearningRoadmap,
     Parent,
@@ -15,6 +17,21 @@ from app.db.models import (
     ViolationReport,
     WorkerJobState,
 )
+
+
+def _counted_cancellation() -> ColumnElement[bool]:
+    """Buổi hủy tính vào tỷ lệ hoàn thành; bỏ qua buổi tự hủy do kết thúc lộ trình."""
+    cancelled_by_roadmap_end = (
+        select(AuditLog.id)
+        .where(
+            AuditLog.entity == "ClassSession",
+            AuditLog.entity_id == ClassSession.id,
+            AuditLog.action == AUDIT_CANCEL_AFTER_ROADMAP_END,
+        )
+        .correlate(ClassSession)
+        .exists()
+    )
+    return and_(ClassSession.status == "Cancelled", ~cancelled_by_roadmap_end)
 
 
 class ReputationRepository:
@@ -56,7 +73,7 @@ class ReputationRepository:
                     func.sum(case((ClassSession.status == "Completed", 1), else_=0)), 0
                 ),
                 func.coalesce(
-                    func.sum(case((ClassSession.status == "Cancelled", 1), else_=0)), 0
+                    func.sum(case((_counted_cancellation(), 1), else_=0)), 0
                 ),
             )
             .select_from(ClassSession)
@@ -108,18 +125,14 @@ class ReputationRepository:
             return loaded
 
     def list_nightly_targets(self) -> tuple[list[Tutor], list[Parent]]:
+        # Đánh giá luôn gắn với lộ trình nên người chưa có lộ trình không thể có điểm.
         roadmap_tutors = select(LearningRoadmap.tutor_id.label("user_id")).distinct()
         roadmap_parents = select(LearningRoadmap.parent_id.label("user_id")).distinct()
 
         tutors = list(
             self.db.scalars(
                 select(Tutor)
-                .where(
-                    or_(
-                        Tutor.reputation_score.is_(None),
-                        Tutor.user_id.in_(roadmap_tutors),
-                    )
-                )
+                .where(Tutor.user_id.in_(roadmap_tutors))
                 .order_by(Tutor.user_id.asc())
                 .with_for_update()
             )
@@ -127,12 +140,7 @@ class ReputationRepository:
         parents = list(
             self.db.scalars(
                 select(Parent)
-                .where(
-                    or_(
-                        Parent.reputation_score.is_(None),
-                        Parent.user_id.in_(roadmap_parents),
-                    )
-                )
+                .where(Parent.user_id.in_(roadmap_parents))
                 .order_by(Parent.user_id.asc())
                 .with_for_update()
             )
@@ -163,7 +171,7 @@ class ReputationRepository:
                     func.sum(case((ClassSession.status == "Completed", 1), else_=0)), 0
                 ),
                 func.coalesce(
-                    func.sum(case((ClassSession.status == "Cancelled", 1), else_=0)), 0
+                    func.sum(case((_counted_cancellation(), 1), else_=0)), 0
                 ),
             )
             .select_from(ClassSession)
@@ -178,7 +186,7 @@ class ReputationRepository:
                     func.sum(case((ClassSession.status == "Completed", 1), else_=0)), 0
                 ),
                 func.coalesce(
-                    func.sum(case((ClassSession.status == "Cancelled", 1), else_=0)), 0
+                    func.sum(case((_counted_cancellation(), 1), else_=0)), 0
                 ),
             )
             .select_from(ClassSession)

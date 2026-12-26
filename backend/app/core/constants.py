@@ -142,3 +142,7 @@ class NotificationType:
             MODERATION_QUEUE,
         ),
     }
+
+
+# Phân biệt buổi tự hủy khi kết thúc lộ trình với buổi bị hủy thông thường.
+AUDIT_CANCEL_AFTER_ROADMAP_END = "CancelAfterRoadmapEnd"
