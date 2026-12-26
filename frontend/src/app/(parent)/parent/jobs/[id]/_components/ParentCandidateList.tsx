@@ -160,6 +160,12 @@ export function ParentCandidateList({ requestId }: { requestId: string }) {
   const allCandidates = useParentCandidates(requestId, 1, validId && group !== "all");
   const request = requestQuery.data;
   const candidates = candidatesQuery.data;
+  const lastPage = candidates
+    ? Math.max(1, Math.ceil(candidates.totalCount / CANDIDATE_PAGE_SIZE))
+    : page;
+  if (!candidatesQuery.isPlaceholderData && page > lastPage) {
+    setPage(lastPage);
+  }
   const isHired = request?.status === "Hired";
   const winner = useHiredCandidate(requestId, isHired);
   const missing = !validId || (requestQuery.isError && toApiError(requestQuery.error).status === 404)
