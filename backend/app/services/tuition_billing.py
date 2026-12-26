@@ -1,5 +1,5 @@
 from datetime import date, datetime, timedelta
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy.exc import IntegrityError
 
@@ -61,7 +61,9 @@ class TuitionBillingService:
         self.invoices = invoices
         self.notifications = notifications
 
-    def generate_monthly_invoices(self, *, batch_size: int = DEFAULT_BILLING_BATCH_SIZE) -> int:
+    def generate_monthly_invoices(
+        self, *, batch_size: int = DEFAULT_BILLING_BATCH_SIZE, roadmap_id: UUID | None = None
+    ) -> int:
         if batch_size < 1:
             raise ValueError("batch_size phải lớn hơn 0.")
 
@@ -73,6 +75,7 @@ class TuitionBillingService:
         created_count = 0
         while True:
             roadmaps = self.invoices.lock_billable_roadmaps(
+                roadmap_id=roadmap_id,
                 period_month=period_month,
                 period_start_utc=period_start_utc,
                 period_end_utc=period_end_utc,
@@ -111,6 +114,10 @@ class TuitionBillingService:
                     with self.invoices.begin_nested():
                         self.invoices.add_invoice(invoice)
                 except IntegrityError:
+                    # Chỉ bỏ qua trường hợp kỳ đã được tạo đồng thời. Lỗi khác phải báo
+                    # thất bại cho worker để tránh bỏ sót cả lô mà Actions vẫn báo thành công.
+                    if not self.invoices.has_invoice(roadmap.id, period_month):
+                        raise
                     continue
 
                 created_in_batch += 1

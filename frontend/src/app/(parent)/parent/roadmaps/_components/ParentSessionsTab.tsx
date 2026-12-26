@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { SessionSummaryBar } from "@/components/SessionSummaryBar";
 import {
   ApiErrorAlert, Badge, Button, ConfirmDialog, EmptyState, ErrorAlert, LoadingSpinner,
   NoticeBanner, Pagination, Select, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -305,6 +306,7 @@ export function ParentSessionsTab({ roadmap }: { roadmap: RoadmapDetail }) {
 
   return (
     <section className="space-y-4" aria-label="Buổi học và xác nhận">
+      {!inaccessible && data?.summary && <SessionSummaryBar summary={data.summary} />}
       {notice && <NoticeBanner {...notice} onClose={clear} />}
       <p className="rounded-xl bg-primary/5 p-4 text-sm">
         Phụ huynh có 48 giờ để xác nhận hoặc khiếu nại, tính từ thời điểm muộn hơn giữa giờ kết thúc

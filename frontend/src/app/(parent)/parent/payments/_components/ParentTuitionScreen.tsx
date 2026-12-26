@@ -106,7 +106,13 @@ export function ParentTuitionScreen() {
 
   return (
     <div className="space-y-5 py-8">
-      <h1 className="text-2xl font-bold">Học phí</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">Học phí</h1>
+        <Button variant="outline" disabled={query.isFetching || outstanding.isFetching}
+          onClick={() => { void query.refetch(); void outstanding.refetch(); }}>
+          Làm mới
+        </Button>
+      </div>
       <p>Hạn trả học phí là ngày 7 tháng sau. Bạn trả trực tiếp cho gia sư rồi ghi nhận tại đây.</p>
       {notice && <NoticeBanner {...notice} onClose={clear} />}
       {totals && (totals.overdue.count > 0 || totals.unpaid.count > 0) && (

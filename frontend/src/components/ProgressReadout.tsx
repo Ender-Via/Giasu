@@ -205,6 +205,7 @@ export function AssessmentTable({
 }
 
 export function ReportCard({ report }: { report: ProgressReportItem }) {
+  const summary = report.sessionSummary;
   return (
     <article className="space-y-3 rounded-2xl border border-slate-200 bg-surface-container-lowest p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -218,7 +219,7 @@ export function ReportCard({ report }: { report: ProgressReportItem }) {
       </div>
       <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-on-surface-variant">Buổi đã hoàn thành</dt>
+          <dt className="text-on-surface-variant">Đã hoàn thành khi tạo báo cáo</dt>
           <dd className="font-semibold text-on-surface">{report.sessionsCompleted} buổi</dd>
         </div>
         <div>
@@ -230,6 +231,18 @@ export function ReportCard({ report }: { report: ProgressReportItem }) {
           <dd className="font-semibold text-on-surface">{formatScore(report.averageScore)}</dd>
         </div>
       </dl>
+      <div className="rounded-xl border border-slate-200 px-3 py-2 text-sm">
+        <p className="font-semibold">
+          Buổi học trong kỳ tính đến nay · {summary.completed}/{summary.total} hoàn thành
+          {summary.completionPercent !== null && ` (${formatPercent(summary.completionPercent)})`}
+        </p>
+        <p className="mt-1 text-on-surface-variant">
+          Đã lên lịch {summary.scheduled} · Chờ xác nhận {summary.pendingConfirm} · Khiếu nại {summary.disputed} · Đã hủy {summary.cancelled}
+        </p>
+        <p className="mt-1">
+          Tiếp thu trung bình (buổi hoàn thành) · {summary.averageUnderstanding === null ? "—" : `${formatScore(summary.averageUnderstanding)}/5`}
+        </p>
+      </div>
       {report.tutorComment ? (
         <p className="whitespace-pre-wrap break-words rounded-xl bg-surface-container-low px-3 py-2 text-sm text-on-surface">
           {report.tutorComment}

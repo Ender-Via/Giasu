@@ -4,13 +4,15 @@ from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import and_, exists, func, or_, select, update
+from sqlalchemy import and_, exists, func, literal, or_, select, union_all, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.clock import VIETNAM_TIMEZONE
 from app.db.models import Assessment, ClassSession, LearningRoadmap, ProgressReport, RoadmapPlanItem
+from app.repositories.session_summary import summary_columns, to_summary
 from app.repositories.sql_expressions import AddDays
+from app.schemas.session_summary import SessionSummary
 
 
 class ProgressReportRepository:
@@ -68,6 +70,38 @@ class ProgressReportRepository:
         )
         return list(self.db.scalars(statement)), total
 
+    def session_summaries(
+        self, roadmap_id: UUID, reports: Sequence[ProgressReport]
+    ) -> dict[UUID, SessionSummary]:
+        if not reports:
+            return {}
+        # Một truy vấn cho cả trang, kể cả các kỳ giao nhau hoặc chưa có buổi nào.
+        periods = []
+        for index, report in enumerate(reports):
+            start, end = self._period_utc_bounds(report.period_start, report.period_end)
+            periods.append(
+                select(
+                    literal(index).label("report_idx"),
+                    literal(start).label("start_utc"),
+                    literal(end).label("end_utc"),
+                )
+            )
+        ranges = union_all(*periods).subquery()
+        rows = self.db.execute(
+            select(ranges.c.report_idx, *summary_columns())
+            .select_from(ranges)
+            .outerjoin(
+                ClassSession,
+                and_(
+                    ClassSession.roadmap_id == roadmap_id,
+                    ClassSession.scheduled_start_at >= ranges.c.start_utc,
+                    ClassSession.scheduled_start_at < ranges.c.end_utc,
+                ),
+            )
+            .group_by(ranges.c.report_idx)
+        )
+        return {reports[row.report_idx].id: to_summary(row) for row in rows}
+
     def list_plan_items(self, roadmap_id: UUID) -> list[RoadmapPlanItem]:
         statement = (
             select(RoadmapPlanItem)
@@ -120,6 +154,33 @@ class ProgressReportRepository:
             .group_by(ClassSession.roadmap_id)
         ).all()
         return {roadmap_id: int(count or 0) for roadmap_id, count in rows}
+
+    def learning_evidence(self, roadmap_id: UUID, start: date, end: date):
+        start_utc, end_utc = self._period_utc_bounds(start, end)
+        sessions = self.db.execute(
+            select(
+                ClassSession.taught_content,
+                ClassSession.homework,
+                ClassSession.understanding_level,
+                ClassSession.tutor_note,
+            )
+            .where(
+                ClassSession.roadmap_id == roadmap_id,
+                ClassSession.status == "Completed",
+                ClassSession.scheduled_start_at >= start_utc,
+                ClassSession.scheduled_start_at < end_utc,
+            )
+            .order_by(ClassSession.scheduled_start_at, ClassSession.id)
+        ).all()
+        assessments = self.db.execute(
+            select(Assessment.title, Assessment.score, Assessment.target_score, Assessment.note)
+            .where(
+                Assessment.roadmap_id == roadmap_id,
+                Assessment.test_date.between(start, end),
+            )
+            .order_by(Assessment.test_date, Assessment.created_at, Assessment.id)
+        ).all()
+        return sessions, assessments
 
     def list_assessment_scores(
         self, roadmap_id: UUID, *, period_start: date, period_end: date

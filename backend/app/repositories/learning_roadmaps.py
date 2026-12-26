@@ -22,6 +22,14 @@ class RoadmapRepository:
         )
         return {application_id: roadmap_id for application_id, roadmap_id in rows}
 
+    def status_for_application(self, application_id: UUID, tutor_id: UUID) -> str | None:
+        return self.db.scalar(
+            select(LearningRoadmap.status).where(
+                LearningRoadmap.application_id == application_id,
+                LearningRoadmap.tutor_id == tutor_id,
+            )
+        )
+
     def list_mine(
         self, user_id: UUID, *, is_tutor: bool, query: RoadmapQuery
     ) -> tuple[list[LearningRoadmap], int]:

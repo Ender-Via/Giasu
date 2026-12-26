@@ -1,9 +1,12 @@
+import type { SessionSummary } from "./class-session";
+
 export interface DashboardDateRange {
   fromDate: string;
   toDate: string;
 }
 
 export interface AdminDashboard extends DashboardDateRange {
+  sessions: SessionSummary;
   generatedAtUtc: string;
   queue: {
     pendingProfiles: number;

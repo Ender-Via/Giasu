@@ -13,6 +13,7 @@ from app.api.auth import router as auth_router
 from app.api.class_sessions import router as class_sessions_router
 from app.api.conversations import router as conversations_router
 from app.api.errors import register_service_error_handlers
+from app.api.learning_ai import router as learning_ai_router
 from app.api.learning_roadmaps import router as learning_roadmaps_router
 from app.api.notifications import router as notifications_router
 from app.api.parent_candidates import router as parent_candidates_router
@@ -105,6 +106,7 @@ def create_app() -> FastAPI:
     application.include_router(tutor_search_router)
     application.include_router(recruitment_router)
     application.include_router(tutor_applications_router)
+    application.include_router(learning_ai_router)
     application.include_router(learning_roadmaps_router)
     application.include_router(class_sessions_router)
     application.include_router(assessments_router)

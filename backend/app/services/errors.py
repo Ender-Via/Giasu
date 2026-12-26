@@ -19,3 +19,11 @@ class InvalidInputError(ServiceError):
 
 class ForbiddenError(ServiceError):
     pass
+
+
+class RateLimitError(ServiceError):
+    pass
+
+
+class ServiceUnavailableError(ServiceError):
+    pass

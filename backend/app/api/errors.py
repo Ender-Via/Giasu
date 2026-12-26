@@ -7,7 +7,9 @@ from app.services.errors import (
     ForbiddenError,
     InvalidInputError,
     NotFoundError,
+    RateLimitError,
     ServiceError,
+    ServiceUnavailableError,
 )
 
 _STATUS_BY_ERROR: dict[type[ServiceError], int] = {
@@ -15,6 +17,8 @@ _STATUS_BY_ERROR: dict[type[ServiceError], int] = {
     ForbiddenError: status.HTTP_403_FORBIDDEN,
     ConflictError: status.HTTP_409_CONFLICT,
     InvalidInputError: status.HTTP_400_BAD_REQUEST,
+    RateLimitError: status.HTTP_429_TOO_MANY_REQUESTS,
+    ServiceUnavailableError: status.HTTP_503_SERVICE_UNAVAILABLE,
 }
 
 

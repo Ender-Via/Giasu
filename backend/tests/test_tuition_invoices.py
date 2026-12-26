@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.clock import VIETNAM_TIMEZONE
@@ -296,6 +297,24 @@ async def test_tong_hop_qua_moc_nam_moi_va_theo_batch(  # FR-24, D15
     assert {(inv.period_month, inv.due_date) for inv in invoices} == {
         (date(2026, 12, 1), date(2027, 1, 7))
     }
+
+
+async def test_worker_bao_loi_neu_khong_luu_duoc_ky_moi(db_session, relation, monkeypatch):
+    parent, tutor, add = relation
+    roadmap = _seed_roadmap(db_session, tutor=tutor, parent=parent, application=add())
+    _add_session(db_session, roadmap.id, start_utc=BILLING_NOW - timedelta(days=3))
+    monkeypatch.setattr("app.services.tuition_billing.utc_now", lambda: BILLING_NOW)
+    repository = TuitionInvoiceRepository(db_session)
+    billing = TuitionBillingService(
+        repository, NotificationService(NotificationRepository(db_session), LoggingEmailSender())
+    )
+
+    def fail_insert(invoice):
+        raise IntegrityError("insert", {}, ValueError("invalid invoice"))
+
+    monkeypatch.setattr(repository, "add_invoice", fail_insert)
+    with pytest.raises(IntegrityError):
+        billing.generate_monthly_invoices()
 
 
 async def test_ac_tuition_02_chong_trung_va_xem_danh_sach_chi_tiet(  # AC-TUITION-02, FR-24

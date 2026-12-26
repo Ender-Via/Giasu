@@ -90,7 +90,8 @@ export function CreateRoadmapModal({
 
   return (
     <>
-      <Modal isOpen={isOpen} onClose={requestClose} title="Tạo lộ trình học" size="xl">
+      <Modal isOpen={isOpen} onClose={requestClose} title="Tạo lộ trình học" size="xl"
+        className="max-h-[90dvh] overflow-y-auto">
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
           {createMutation.isError ? <ApiErrorAlert error={createMutation.error} /> : null}
 

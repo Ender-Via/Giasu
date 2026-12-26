@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useId } from "react";
+import React, { useEffect, useEffectEvent, useId } from "react";
 import { Icons } from "./Icons";
 
 export type ModalSize = "sm" | "md" | "lg" | "xl";
@@ -26,6 +26,15 @@ const SIZE_CLASSES: Record<ModalSize, string> = {
   xl: "max-w-2xl",
 };
 
+// Các hộp thoại dùng chung một bộ xử lý Escape và giữ khóa cuộn đến khi đóng hết.
+const openModals: Array<() => void> = [];
+let originalOverflow = "";
+
+function handleKeyDown(event: KeyboardEvent) {
+  if (event.key !== "Escape" || event.defaultPrevented || event.repeat) return;
+  openModals.at(-1)?.();
+}
+
 export function Modal({
   isOpen,
   onClose,
@@ -40,25 +49,29 @@ export function Modal({
   className = "",
 }: ModalProps) {
   const titleId = useId();
+  const onEscape = useEffectEvent(() => {
+    if (closeOnEscape) onClose();
+  });
 
   useEffect(() => {
     if (!isOpen) return;
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && closeOnEscape) {
-        onClose();
-      }
-    };
-
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", handleKeyDown);
+    if (openModals.length === 0) {
+      originalOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      window.addEventListener("keydown", handleKeyDown);
+    }
+    const close = () => onEscape();
+    openModals.push(close);
 
     return () => {
-      document.body.style.overflow = originalOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
+      openModals.splice(openModals.indexOf(close), 1);
+      if (openModals.length === 0) {
+        document.body.style.overflow = originalOverflow;
+        window.removeEventListener("keydown", handleKeyDown);
+      }
     };
-  }, [isOpen, onClose, closeOnEscape]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

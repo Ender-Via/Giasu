@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/axios";
 import { NOTIFICATIONS_QUERY_KEY } from "@/lib/notifications-api";
+import { PROGRESS_REPORTS_QUERY_KEY } from "@/lib/progress-api";
 import type { ApiResponse } from "@/types/auth";
 import type {
   ClassSessionPage, ProposeRescheduleRequest, RescheduleOutcome, SessionStatus,
@@ -85,6 +86,7 @@ export function useSessionAction(roadmapId: string) {
     onSettled: async (_message, error) => {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["class-sessions", roadmapId] }),
+        client.invalidateQueries({ queryKey: [...PROGRESS_REPORTS_QUERY_KEY, roadmapId] }),
         client.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY }),
         ...(error
           ? [client.invalidateQueries({ queryKey: ["learning-roadmaps", "detail", roadmapId] })]

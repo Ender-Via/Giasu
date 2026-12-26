@@ -30,7 +30,7 @@ const SANCTIONS = ["Warning", "FeatureLock", "PermanentBan"] as const;
 const formatCount = new Intl.NumberFormat("vi-VN").format;
 
 export function DashboardMetrics({ data }: { data: AdminDashboard }) {
-  const { queue, requests, funnel, roadmaps, assessments, tuition, violations } = data;
+  const { queue, requests, funnel, sessions, roadmaps, assessments, tuition, violations } = data;
 
   return (
     <>
@@ -110,6 +110,21 @@ export function DashboardMetrics({ data }: { data: AdminDashboard }) {
             ["Bắt đầu trong khoảng", roadmaps.startedInRange],
             ["Kết thúc trong khoảng", roadmaps.endedInRange],
           ]} />
+        </MetricPanel>
+
+        <MetricPanel id="dashboard-sessions" title="Buổi học">
+          <Metrics rows={[
+            ["Tổng số buổi", sessions.total],
+            ["Đã lên lịch", sessions.scheduled],
+            ["Hoàn thành", sessions.completed],
+            ["Chờ xác nhận", sessions.pendingConfirm],
+            ["Khiếu nại", sessions.disputed],
+            ["Đã hủy", sessions.cancelled],
+            ["Tỷ lệ hoàn thành", sessions.completionPercent === null ? "—" : formatPercent(sessions.completionPercent)],
+          ]} />
+          <p className="text-xs text-on-surface-variant">
+            Tính trên tất cả buổi có giờ bắt đầu trong khoảng đã chọn, kể cả buổi đã hủy.
+          </p>
         </MetricPanel>
 
         <MetricPanel id="dashboard-assessments" title="Điểm kiểm tra">

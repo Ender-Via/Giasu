@@ -14,6 +14,7 @@ from app.schemas.progress_reports import (
     ProgressReportQuery,
     ScheduleStatusResponse,
 )
+from app.schemas.session_summary import SessionSummary
 from app.services.errors import ConflictError, InvalidInputError, NotFoundError
 from app.services.notifications import NotificationPayload, NotificationService
 
@@ -28,8 +29,9 @@ def _to_float(value: Decimal) -> float:
     return float(Decimal(str(value)))
 
 
-def _to_report_item(report: ProgressReport) -> ProgressReportItemResponse:
+def _to_report_item(report: ProgressReport, summary: SessionSummary) -> ProgressReportItemResponse:
     return ProgressReportItemResponse(
+        sessionSummary=summary,
         id=report.id,
         roadmapId=report.roadmap_id,
         periodStart=report.period_start,
@@ -139,8 +141,9 @@ class ProgressReportService:
         )
         today_vn = utc_now().astimezone(VIETNAM_TIMEZONE).date()
         schedule_status = compute_schedule_status(roadmap, plan_items, today_vn)
+        summaries = self.repository.session_summaries(roadmap.id, items)
         return ProgressReportPageResponse(
-            items=[_to_report_item(item) for item in items],
+            items=[_to_report_item(item, summaries[item.id]) for item in items],
             page=query.page,
             pageSize=query.pageSize,
             totalCount=total_count,
@@ -161,7 +164,7 @@ class ProgressReportService:
 
         now = utc_now()
         today_vn = now.astimezone(VIETNAM_TIMEZONE).date()
-        self._validate_period_bounds(roadmap, body.periodStart, body.periodEnd, today_vn)
+        self.validate_period_bounds(roadmap, body.periodStart, body.periodEnd, today_vn)
 
         report = self._build_report(
             roadmap,
@@ -172,6 +175,7 @@ class ProgressReportService:
             now=now,
             today_vn=today_vn,
         )
+        summary = self.repository.session_summaries(roadmap.id, [report])[report.id]
         self.repository.add_report(report)
         pending_emails = self.notifications.queue_personalized(
             NotificationType.PROGRESS,
@@ -190,7 +194,7 @@ class ProgressReportService:
         )
         self.repository.commit()
         self.notifications.dispatch_emails(pending_emails)
-        return _to_report_item(report)
+        return _to_report_item(report, summary)
 
     def generate_weekly_reports(self, *, batch_size: int = DEFAULT_WORKER_BATCH_SIZE) -> int:
         if batch_size < 1:
@@ -328,8 +332,8 @@ class ProgressReportService:
 
         return alerted_roadmaps
 
-    def _validate_period_bounds(
-        self,
+    @staticmethod
+    def validate_period_bounds(
         roadmap: LearningRoadmap,
         period_start: date,
         period_end: date,
