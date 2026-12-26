@@ -13,6 +13,7 @@ from app.db.models import (
     TutorProfileEvidence,
     TutorRequest,
 )
+from app.schemas.parent_candidates import CandidateQuery
 from app.schemas.tutor_applications import ApplicationQuery
 
 
@@ -51,6 +52,13 @@ class ParentCandidateRepository:
         filters = [TutorApplication.request_id == request_id]
         if query.status is not None:
             filters.append(TutorApplication.status == query.status)
+        if isinstance(query, CandidateQuery) and query.group is not None:
+            groups = {
+                "waiting": ("Pending", "Viewed"),
+                "trial": ("TrialInvited",),
+                "closed": ("Hired", "NotHired", "Rejected", "Withdrawn"),
+            }
+            filters.append(TutorApplication.status.in_(groups[query.group]))
         total = int(
             self.db.scalar(select(func.count()).select_from(TutorApplication).where(*filters)) or 0
         )
