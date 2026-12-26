@@ -15,7 +15,7 @@ export function EndRoadmapButton({
   onError,
 }: {
   roadmapId: string;
-  studentName: string;
+  studentName: string | null;
   onSuccess: (message: string) => void;
   onError: (message: string) => void;
 }) {
@@ -60,7 +60,7 @@ export function EndRoadmapButton({
         message={
           <div className="space-y-3 text-left">
             <p>
-              Kết thúc lộ trình học của {studentName}? Các buổi học đã lên lịch sắp tới sẽ bị hủy
+              Kết thúc lộ trình học{studentName && <> của {studentName}</>}? Các buổi học đã lên lịch sắp tới sẽ bị hủy
               và không thể ghi nhận thêm buổi mới. Không hoàn tác được.
             </p>
             <p>Các buổi bị hủy do kết thúc lộ trình không ảnh hưởng điểm uy tín của hai bên.</p>
