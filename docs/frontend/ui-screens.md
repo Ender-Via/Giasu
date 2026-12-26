@@ -1031,9 +1031,9 @@ cáo: "Chưa có báo cáo tiến độ nào. Hệ thống sẽ tự tổng hợ
    - Nút gửi khóa trong lúc gửi; đóng hộp thoại khi đang gõ dở thì không hỏi lại (nội dung ngắn).
 7. **Điểm uy tín bên kia (FR-28 — S10-06):** ở [1] hiện "Uy tín phụ huynh: <score>/100 · ★
    <averageStars> (<reviewCount> đánh giá)" từ `relation.counterpart.reputation`. `score` dùng
-   `formatScore` (tối đa 2 chữ số thập phân, dấu phẩy); `score === null` → "Uy tín phụ huynh: Chưa
-   có"; `reviewCount === 0` → bỏ phần sao, ghi "chưa có đánh giá". Có chú thích (`title` hoặc dòng
-   phụ khi bấm biểu tượng ⓘ) "Điểm 0–100 tính từ đánh giá, tỷ lệ buổi học hoàn thành và số lần bị
+   `formatScore` (tối đa 2 chữ số thập phân, dấu phẩy); `reviewCount === 0` → chỉ hiện "Uy tín phụ
+   huynh: Chưa có đánh giá", bỏ phần sao; đã có đánh giá mà `score === null` → "Chưa có điểm" kèm
+   phần sao. Có chú thích (dòng phụ khi bấm biểu tượng ⓘ) "Điểm 0–100 tính từ đánh giá, tỷ lệ buổi học hoàn thành và số lần bị
    xử lý vi phạm.". Chỉ đọc, không có thao tác.
 
 **Quy tắc liên quan** — BR-11 – BR-16, BR-19, BR-22; §2.5, §2.6 business-rules; D15, D17, D22,
@@ -1453,9 +1453,9 @@ hoặc của người khác (404): `EmptyState` "Không tìm thấy tin." kèm n
 7. **Nhắn tin:** như SCR-TUT-06 hành vi 3.
 8. **Điểm uy tín gia sư (FR-28 — S10-06):** dòng "Uy tín: <score>/100 · ★ <averageStars>
    (<reviewCount> đánh giá)" ở [1], cùng cách định dạng và chú thích ⓘ như SCR-TUT-08 hành vi 7
-   (`score === null` → "Uy tín: Chưa có"; `reviewCount === 0` → "chưa có đánh giá"). Hiện ở mọi
-   trạng thái phiếu, chỉ đọc. Phụ huynh không xem được nội dung từng đánh giá của gia sư ở đây
-   (FR-28 chỉ trả số tổng hợp).
+   (`reviewCount === 0` → chỉ hiện "Uy tín: Chưa có đánh giá"). Hiện ở mọi trạng thái phiếu, chỉ
+   đọc. Dưới [3] có khối "Đánh giá gần đây": tối đa 5 đánh giá mới nhất từ `recentReviews` gồm số
+   sao, nội dung, ngày, không có tên người đánh giá; rỗng → "Gia sư chưa có đánh giá nào.".
 
 **Quy tắc liên quan** — BR-07, BR-11, BR-22; §2.3, §2.4 business-rules; D26, D30, D36.
 
