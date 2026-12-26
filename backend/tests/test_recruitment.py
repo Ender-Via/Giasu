@@ -117,7 +117,7 @@ async def test_ac_request_01_them_sua_va_sap_xep_hoc_sinh(client: AsyncClient, p
 @pytest.mark.parametrize(
     ("body", "field"),
     [
-        ({"fullName": " A ", "gradeLevel": 1}, "Họ tên"),
+        ({"fullName": " A ", "gradeLevel": 1}, "Tên gọi"),
         ({"fullName": "Minh", "gradeLevel": 0}, "Lớp"),
         ({"fullName": "Minh", "gradeLevel": 13}, "Lớp"),
         ({"fullName": "Minh", "gradeLevel": True}, "Lớp"),
