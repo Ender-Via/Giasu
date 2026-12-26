@@ -21,14 +21,14 @@ function formatTeachingPlace(roadmap: RoadmapDetail): string {
   return parts.length > 0 ? `${mode}: ${parts.join(", ")}` : mode;
 }
 
-// SCR-TUT-08 [1] — Đầu trang lộ trình: học sinh, phụ huynh và liên hệ, học phí, nút hành động
+// SCR-TUT-08 [1] — Đầu trang lộ trình: môn, lớp, liên hệ phụ huynh, học phí và nút hành động
 export function RoadmapHeader({ roadmap, action }: { roadmap: RoadmapDetail; action: ReactNode }) {
   const { relation } = roadmap;
   return (
     <section className="rounded-2xl border border-slate-200/90 bg-surface-container-lowest p-4 sm:p-5 shadow-sm space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <h1 className="text-xl font-bold text-on-surface break-words">
-          {relation.subjectName} · Học sinh {relation.studentName} (Lớp {relation.studentGradeLevel})
+          {relation.subjectName} · Lớp {relation.studentGradeLevel}
         </h1>
         <Badge tone={ROADMAP_STATUS_TONES[roadmap.status]}>
           {ROADMAP_STATUS_LABELS[roadmap.status]}

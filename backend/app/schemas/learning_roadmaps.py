@@ -171,7 +171,7 @@ class RoadmapContact(RoadmapCounterpart):
 
 class RoadmapListItem(RoadmapResult):
     applicationId: UUID
-    studentName: str
+    studentName: str | None
     studentGradeLevel: int
     subjectName: str
     counterpart: RoadmapCounterpart
@@ -199,7 +199,7 @@ class RoadmapRelation(BaseModel):
     ward: str | None
     address: str | None
     requirements: str
-    studentName: str
+    studentName: str | None
     studentGradeLevel: int
     counterpart: RoadmapContact
 

@@ -7,6 +7,14 @@ export interface ReputationSummary {
   reviewCount: number;
 }
 
+// GET /api/reputation/me — chỉ số uy tín của tài khoản đang đăng nhập (FR-28).
+export interface MyReputationResponse extends ReputationSummary {
+  completedSessions: number;
+  cancelledSessions: number;
+  resolvedViolations: number;
+  calculatedAtUtc: string | null;
+}
+
 export interface ReviewResponse {
   id: string;
   stars: number;

@@ -254,7 +254,9 @@ export default function JobReviewModal({
                 <p className="text-xs font-semibold text-on-surface-variant">
                   Học sinh
                 </p>
-                <p className="mt-1 font-semibold">{item.studentName}</p>
+                <p className="mt-1 font-semibold">
+                  {EDUCATION_LEVEL_LABELS[item.educationLevel as keyof typeof EDUCATION_LEVEL_LABELS] ?? item.educationLevel}
+                </p>
                 <p className="mt-1 text-sm">
                   Lớp {item.studentGradeLevel}
                 </p>

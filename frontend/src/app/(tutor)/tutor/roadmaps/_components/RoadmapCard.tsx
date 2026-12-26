@@ -28,7 +28,7 @@ export function RoadmapCard({ roadmap }: { roadmap: RoadmapListItem }) {
 
       <div className="space-y-1">
         <h2 className="text-base font-bold text-on-surface break-words">
-          {roadmap.subjectName} · Học sinh {roadmap.studentName} (Lớp {roadmap.studentGradeLevel})
+          {roadmap.subjectName} · Lớp {roadmap.studentGradeLevel}
         </h2>
         <p className="text-sm text-on-surface-variant break-words">
           Phụ huynh: {roadmap.counterpart.fullName} · Bắt đầu{" "}

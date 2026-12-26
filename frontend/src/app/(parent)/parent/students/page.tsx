@@ -61,14 +61,15 @@ function StudentDialog({
         <ApiErrorAlert error={mutation.error} />
         <fieldset disabled={isSubmitting} className="space-y-4">
           <Input
-            label="Họ và tên"
+            label="Tên gọi / Nhãn gợi nhớ"
+            helperText="Chỉ dùng để bạn phân biệt học sinh. Tên này không công khai trên tin tuyển."
             required
             autoFocus
             error={errors.fullName?.message}
             {...register("fullName", {
               validate: (value) => {
                 const length = value.trim().length;
-                return (length >= 2 && length <= 100) || "Họ tên từ 2 đến 100 ký tự";
+                return (length >= 2 && length <= 100) || "Tên gọi từ 2 đến 100 ký tự";
               },
             })}
           />

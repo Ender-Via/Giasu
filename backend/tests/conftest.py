@@ -94,7 +94,8 @@ def db_session() -> Generator[Session, None, None]:
                     role_id=1,
                     full_name="[TEST] Admin fixture",
                     login_identifier=f"fixture.{admin_id}@example.com",
-                    is_active=True,
+                    # Tài khoản chỉ dùng làm khóa ngoại; không nhận thông báo duyệt.
+                    is_active=False,
                     token_version=0,
                     created_at=datetime.now(timezone.utc),
                 )

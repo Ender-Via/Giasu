@@ -29,10 +29,12 @@ export function InvoiceAmount({ invoice }: { invoice: TuitionInvoiceItem }) {
 export function TuitionDetailDialog({
   invoice,
   counterpartLabel,
+  showStudentLabel = false,
   onClose,
 }: {
   invoice: TuitionInvoiceItem;
   counterpartLabel: string;
+  showStudentLabel?: boolean;
   onClose: () => void;
 }) {
   const query = useTuitionInvoice(invoice.id);
@@ -48,7 +50,9 @@ export function TuitionDetailDialog({
     >
       <div className="space-y-4">
         <p>
-          {invoice.subjectName} · Học sinh {invoice.studentName} · {counterpartLabel} {invoice.counterpart.fullName}
+          {invoice.subjectName} · Lớp {invoice.studentGradeLevel}
+          {showStudentLabel && invoice.studentName && <> · Học sinh {invoice.studentName}</>}
+          {" · "}{counterpartLabel} {invoice.counterpart.fullName}
         </p>
         <p><InvoiceAmount invoice={data ?? invoice} /></p>
         {query.isPending && <LoadingSpinner label="Đang tải các buổi học…" />}

@@ -37,7 +37,6 @@ export interface AdminJobReviewItem {
   id: string;
   title: string | null;
   studentId: string;
-  studentName: string;
   studentGradeLevel: number;
   subjectId: number;
   subjectName: string;

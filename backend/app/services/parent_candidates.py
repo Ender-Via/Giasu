@@ -16,12 +16,13 @@ from app.schemas.parent_candidates import (
     CandidatePage,
     CandidateProfile,
     CandidateProfileDetail,
+    CandidateQuery,
     CandidateReview,
     CandidateTutor,
     CandidateTutorContact,
     TrialInvitation,
 )
-from app.schemas.tutor_applications import ApplicationQuery, ApplicationResult
+from app.schemas.tutor_applications import ApplicationResult
 from app.services.audit_logs import AuditLogService
 from app.services.errors import ConflictError, InvalidInputError, NotFoundError
 from app.services.notifications import NotificationService, PendingEmail
@@ -79,7 +80,7 @@ class ParentCandidateService:
         self.avatars = avatars
 
     def list_candidates(
-        self, parent_id: UUID, request_id: UUID, query: ApplicationQuery
+        self, parent_id: UUID, request_id: UUID, query: CandidateQuery
     ) -> CandidatePage:
         if not self.candidates.owns_request(parent_id, request_id):
             raise NotFoundError(REQUEST_NOT_FOUND)

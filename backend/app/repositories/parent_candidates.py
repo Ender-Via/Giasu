@@ -18,7 +18,7 @@ from app.db.models import (
     TutorProfileEvidence,
     TutorRequest,
 )
-from app.schemas.tutor_applications import ApplicationQuery
+from app.schemas.parent_candidates import CandidateQuery
 
 
 class ParentCandidateRepository:
@@ -51,11 +51,18 @@ class ParentCandidateRepository:
         )
 
     def list_for_request_with_conversations(
-        self, request_id: UUID, query: ApplicationQuery
+        self, request_id: UUID, query: CandidateQuery
     ) -> tuple[list[tuple[TutorApplication, int, UUID | None]], int]:
         filters = [TutorApplication.request_id == request_id]
         if query.status is not None:
             filters.append(TutorApplication.status == query.status)
+        if query.group is not None:
+            groups = {
+                "waiting": ("Pending", "Viewed"),
+                "trial": ("TrialInvited",),
+                "closed": ("Hired", "NotHired", "Rejected", "Withdrawn"),
+            }
+            filters.append(TutorApplication.status.in_(groups[query.group]))
         total = int(
             self.db.scalar(select(func.count()).select_from(TutorApplication).where(*filters)) or 0
         )
@@ -82,7 +89,7 @@ class ParentCandidateRepository:
         ], total
 
     def list_for_request(
-        self, request_id: UUID, query: ApplicationQuery
+        self, request_id: UUID, query: CandidateQuery
     ) -> tuple[list[tuple[TutorApplication, int]], int]:
         rows, total = self.list_for_request_with_conversations(request_id, query)
         return [(app, count) for app, count, _ in rows], total

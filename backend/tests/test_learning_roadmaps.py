@@ -97,9 +97,14 @@ async def test_ac_roadmap_01_tao_nhap_va_tra_lien_ket(client, db_session, relati
     assert data["relation"]["address"] == "Địa chỉ riêng của phụ huynh"
     assert data["relation"]["counterpart"]["phone"] == "0987654321"
     assert data["relation"]["studentGradeLevel"] == 11
+    assert data["relation"]["studentName"] is None
+    tutor_list = await client.get(f"{ROADMAPS}/mine", headers=tutor.headers)
+    assert tutor_list.json()["data"]["items"][0]["studentName"] is None
     assert data["relation"]["subjectName"] == "Toán"
     parent_view = await client.get(url, headers=parent.headers)
-    assert parent_view.json()["data"]["relation"]["counterpart"]["phone"] == "0912345678"
+    parent_relation = parent_view.json()["data"]["relation"]
+    assert parent_relation["counterpart"]["phone"] == "0912345678"
+    assert parent_relation["studentName"] == application.request.student.full_name
     assert "email" not in data["relation"]["counterpart"]
     applications = await client.get(f"{APPLICATIONS}/mine", headers=tutor.headers)
     returned = {item["id"]: item["roadmapId"] for item in applications.json()["data"]["items"]}

@@ -68,7 +68,7 @@ function InvoiceCard({
         <Badge tone={INVOICE_STATUS_TONES[invoice.status]}>{INVOICE_STATUS_LABELS[invoice.status]}</Badge>
       </div>
       <p>
-        {invoice.subjectName} · Học sinh {invoice.studentName} · Phụ huynh {invoice.counterpart.fullName}
+        {invoice.subjectName} · Lớp {invoice.studentGradeLevel} · Phụ huynh {invoice.counterpart.fullName}
       </p>
       <p>
         <InvoiceAmount invoice={invoice} /> · Hạn {formatVietnamShortDate(invoice.dueDate)}
@@ -245,7 +245,7 @@ export function TutorTuitionScreen() {
                 : []),
               ...(roadmaps.data ?? []).map((item) => ({
                 value: item.id,
-                label: `${item.subjectName} · ${item.studentName}`,
+                label: `${item.subjectName} · Lớp ${item.studentGradeLevel} · ${item.counterpart.fullName}`,
               })),
             ]}
           />
@@ -337,8 +337,9 @@ export function TutorTuitionScreen() {
             <div className="space-y-3 text-left">
               <p>
                 Xác nhận bạn đã nhận {formatMoney(confirmTarget.payment?.amount ?? confirmTarget.amount)} học phí
-                tháng {invoiceMonth(confirmTarget.periodMonth)} của {confirmTarget.studentName}? Chỉ xác nhận khi
-                đã nhận đủ tiền; không hủy được sau khi xác nhận.
+                tháng {invoiceMonth(confirmTarget.periodMonth)} môn {confirmTarget.subjectName}, lớp {confirmTarget.studentGradeLevel},
+                của phụ huynh {confirmTarget.counterpart.fullName}? Chỉ xác nhận khi đã nhận đủ tiền.
+                Không thể hủy sau khi xác nhận.
               </p>
               {confirmMutation.isError ? <ApiErrorAlert error={confirmMutation.error} /> : null}
             </div>
