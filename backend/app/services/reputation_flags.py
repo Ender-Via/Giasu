@@ -18,6 +18,7 @@ from app.schemas.reviews import (
 from app.services.audit_logs import AuditLogService
 from app.services.errors import ConflictError, NotFoundError
 from app.services.notifications import NotificationService, PendingEmail
+from app.services.reputation import visible_score
 
 FLAG_NOT_FOUND = "Không tìm thấy cờ cảnh báo."
 FLAG_ALREADY_HANDLED = "Cờ cảnh báo này đã được xử lý."
@@ -53,11 +54,7 @@ def _to_flag_item(
         tutor=ReputationFlagTutorSummary(
             userId=flag.tutor_id,
             fullName=flag.tutor.user.full_name,
-            reputationScore=(
-                float(flag.tutor.reputation_score)
-                if flag.tutor.reputation_score is not None
-                else None
-            ),
+            reputationScore=visible_score(flag.tutor.reputation_score, review_count),
             reviewCount=review_count,
             oneStarCount=one_star_count,
         ),

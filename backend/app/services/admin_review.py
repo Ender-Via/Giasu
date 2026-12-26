@@ -24,6 +24,7 @@ from app.services.audit_logs import AuditLogService, as_audit_service
 from app.services.errors import ConflictError, InvalidInputError, NotFoundError
 from app.services.notifications import NotificationService
 from app.services.recruitment import REQUEST_NOT_FOUND, request_response
+from app.services.tutor_avatars import TutorAvatarUrls
 from app.services.tutor_profile_mapping import (
     attach_evidence_urls,
     to_profile_detail,
@@ -105,6 +106,7 @@ class AdminReviewService:
     ) -> None:
         self.repository = repository
         self.storage = storage
+        self.avatars = TutorAvatarUrls(storage)
         self.notifications = notifications
         self.audit = as_audit_service(audit)
 
@@ -120,11 +122,18 @@ class AdminReviewService:
         items, total = self.repository.list_tutor_profiles_with_counts(
             status=target_status, page=page, page_size=page_size
         )
+        responses = [
+            _to_admin_profile_item(profile, evidence_count=evidence_count)
+            for profile, evidence_count in items
+        ]
+        avatars = [
+            (response.tutor, profile.tutor.avatar_file_ref)
+            for response, (profile, _) in zip(responses, items, strict=True)
+        ]
+        self.repository.rollback()
+        self.avatars.attach(avatars)
         return AdminTutorProfilePageResponse(
-            items=[
-                _to_admin_profile_item(profile, evidence_count=evidence_count)
-                for profile, evidence_count in items
-            ],
+            items=responses,
             page=page,
             pageSize=page_size,
             totalCount=total,
@@ -137,10 +146,12 @@ class AdminReviewService:
         file_refs = {evidence.id: evidence.file_ref for evidence in profile.evidences}
         detail = to_profile_detail(profile, {})
         summary = _tutor_summary(profile)
+        avatar_ref = profile.tutor.avatar_file_ref
         reviewer_name = profile.reviewer.full_name if profile.reviewer is not None else None
         reviewed_at = as_utc_or_none(profile.reviewed_at)
         self.repository.rollback()
 
+        self.avatars.attach([(summary, avatar_ref)])
         signed_urls = self._sign_profile_evidences(profile_id, file_refs)
         detail_with_urls = attach_evidence_urls(detail, file_refs, signed_urls)
         return AdminTutorProfileDetailResponse(

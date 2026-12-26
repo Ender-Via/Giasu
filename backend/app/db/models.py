@@ -79,6 +79,7 @@ class Tutor(Base):
     verification_status: Mapped[str] = mapped_column(
         Text, nullable=False, default="Unverified", server_default="Unverified"
     )
+    avatar_file_ref: Mapped[str | None] = mapped_column(Text, nullable=True)
     reputation_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
     reputation_calculated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True

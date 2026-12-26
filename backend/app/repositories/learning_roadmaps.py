@@ -108,6 +108,9 @@ class RoadmapRepository:
     def commit(self) -> None:
         self.db.commit()
 
+    def rollback(self) -> None:
+        self.db.rollback()
+
     @staticmethod
     def _summary_options():
         return (
