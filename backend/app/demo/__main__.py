@@ -3,8 +3,13 @@ import os
 from collections.abc import Sequence
 
 from app.core.config import get_settings
+from app.core.email_sender import get_email_sender
 from app.db.session import SessionLocal
-from app.demo.seeder import reset_demo_data, seed_demo_data
+from app.demo.seeder import demo_uuid, reset_demo_data, seed_demo_data
+from app.repositories.notifications import NotificationRepository
+from app.repositories.tuition_invoices import TuitionInvoiceRepository
+from app.services.notifications import NotificationService
+from app.services.tuition_billing import TuitionBillingService
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -15,6 +20,12 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     seed_cmd = sub.add_parser("seed", help="Nạp dữ liệu demo (idempotent).")
+    seed_cmd.add_argument(
+        "--prepare-tuition",
+        action="store_true",
+        help="Khi nạp mới, để trống kỳ Toán tháng trước cho lệnh tuition hoặc worker tạo.",
+    )
+    sub.add_parser("tuition", help="Tạo kỳ tháng trước riêng cho lộ trình Toán demo.")
     seed_cmd.add_argument(
         "--reset",
         action="store_true",
@@ -41,6 +52,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     settings = get_settings()
 
     with SessionLocal() as db:
+        if args.command == "tuition":
+            billing = TuitionBillingService(
+                TuitionInvoiceRepository(db),
+                NotificationService(NotificationRepository(db), get_email_sender()),
+            )
+            count = billing.generate_monthly_invoices(roadmap_id=demo_uuid("roadmap:active_math"))
+            if count:
+                print(
+                    "Đã tạo kỳ Toán tháng trước. Phụ huynh ghi nhận trong /parent/payments, "
+                    "gia sư xác nhận trong /tutor/tuition."
+                )
+            else:
+                print(
+                    "Không tạo thêm kỳ. Kiểm tra kỳ đã có hoặc nạp bộ demo mới bằng "
+                    "seed --prepare-tuition trên DB thử nghiệm."
+                )
+            return 0
+
         if args.command == "reset":
             reset_demo_data(db)
             print("Đã xóa sạch dữ liệu demo.")
@@ -48,6 +77,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         summary = seed_demo_data(
             db,
+            prepare_tuition=args.prepare_tuition,
             reset_first=bool(args.reset),
             ensure_local_auth=bool(args.ensure_local_auth_users),
             ensure_supabase_auth=bool(args.ensure_supabase_auth),

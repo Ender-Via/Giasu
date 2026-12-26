@@ -151,6 +151,7 @@ class TuitionInvoiceRepository:
         period_start_utc: datetime,
         period_end_utc: datetime,
         limit: int,
+        roadmap_id: UUID | None = None,
     ) -> list[LearningRoadmap]:
         has_completed_sessions = exists(
             select(ClassSession.id).where(
@@ -184,6 +185,8 @@ class TuitionInvoiceRepository:
             .with_for_update(of=LearningRoadmap, skip_locked=True)
             .execution_options(populate_existing=True)
         )
+        if roadmap_id is not None:
+            statement = statement.where(LearningRoadmap.id == roadmap_id)
         return list(self.db.scalars(statement))
 
     def count_completed_sessions_by_roadmap(
@@ -206,6 +209,18 @@ class TuitionInvoiceRepository:
             .group_by(ClassSession.roadmap_id)
         ).all()
         return {roadmap_id: int(count) for roadmap_id, count in rows}
+
+    def has_invoice(self, roadmap_id: UUID, period_month: date) -> bool:
+        return bool(
+            self.db.scalar(
+                select(
+                    exists().where(
+                        TuitionInvoice.roadmap_id == roadmap_id,
+                        TuitionInvoice.period_month == period_month,
+                    )
+                )
+            )
+        )
 
     def add_invoice(self, invoice: TuitionInvoice) -> None:
         self.db.add(invoice)

@@ -178,9 +178,15 @@ export function TutorTuitionScreen() {
   return (
     <div className="space-y-5 py-8">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold text-on-surface">Học phí</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold text-on-surface">Học phí</h1>
+          <Button variant="outline" disabled={query.isFetching || pending.isFetching}
+            onClick={() => { void query.refetch(); void pending.refetch(); }}>
+            Làm mới
+          </Button>
+        </div>
         <p className="text-on-surface-variant">
-          Học phí tính theo tháng từ các buổi học đã hoàn thành. Phụ huynh thanh toán trước ngày 7 tháng sau.
+          Kỳ học phí tổng hợp các buổi đã hoàn thành của tháng trước. Hạn thanh toán là ngày 7 tháng này.
         </p>
       </div>
 

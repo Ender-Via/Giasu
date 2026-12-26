@@ -61,6 +61,7 @@ from app.db.models import (
     ViolationReport,
 )
 from app.services.reputation import compute_reputation_score
+from app.services.tuition_invoices import format_vnd
 
 DEMO_NAMESPACE = UUID("6f4a8e9c-2b51-4e7d-a0d3-9f1c2e4b8a10")
 
@@ -257,12 +258,6 @@ DEMO_SESSION_KEYS = (
     "session:t2_rev2:c1",
     "session:t2_rev3:c1",
     "session:t2_rev4:c1",
-)
-DEMO_INVOICE_KEYS = (
-    "invoice:math:curr_unpaid",
-    "invoice:math:prev_paid_unconfirmed",
-    "invoice:ielts:overdue",
-    "invoice:math8:ended_confirmed",
 )
 DEMO_REVIEW_KEYS = (
     "review:math8:p1_to_t1",
@@ -468,7 +463,10 @@ def reset_demo_data(db: Session) -> None:
     application_ids = [demo_uuid(k) for k in DEMO_APPLICATION_KEYS]
     roadmap_ids = [demo_uuid(k) for k in DEMO_ROADMAP_KEYS]
     session_ids = [demo_uuid(k) for k in DEMO_SESSION_KEYS]
-    invoice_ids = [demo_uuid(k) for k in DEMO_INVOICE_KEYS]
+    # Kỳ do worker tạo dùng UUID ngẫu nhiên, chỉ dọn kỳ thuộc lộ trình demo.
+    invoice_ids = list(
+        db.scalars(select(TuitionInvoice.id).where(TuitionInvoice.roadmap_id.in_(roadmap_ids)))
+    )
     review_ids = [demo_uuid(k) for k in DEMO_REVIEW_KEYS]
     flag_ids = [demo_uuid(k) for k in DEMO_FLAG_KEYS]
     report_ids = [demo_uuid(k) for k in DEMO_REPORT_KEYS]
@@ -528,6 +526,7 @@ def reset_demo_data(db: Session) -> None:
 def seed_demo_data(
     db: Session,
     *,
+    prepare_tuition: bool = False,
     reset_first: bool = False,
     ensure_local_auth: bool = False,
     ensure_supabase_auth: bool = False,
@@ -583,11 +582,21 @@ def seed_demo_data(
             sessions=len(DEMO_SESSION_KEYS),
             assessments=3,
             progress_reports=2,
-            tuition_invoices=len(DEMO_INVOICE_KEYS),
+            tuition_invoices=db.scalar(
+                select(func.count(TuitionInvoice.id)).where(
+                    TuitionInvoice.roadmap_id.in_([demo_uuid(k) for k in DEMO_ROADMAP_KEYS])
+                )
+            )
+            or 0,
             reviews=len(DEMO_REVIEW_KEYS),
             reputation_flags=len(DEMO_FLAG_KEYS),
             violation_reports=len(DEMO_REPORT_KEYS),
-            notifications=len(DEMO_NOTIFICATION_KEYS),
+            notifications=db.scalar(
+                select(func.count(Notification.id)).where(
+                    Notification.id.in_([demo_uuid(k) for k in DEMO_NOTIFICATION_KEYS])
+                )
+            )
+            or 0,
         )
         db.commit()
         return counts
@@ -1788,13 +1797,20 @@ def seed_demo_data(
 
     # 8. Học phí & Thanh toán (TUITION) — period_month luôn ngày 1, due_date > period_month
     prev_month_2 = (prev_month - timedelta(days=1)).replace(day=1)
+    completed = sum(
+        session.roadmap_id == rm_active.id
+        and session.status == "Completed"
+        and session.scheduled_start_at.astimezone(VIETNAM_TIMEZONE).date().replace(day=1)
+        == prev_month
+        for session in sessions
+    )
     inv_curr_unpaid = TuitionInvoice(
         id=demo_uuid("invoice:math:curr_unpaid"),
         roadmap_id=rm_active.id,
         period_month=prev_month,
-        session_count=2,
-        amount=440_000,
-        due_date=today_vn + timedelta(days=7),
+        session_count=completed,
+        amount=rm_active.fee_per_session * completed,
+        due_date=today_vn.replace(day=7),
         status="Unpaid",
         created_at=now - timedelta(days=3),
         updated_at=now - timedelta(days=3),
@@ -1832,7 +1848,9 @@ def seed_demo_data(
         created_at=now - timedelta(days=15),
         updated_at=now - timedelta(days=10),
     )
-    db.add_all([inv_curr_unpaid, inv_prev_paid_unconfirmed, inv_overdue, inv_ended_confirmed])
+    if not prepare_tuition:
+        db.add(inv_curr_unpaid)
+    db.add_all([inv_prev_paid_unconfirmed, inv_overdue, inv_ended_confirmed])
     db.flush()
 
     db.add_all(
@@ -2143,7 +2161,7 @@ def seed_demo_data(
             p1_id,
             NotificationType.TUITION,
             "Có kỳ học phí mới",
-            "Kỳ học phí Toán 11 440.000 đ đang chờ thanh toán.",
+            f"Kỳ học phí Toán 11 {format_vnd(inv_curr_unpaid.amount)} đang chờ thanh toán.",
             "/parent/payments",
             False,
             36,
@@ -2158,6 +2176,9 @@ def seed_demo_data(
             48,
         ),
     ]
+    if prepare_tuition:
+        # Worker tự gửi thông báo khi tạo kỳ thật trong kịch bản demo.
+        notif_specs = [spec for spec in notif_specs if spec[4] != "/parent/payments"]
     for idx, (rid, ntype, title, msg, link, is_read, hours_ago) in enumerate(notif_specs, start=1):
         db.add(
             Notification(
@@ -2254,7 +2275,7 @@ def seed_demo_data(
         sessions=len(sessions),
         assessments=len(assessments),
         progress_reports=len(reports),
-        tuition_invoices=4,
+        tuition_invoices=3 if prepare_tuition else 4,
         reviews=len(reviews),
         reputation_flags=1,
         violation_reports=3,
