@@ -196,6 +196,7 @@ export function ParentTuitionScreen() {
           key={dialog.invoice.id}
           invoice={dialog.invoice}
           counterpartLabel="Gia sư"
+          showStudentLabel
           onClose={() => setDialog(null)}
         />
       )}
