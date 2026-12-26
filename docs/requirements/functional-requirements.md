@@ -1281,11 +1281,12 @@ sư vào danh sách cho Admin xem xét, không tự khóa tài khoản (D31).
 
   | Thành phần | Cách tính | Chưa có dữ liệu |
   | :-- | :-- | :-- |
-  | `S` | Trung bình `stars` của các đánh giá mà người đó là `reviewee_id`, chia 5 | `S = 0,8` (D30) |
-  | `C` | Trên mọi lộ trình người đó là một bên: số buổi `Completed` ÷ (số buổi `Completed` + số buổi `Cancelled`). Buổi `Scheduled`, `PendingConfirm`, `Disputed` chưa tính | `C = 1` |
+  | `S` | Trung bình `stars` của các đánh giá mà người đó là `reviewee_id`, chia 5 | Không tính điểm, `score = null` (D30) |
+  | `C` | Trên mọi lộ trình người đó là một bên: số buổi `Completed` ÷ (số buổi `Completed` + số buổi `Cancelled`). Buổi `Scheduled`, `PendingConfirm`, `Disputed` chưa tính; buổi tự hủy do kết thúc lộ trình (FR-15) không tính | `C = 1` |
   | `V` | Số báo cáo vi phạm `Resolved` nhắm vào người đó (mọi thời điểm; khác BR-21 chỉ tính 6 tháng) | `V = 0` |
 
-  Tài khoản mới chưa có hoạt động: `50 × 0,8 + 30 + 20 = 90`.
+  Chỉ tính và hiện điểm khi có ít nhất một đánh giá. Tài khoản chưa có đánh giá luôn có
+  `score = null`, kể cả khi đã có buổi học hoặc báo cáo vi phạm; tác vụ đêm giữ `null`.
 - **Luồng chính:**
   1. Tính lại ngay cho người được đánh giá khi có đánh giá mới (FR-27) và cho người bị xử lý khi
      báo cáo vi phạm chuyển `Resolved` (FR-31), trong cùng transaction của thao tác đó.
@@ -1301,7 +1302,8 @@ sư vào danh sách cho Admin xem xét, không tự khóa tài khoản (D31).
   - Phụ huynh chỉ thấy điểm của gia sư đã ứng tuyển vào tin của mình (qua FR-11). Gia sư không xem
     điểm của phụ huynh khác ngoài lộ trình của mình; ở chi tiết lộ trình, mỗi bên thấy điểm của bên
     kia trong khối `relation.counterpart`.
-  - `reputation_score` null = chưa tính; API trả `score: null` và giao diện hiện "Chưa có".
+  - `reviewCount = 0` → API trả `score: null`, giao diện chỉ hiện "Chưa có đánh giá". Đã có đánh giá
+    nhưng `reputation_score` chưa được tính → `score: null`, giao diện hiện "Chưa có điểm".
 - **API dự kiến:**
   - `GET /api/reputation/me` → `{ score, averageStars, reviewCount, completedSessions,
     cancelledSessions, resolvedViolations, calculatedAtUtc }`.

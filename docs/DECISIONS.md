@@ -211,8 +211,9 @@ thị ngay; bỏ quy tắc 14 ngày của SSD-12.
 
 ### D30 — Điểm uy tín (FR-28)
 Thang 0–100 = `50 × (sao trung bình / 5)` + `30 × tỷ lệ buổi hoàn thành` + `20 × (1 − min(số lần
-bị xử lý vi phạm, 5) / 5)`. Chưa có đánh giá thì phần sao tính 0,8. Tính lại khi có đánh giá mới
-hoặc vi phạm mới, và mỗi đêm (D15).
+bị xử lý vi phạm, 5) / 5)`. Chưa có đánh giá thì chưa có điểm (`null`), không gán điểm
+mặc định. Buổi tự hủy do kết thúc lộ trình không tính vào tỷ lệ hoàn thành. Tính lại
+khi có đánh giá mới hoặc vi phạm mới, và mỗi đêm (D15).
 
 ### D31 — Gắn cờ (FR-29)
 Tạo cờ cho Admin khi gia sư có ≥ 5 đánh giá và > 30% là 1 sao, hoặc bị báo cáo loại `Fraud`.

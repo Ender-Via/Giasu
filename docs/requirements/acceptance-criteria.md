@@ -861,15 +861,15 @@ AC của một FR được thêm cùng thẻ `[Docs]` viết FR đó.
 - **Truy vết:** FR-27 | BR-19, D29, CC-05 | UC-09
 
 ### AC-REVIEW-05 — Công thức điểm uy tín
-- **Cho trước:** Gia sư G có đánh giá nhận được 5, 4, 3 sao; trên các lộ trình của G có 8 buổi `Completed`, 2 buổi `Cancelled`, 1 buổi `Disputed`; 1 báo cáo `Resolved` và 1 báo cáo `Dismissed` nhắm vào G. Gia sư G3 mới đăng ký, chưa có hoạt động.
-- **Khi:** G nhận thêm một đánh giá 4 sao (tính lại ngay); G gọi `GET /api/reputation/me`; G3 có lần tính đầu ở tác vụ đêm.
-- **Thì:** `averageStars = 4`, `S = 0,8`, `C = 8 / 10 = 0,8`, `V = 1` → `score = 40 + 24 + 16 = 80` (buổi `Disputed` và báo cáo `Dismissed` không tính). `tutors.reputation_score = 80.00`. G3 có `score = 90`. Phụ huynh gọi `GET /api/parent-candidates/{applicationId}` của G thấy `reputation.score = 80`; Admin gọi `GET /api/reputation/me` → 403.
+- **Cho trước:** Gia sư G có đánh giá nhận được 5, 4, 3 sao; trên các lộ trình của G có 8 buổi `Completed`, 2 buổi `Cancelled`, 1 buổi `Disputed`; 1 báo cáo `Resolved` và 1 báo cáo `Dismissed` nhắm vào G. Ngoài ra G có 2 buổi `Cancelled` tự hủy do kết thúc lộ trình. Gia sư G3 mới đăng ký, chưa có đánh giá.
+- **Khi:** G nhận thêm một đánh giá 4 sao (tính lại ngay); G gọi `GET /api/reputation/me`; tác vụ đêm chạy; G3 gọi `GET /api/reputation/me`.
+- **Thì:** `averageStars = 4`, `S = 0,8`, `C = 8 / 10 = 0,8`, `V = 1` → `score = 40 + 24 + 16 = 80` (buổi `Disputed`, buổi tự hủy do kết thúc lộ trình và báo cáo `Dismissed` không tính). `tutors.reputation_score = 80.00`. G3 có `score = null`, `reviewCount = 0`, giao diện hiện "Chưa có đánh giá". Phụ huynh gọi `GET /api/parent-candidates/{applicationId}` của G thấy `reputation.score = 80`; Admin gọi `GET /api/reputation/me` → 403.
 - **Truy vết:** FR-28 | D30, CC-04, BR-SCOPE-03 | UC-09
 
 ### AC-REVIEW-06 — Tính lại khi có vi phạm và theo tác vụ đêm
-- **Cho trước:** Gia sư G có `reputation_score = 80`, `V = 1`. Phụ huynh P có `reputation_score = null` và một buổi học vừa chuyển `Completed` hôm nay.
+- **Cho trước:** Gia sư G có `reputation_score = 80`, `V = 1`. Phụ huynh P có một đánh giá, `reputation_score = null` và một buổi học vừa chuyển `Completed` hôm nay. Phụ huynh P2 có lộ trình nhưng chưa có đánh giá.
 - **Khi:** Admin kết luận một báo cáo vi phạm mới nhắm vào G (`Resolved`); tác vụ `reputation-score-recalculation` chạy hai lần sau 02:00 giờ VN cùng ngày.
-- **Thì:** Ngay sau khi kết luận, điểm của G giảm 4 (thành phần vi phạm `20 × (1 − 2/5) = 12`). Sau lượt chạy đầu, P có điểm khác `null`; lượt thứ hai không đổi giá trị nào và không gửi thông báo.
+- **Thì:** Ngay sau khi kết luận, điểm của G giảm 4 (thành phần vi phạm `20 × (1 − 2/5) = 12`). Sau lượt chạy đầu, P có điểm khác `null`, P2 vẫn `null`; lượt thứ hai không đổi giá trị nào và không gửi thông báo.
 - **Truy vết:** FR-28, FR-31 | D15, D30 | UC-09 | NFR-03
 
 ### AC-REVIEW-07 — Gắn cờ tự động
