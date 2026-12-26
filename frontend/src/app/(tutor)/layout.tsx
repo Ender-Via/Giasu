@@ -15,6 +15,7 @@ const TUTOR_MENU_ITEMS: NavItem[] = [
   { label: "Tin nhắn", href: "/tutor/chat", icon: "Heart" },
   { label: "Báo cáo vi phạm", href: "/tutor/reports", icon: "Alert" },
   { label: "Thông báo", href: "/tutor/notifications", icon: "Info" },
+  { label: "Tài khoản cá nhân", href: "/tutor/account", icon: "User" },
 ];
 
 export default function TutorLayout({ children }: { children: React.ReactNode }) {
