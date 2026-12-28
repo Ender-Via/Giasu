@@ -82,7 +82,7 @@ export function Modal({
       role="dialog"
       aria-modal="true"
       aria-labelledby={effectiveTitleId}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6"
     >
       {/* Lớp nền mờ (Backdrop) */}
       <div
@@ -92,11 +92,11 @@ export function Modal({
 
       {/* Khung nội dung hộp thoại */}
       <div
-        className={`relative w-full rounded-3xl bg-surface-container-lowest p-6 shadow-2xl transition-all duration-200 z-10 my-8 text-left ${SIZE_CLASSES[size]} ${className}`}
+        className={`relative z-10 flex max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3rem)] w-full flex-col rounded-3xl bg-surface-container-lowest p-6 shadow-2xl transition-all duration-200 text-left ${SIZE_CLASSES[size]} ${className}`}
       >
         {/* Tiêu đề & nút đóng */}
         {(title || showCloseButton) && (
-          <div className="flex items-start justify-between gap-4 mb-4">
+          <div className="flex shrink-0 items-start justify-between gap-4 mb-4">
             <div className="space-y-1">
               {title && (
                 <h3
@@ -127,7 +127,7 @@ export function Modal({
         )}
 
         {/* Nội dung chính */}
-        <div className="text-sm text-on-surface">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto text-sm text-on-surface">{children}</div>
       </div>
     </div>
   );

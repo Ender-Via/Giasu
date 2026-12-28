@@ -110,7 +110,7 @@ def assert_strict_schema(schema):
 
 
 def context(connection):
-    connection.assert_called_with("openrouter.ai", timeout=15)
+    connection.assert_called_with("openrouter.ai", timeout=30)
     call = connection.return_value.request.call_args
     assert call.args == ("POST", "/api/v1/chat/completions")
     payload = json.loads(call.kwargs["body"])

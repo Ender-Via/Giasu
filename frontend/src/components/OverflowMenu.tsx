@@ -16,7 +16,9 @@ export function OverflowMenu({
 }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
 
   function closeMenu(returnFocus = false) {
     if (detailsRef.current) {
@@ -53,19 +55,33 @@ export function OverflowMenu({
     <details
       ref={detailsRef}
       className={className}
-      onToggle={(event) => setIsOpen(event.currentTarget.open)}
+      onToggle={(event) => {
+        const nextOpen = event.currentTarget.open;
+        setIsOpen(nextOpen);
+        if (nextOpen) {
+          const summaryRect = summaryRef.current?.getBoundingClientRect();
+          const menuHeight = menuRef.current?.offsetHeight || 96;
+          if (summaryRect) {
+            const spaceBelow = window.innerHeight - summaryRect.bottom;
+            setOpenUpward(spaceBelow < menuHeight + 12 && summaryRect.top > spaceBelow);
+          }
+        } else {
+          setOpenUpward(false);
+        }
+      }}
     >
       <summary ref={summaryRef} aria-label={ariaLabel} className={summaryClassName}>
         ⋯
       </summary>
       <div
+        ref={menuRef}
         onClick={(event) => {
           const target = event.target instanceof Element ? event.target : null;
           if (target?.closest("a, button")) {
             closeMenu();
           }
         }}
-        className="absolute right-0 z-10 mt-1 w-48 rounded-2xl border border-slate-200/90 bg-surface-container-lowest p-1 shadow-lg"
+        className={`absolute right-0 z-20 w-48 rounded-2xl border border-slate-200/90 bg-surface-container-lowest p-1 shadow-lg ${openUpward ? "bottom-full mb-1" : "top-full mt-1"}`}
       >
         {children}
       </div>
