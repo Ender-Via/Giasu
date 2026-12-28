@@ -8,11 +8,30 @@ import type { Role } from "@/types/auth";
 import { Icons } from "./Icons";
 import { NotificationBell } from "./NotificationBell";
 
+export interface NavItemMatch {
+  prefix: string;
+  breadcrumbLabel?: string;
+}
+
 export interface NavItem {
   label: string;
   href: string;
   icon: keyof typeof Icons;
   iconColorClass?: string;
+  matchPrefixes?: NavItemMatch[];
+}
+
+function matchNavItem(pathname: string, item: NavItem): { matched: boolean; subBreadcrumb?: string } {
+  if (pathname === item.href || pathname.startsWith(`${item.href}/`)) {
+    return { matched: true };
+  }
+  const extra = item.matchPrefixes?.find(
+    (entry) => pathname === entry.prefix || pathname.startsWith(`${entry.prefix}/`)
+  );
+  if (extra) {
+    return { matched: true, subBreadcrumb: extra.breadcrumbLabel };
+  }
+  return { matched: false };
 }
 
 export interface DashboardLayoutProps {
@@ -38,10 +57,12 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const { user, logout } = useAuth();
 
-  const activeMenu = menuItems.find(
-    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
-  );
+  const activeMatch = menuItems
+    .map((item) => ({ item, ...matchNavItem(pathname, item) }))
+    .find((entry) => entry.matched);
+  const activeMenu = activeMatch?.item;
   const currentBreadcrumb = activeMenu ? activeMenu.label : "Tổng quan";
+  const subBreadcrumb = activeMatch?.subBreadcrumb;
 
   const roleVietnamese = user?.role ? ROLE_VIETNAMESE_LABELS[user.role] : "Người dùng";
   const avatarLetter = user?.fullName ? user.fullName.charAt(0).toUpperCase() : "U";
@@ -97,7 +118,7 @@ export default function DashboardLayout({
             </div>
 
             {menuItems.map((item) => {
-              const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const isActive = matchNavItem(pathname, item).matched;
               const IconComponent = Icons[item.icon];
 
               return (
@@ -139,7 +160,17 @@ export default function DashboardLayout({
             <div className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-on-surface-variant">
               <span className="text-on-surface">{portalName}</span>
               <span className="text-slate-400">/</span>
-              <span className="text-on-surface-variant">{currentBreadcrumb}</span>
+              {activeMenu && subBreadcrumb ? (
+                <>
+                  <Link href={activeMenu.href} className="hover:text-primary hover:underline">
+                    {currentBreadcrumb}
+                  </Link>
+                  <span className="text-slate-400">/</span>
+                  <span className="text-on-surface-variant">{subBreadcrumb}</span>
+                </>
+              ) : (
+                <span className="text-on-surface-variant">{currentBreadcrumb}</span>
+              )}
             </div>
           </div>
 
