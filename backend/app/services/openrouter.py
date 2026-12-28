@@ -95,7 +95,7 @@ class OpenRouter:
             },
         }
         # Không theo chuyển hướng, không log khóa, prompt hoặc lỗi thô của nhà cung cấp.
-        connection = HTTPSConnection("openrouter.ai", timeout=15)
+        connection = HTTPSConnection("openrouter.ai", timeout=30)
         try:
             connection.request(
                 "POST",

@@ -21,7 +21,7 @@ export function useSuggestPlan() {
     gcTime: 0,
     mutationFn: async (body: SuggestPlanRequest) => {
       const res = await apiClient.post<ApiResponse<SuggestedPlan>>(
-        "/api/learning-roadmaps/suggest", body, { timeout: 20000 }
+        "/api/learning-roadmaps/suggest", body, { timeout: 35000 }
       );
       return res.data.data;
     },
@@ -35,7 +35,7 @@ export function useSuggestComment(roadmapId: string) {
     mutationFn: async (period: Pick<ProgressReportCreateRequest, "periodStart" | "periodEnd">) => {
       const res = await apiClient.post<ApiResponse<{ tutorComment: string }>>(
         `/api/learning-roadmaps/${roadmapId}/progress-reports/suggest-comment`,
-        period, { timeout: 20000 }
+        period, { timeout: 35000 }
       );
       return res.data.data?.tutorComment;
     },
